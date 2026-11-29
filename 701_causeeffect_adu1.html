@@ -1,0 +1,1395 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cause &amp; Effect Interlock Matrix — I-01 (01B001A) &amp; I-11 (01B001B)</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Noto Sans Thai', 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .font-mono-tech {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+    .th-vertical {
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+      white-space: nowrap;
+      text-align: left;
+      vertical-align: bottom;
+    }
+    .matrix-scroll {
+      max-height: 70vh;
+      overflow: auto;
+    }
+    .sticky-col-0 { position: sticky; left: 0; z-index: 20; }
+    .sticky-col-1 { position: sticky; left: 38px; z-index: 20; }
+    .sticky-col-2 { position: sticky; left: 158px; z-index: 20; }
+    .sticky-corner { z-index: 35 !important; }
+    .sticky-thead th { position: sticky; top: 0; z-index: 25; }
+    .sticky-thead-sub th { position: sticky; top: 172px; z-index: 25; }
+    .row-dimmed { opacity: 0.35; }
+    .col-dimmed { opacity: 0.35; }
+    .cell-active-crosshair {
+      box-shadow: inset 0 0 0 2px #2563eb;
+    }
+    @keyframes pulse-border {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.45); }
+      50% { box-shadow: 0 0 0 6px rgba(239, 68, 68, 0); }
+    }
+    .valve-tripped-pulse {
+      animation: pulse-border 1.6s infinite;
+    }
+  </style>
+</head>
+<body class="bg-[#f8fafc] text-slate-900 antialiased min-h-screen flex flex-col">
+
+  <!-- Top Navigation Header -->
+  <header class="bg-[#0b1120] text-white border-b border-slate-800/80 sticky top-0 z-40 shadow-md">
+    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-3.5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+      <div class="flex items-center gap-3.5 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center shrink-0 shadow-sm">
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h10M4 18h6m5-2l2 2 4-4" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-lg font-bold tracking-tight text-white leading-snug truncate">Cause &amp; Effect Interlock Matrix</h1>
+          <p class="text-xs text-slate-400 truncate">01B001A (I-01) &amp; 01B001B (I-11) Shutdown Systems (2 Interlocks)</p>
+        </div>
+      </div>
+
+      <!-- System Switcher Tabs (Segmented Dark Container) -->
+      <nav class="flex items-center gap-1 bg-slate-900/90 p-1 rounded-xl border border-slate-800 overflow-x-auto max-w-full" role="tablist" aria-label="เลือกระบบ Interlock">
+        <button id="tab-I01" data-system="I01" class="sys-tab px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all whitespace-nowrap">
+          I-01 <span class="tab-count text-xs font-normal">(01B001A)</span>
+        </button>
+        <button id="tab-I11" data-system="I11" class="sys-tab px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all whitespace-nowrap">
+          I-11 <span class="tab-count text-xs font-normal">(01B001B)</span>
+        </button>
+        <button id="tab-COMPARE" data-system="COMPARE" class="sys-tab px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all whitespace-nowrap">
+          เปรียบเทียบ I-01 / I-11
+        </button>
+        <button id="tab-OVERVIEW" data-system="OVERVIEW" class="sys-tab px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all whitespace-nowrap">
+          ภาพรวมทั้งหมด
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 py-6 space-y-5">
+
+    <!-- System Banner + Mode Switcher (Hidden on OVERVIEW & COMPARE) -->
+    <section id="system-toolbar" class="hidden bg-white rounded-2xl border border-slate-200/90 p-4 shadow-xs space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <span id="badge-interlock" class="font-mono-tech text-xs font-bold px-2.5 py-0.5 rounded-md bg-[#0b1120] text-white">INTERLOCK NO. I-01</span>
+            <h2 id="title-equipment" class="text-lg sm:text-xl font-bold text-slate-900">01B001A SHUTDOWN</h2>
+          </div>
+          <p id="subtitle-stats" class="text-xs sm:text-sm text-slate-500 mt-0.5">32 Causes (20 Process Trips, 2 ESD, 10 Bypasses) × 22 Effects (9 Valves, 13 Bypass Targets)</p>
+        </div>
+
+        <div class="flex items-center gap-2 flex-wrap">
+          <div class="inline-flex bg-slate-100 p-1 rounded-lg border border-slate-200">
+            <button id="mode-MATRIX" data-mode="MATRIX" class="mode-btn px-3 py-1.5 rounded-md text-xs sm:text-sm font-semibold transition-all flex items-center gap-1.5">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M3 14h18M10 3v18M14 3v18M5 3h14a2 2 0 012 2v14a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2z"/></svg>
+              ตารางเมทริกซ์ (Matrix)
+            </button>
+            <button id="mode-SIMULATOR" data-mode="SIMULATOR" class="mode-btn px-3 py-1.5 rounded-md text-xs sm:text-sm font-semibold transition-all flex items-center gap-1.5">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+              จำลองการทำงาน (Simulator)
+            </button>
+          </div>
+          <button id="btn-export-csv" class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition-colors flex items-center gap-1.5 shadow-xs">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+            Export CSV
+          </button>
+        </div>
+      </div>
+
+      <!-- Legend & Matrix Filters (shown in MATRIX mode) -->
+      <div id="matrix-controls" class="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2 flex-1 min-w-[240px]">
+          <div class="relative flex-1 max-w-xs">
+            <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/></svg>
+            <input id="search-input" type="text" placeholder="ค้นหา Tag, Service, P&ID..." class="w-full pl-9 pr-3 py-1.5 text-sm rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-slate-50 focus:bg-white" />
+          </div>
+
+          <div class="flex items-center gap-1 flex-wrap" id="cause-filter-group">
+            <button data-cfilter="ALL" class="cfilter-btn px-2.5 py-1 rounded-lg text-xs font-medium border transition-colors">ทั้งหมด</button>
+            <button data-cfilter="TRIP" class="cfilter-btn px-2.5 py-1 rounded-lg text-xs font-medium border transition-colors">Process Trip (1-20)</button>
+            <button data-cfilter="ESD" class="cfilter-btn px-2.5 py-1 rounded-lg text-xs font-medium border transition-colors">ESD (22-23)</button>
+            <button data-cfilter="BYPASS" class="cfilter-btn px-2.5 py-1 rounded-lg text-xs font-medium border transition-colors">Bypass (24-33)</button>
+          </div>
+
+          <select id="effect-filter-select" aria-label="กรองกลุ่ม Effect" class="text-xs font-medium rounded-lg border border-slate-200 px-2.5 py-1.5 bg-slate-50 text-slate-700 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="ALL">Effect: ทั้งหมด (22)</option>
+            <option value="VALVES">เฉพาะวาล์ว NV (9)</option>
+            <option value="FG">Fuel Gas — FG (4)</option>
+            <option value="PI">Pilot Gas — PI (3)</option>
+            <option value="FO">Fuel Oil — FO (1)</option>
+            <option value="SOUR">Sour Gas — SOUR (1)</option>
+            <option value="BP_TARGET">Bypass Targets (13)</option>
+          </select>
+        </div>
+
+        <!-- Compact Legend -->
+        <div class="flex items-center gap-3 text-xs text-slate-600 flex-wrap">
+          <span class="inline-flex items-center gap-1.5"><span class="w-5 h-5 rounded font-mono-tech font-bold text-[11px] bg-rose-100 text-rose-700 border border-rose-300 inline-flex items-center justify-center">C</span> Close (ปิด)</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-5 h-5 rounded font-mono-tech font-bold text-[11px] bg-emerald-100 text-emerald-700 border border-emerald-300 inline-flex items-center justify-center">O</span> Open (เปิด)</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-6 h-5 rounded font-mono-tech font-bold text-[11px] bg-amber-100 text-amber-800 border border-amber-300 inline-flex items-center justify-center">BP</span> Bypass</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Selected Entity Inspector Bar -->
+    <section id="inspector-panel" class="hidden bg-blue-50/90 border border-blue-200 rounded-2xl p-4 shadow-xs">
+      <div class="flex items-start justify-between gap-3">
+        <div id="inspector-content" class="flex-1 min-w-0"></div>
+        <button id="btn-close-inspector" class="text-xs font-semibold text-blue-700 hover:text-blue-900 bg-white hover:bg-blue-100 border border-blue-200 px-2.5 py-1 rounded-lg shrink-0 transition-colors">
+          ล้างการเลือก ✕
+        </button>
+      </div>
+    </section>
+
+    <!-- VIEW 0: MASTER OVERVIEW & GLOBAL SEARCH (DEFAULT HOME) -->
+    <section id="view-overview" class="space-y-5">
+      <!-- Top Row: System & Compare Summary Cards -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4" id="overview-cards"></div>
+
+      <!-- Middle Card: Horizontal Global Search -->
+      <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs space-y-4">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">ค้นหา Tag / Equipment / Service ข้ามทุกระบบ (2 Interlocks)</h2>
+            <p class="text-xs text-slate-500 mt-1">พิมพ์ชื่อ Tag เช่น <span class="font-mono-tech">FT-010913A</span>, <span class="font-mono-tech">NV-012703A</span>, <span class="font-mono-tech">01D004</span> หรือ <span class="font-mono-tech">69-P-1-01-010-3</span> เพื่อกระโดดไปยังตารางที่เกี่ยวข้อง</p>
+          </div>
+          <div class="relative w-full md:w-80 lg:w-96 shrink-0">
+            <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/></svg>
+            <input id="global-search-input" type="text" placeholder="ค้นหาข้ามทุก Interlock..." class="w-full pl-10 pr-4 py-2.5 text-sm rounded-xl border border-slate-200 bg-slate-50 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition" />
+          </div>
+        </div>
+        <div id="global-search-results" class="hidden max-h-64 overflow-y-auto pt-2 border-t border-slate-100 space-y-1.5"></div>
+      </div>
+
+      <!-- Bottom Card: Complete Directory Table -->
+      <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden">
+        <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
+          <h3 class="text-sm font-bold text-slate-900">สารบัญระบบ Interlock ทั้งหมด (Unit 01)</h3>
+          <span class="text-xs text-slate-500">2 ระบบ</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full border-collapse text-xs">
+            <thead>
+              <tr class="bg-slate-50 text-slate-600 border-b border-slate-200 text-left">
+                <th class="px-5 py-2.5 font-bold">Interlock No.</th>
+                <th class="px-4 py-2.5 font-bold">ชื่อระบบ / อุปกรณ์</th>
+                <th class="px-4 py-2.5 font-bold">กลุ่มพื้นที่</th>
+                <th class="px-4 py-2.5 font-bold text-center">Causes</th>
+                <th class="px-4 py-2.5 font-bold text-center">Effects</th>
+                <th class="px-4 py-2.5 font-bold">Action Codes</th>
+                <th class="px-5 py-2.5 font-bold text-right">ดำเนินการ</th>
+              </tr>
+            </thead>
+            <tbody id="overview-tbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 1: INTERACTIVE C&E MATRIX -->
+    <section id="view-matrix" class="hidden bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden">
+      <div class="matrix-scroll">
+        <table id="ce-table" class="w-full border-collapse text-xs">
+          <thead id="ce-thead"></thead>
+          <tbody id="ce-tbody"></tbody>
+        </table>
+      </div>
+      <div class="px-4 py-2.5 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+        <span>คลิกที่แถว <strong>Cause</strong> หรือหัวคอลัมน์ <strong>Effect</strong> เพื่อดูรายละเอียดความสัมพันธ์แบบเจาะลึก</span>
+        <span id="matrix-row-count" class="font-medium text-slate-700"></span>
+      </div>
+    </section>
+
+    <!-- VIEW 2: INTERLOCK LOGIC SIMULATOR -->
+    <section id="view-simulator" class="hidden space-y-4">
+      <!-- Quick Scenario Presets -->
+      <div class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-xs flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider mr-1">ทดสอบสถานการณ์:</span>
+          <button data-preset="FEED_A" class="preset-btn px-2.5 py-1.5 rounded-lg text-xs font-medium bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 transition-colors">Feed Flow LL Pass A</button>
+          <button data-preset="STACK_HH" class="preset-btn px-2.5 py-1.5 rounded-lg text-xs font-medium bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 transition-colors">Stack Temp HH</button>
+          <button data-preset="PILOT_LL" class="preset-btn px-2.5 py-1.5 rounded-lg text-xs font-medium bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 transition-colors">Pilot Gas Press LL</button>
+          <button data-preset="FG_LL" class="preset-btn px-2.5 py-1.5 rounded-lg text-xs font-medium bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 transition-colors">Fuel Gas Press LL</button>
+          <button data-preset="FO_LL" class="preset-btn px-2.5 py-1.5 rounded-lg text-xs font-medium bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 transition-colors">Fuel Oil Press LL</button>
+          <button data-preset="LEVEL_H" class="preset-btn px-2.5 py-1.5 rounded-lg text-xs font-medium bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 transition-colors">Level H</button>
+          <button data-preset="ESD_LOCAL" class="preset-btn px-2.5 py-1.5 rounded-lg text-xs font-medium bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition-colors">ESD (Local)</button>
+          <button data-preset="FG_BYPASS_TEST" class="preset-btn px-2.5 py-1.5 rounded-lg text-xs font-medium bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 transition-colors">ทดสอบ Bypass Fuel Gas</button>
+          <button data-preset="FO_BYPASS_TEST" class="preset-btn px-2.5 py-1.5 rounded-lg text-xs font-medium bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 transition-colors">ทดสอบ Bypass Fuel Oil</button>
+          <button data-preset="PI_BYPASS_TEST" class="preset-btn px-2.5 py-1.5 rounded-lg text-xs font-medium bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 transition-colors">ทดสอบ Bypass Pilot Gas</button>
+        </div>
+        <button id="btn-sim-reset" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#0b1120] hover:bg-slate-800 text-white transition-colors">
+          รีเซ็ตสถานะปกติ (Reset All)
+        </button>
+      </div>
+
+      <!-- Simulator Grid: Left Causes / Right Live Valve Output Board -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden">
+          <div class="px-4 py-3 bg-slate-50 border-b border-slate-100 flex items-center justify-between">
+            <h3 class="text-sm font-bold text-slate-900">1. จำลองสัญญาณขาเข้า (Causes &amp; Bypasses)</h3>
+            <span id="sim-active-badge" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700">Active: 0</span>
+          </div>
+          <div id="sim-causes-list" class="divide-y divide-slate-100 max-h-[65vh] overflow-y-auto p-2 space-y-1"></div>
+        </div>
+
+        <div class="lg:col-span-7 space-y-4">
+          <div id="sim-status-banner" class="rounded-2xl border p-4 flex flex-wrap items-center justify-between gap-3 transition-colors"></div>
+
+          <div class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-xs">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="text-sm font-bold text-slate-900">2. สถานะวาล์วควบคุมปลายทาง (Final Control Elements — NV)</h3>
+              <span class="text-[11px] text-slate-500">ปกติ: Shut-off = OPEN, Vent = CLOSED</span>
+            </div>
+            <div id="sim-valves-grid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3"></div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-xs">
+            <h3 class="text-sm font-bold text-slate-900 mb-2">3. สถานะ Bypass Transmitters (13 จุด)</h3>
+            <div id="sim-bypass-grid" class="flex flex-wrap gap-1.5"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: SIDE-BY-SIDE COMPARISON (I-01 vs I-11) -->
+    <section id="view-compare" class="hidden space-y-5">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs">
+          <div class="text-xs font-bold text-blue-600 uppercase tracking-wider">ความแตกต่างของ Setpoint</div>
+          <ul class="mt-2.5 space-y-1.5 text-xs text-slate-700">
+            <li>• <strong>Feed Flow LL (Pass A-D):</strong> I-01 = <span class="font-mono-tech font-semibold">24 M3/hr</span> vs I-11 = <span class="font-mono-tech font-semibold">40.5 M3/hr</span></li>
+            <li>• <strong>Stack Temp HH:</strong> I-01 = <span class="font-mono-tech font-semibold">280 °C</span> (ทั้ง 2 ตัว) vs I-11 = <span class="font-mono-tech font-semibold">350 °C / 495 °C</span></li>
+            <li>• <strong>Box Temp HH:</strong> I-01 = <span class="font-mono-tech font-semibold">1000 °C</span> vs I-11 = <span class="font-mono-tech font-semibold">950 °C</span></li>
+          </ul>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs">
+          <div class="text-xs font-bold text-amber-600 uppercase tracking-wider">จุดสังเกตจากข้อมูล CSV (Data Audit)</div>
+          <ul class="mt-2.5 space-y-1.5 text-xs text-slate-700">
+            <li>• <strong>Feed Flow Bypass (แถว 24–27):</strong> กำหนด <span class="font-mono-tech font-bold text-amber-800">BP</span> แยกเฉพาะแต่ละ Pass (Pass A/B/C/D) อย่างชัดเจนทั้ง I-01 และ I-11</li>
+            <li>• <strong>I-11 แถว 32 (HS-012740 Sour Gas Bypass):</strong> ระบุเป็น <span class="font-mono-tech font-bold text-rose-700">C</span> บน NV-012706 (ขณะที่ I-01 แถว 31 HS-011008 ระบุเป็น <span class="font-mono-tech font-bold text-emerald-700">O</span>)</li>
+            <li>• <strong>I-01 แถว 10 (TT-010953) &amp; I-11 แถว 13 (PSLL-012798):</strong> อัปเดต Action และ Type (<span class="font-mono-tech">DI</span>) ให้ตรงตามไฟล์ CSV แล้ว</li>
+          </ul>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs">
+          <div class="text-xs font-bold text-slate-600 uppercase tracking-wider">โครงสร้างเอกสาร P&amp;ID &amp; อุปกรณ์</div>
+          <ul class="mt-2.5 space-y-1.5 text-xs text-slate-700">
+            <li>• <strong>I-01 (01B001A):</strong> P&amp;ID <span class="font-mono-tech">69-P-1-01-009-3</span> / <span class="font-mono-tech">010-3</span>, Drum <span class="font-mono-tech">01D004</span></li>
+            <li>• <strong>I-11 (01B001B):</strong> P&amp;ID <span class="font-mono-tech">69-P-1-01-026-3</span> / <span class="font-mono-tech">027-3</span>, Drum <span class="font-mono-tech">01D008</span></li>
+            <li>• <strong>ลำดับแถว Bypass (30–32):</strong> สลับลำดับระหว่าง Fuel Oil, Sour Gas และ Vent Fuel Gas</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden">
+        <div class="px-5 py-3.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+          <h3 class="text-sm font-bold text-slate-900">ตารางเปรียบเทียบ Cause รายแถว (I-01 vs I-11)</h3>
+          <label class="inline-flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer select-none">
+            <input id="chk-only-diff" type="checkbox" class="rounded border-slate-300 text-blue-600 focus:ring-blue-500" />
+            แสดงเฉพาะแถวที่ Setpoint / Type / Action แตกต่างกัน
+          </label>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full border-collapse text-xs">
+            <thead>
+              <tr class="bg-slate-50 text-slate-600 border-b border-slate-200">
+                <th class="px-3 py-2.5 text-center border-r border-slate-200 w-10">#</th>
+                <th class="px-3 py-2.5 text-left border-r border-slate-200">Service (I-01)</th>
+                <th class="px-3 py-2.5 text-left border-r border-slate-200">I-01 Tag / Type / Vote</th>
+                <th class="px-3 py-2.5 text-left border-r border-slate-200">I-01 Setpoint</th>
+                <th class="px-3 py-2.5 text-left border-r border-slate-200">I-11 Tag / Type / Vote</th>
+                <th class="px-3 py-2.5 text-left border-r border-slate-200">I-11 Setpoint</th>
+                <th class="px-3 py-2.5 text-left">หมายเหตุความแตกต่าง</th>
+              </tr>
+            </thead>
+            <tbody id="compare-tbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 space-y-2 pointer-events-none"></div>
+
+  <script>
+    // =========================================================================
+    // 1. VERIFIED DATA FROM SOURCE DRAWINGS (I-01: 01B001A, I-11: 01B001B)
+    // =========================================================================
+    const SYSTEMS = {
+      I01: {
+        id: 'I01',
+        shortNo: 'I-01',
+        interlockNo: 'INTERLOCK NO. I-01',
+        title: '01B001A SHUTDOWN',
+        area: 'Heater 01B001A',
+        badgeText: 'I-01 • 01B001A',
+        pidsSummary: '69-P-1-01-009-3, 69-P-1-01-010-3',
+        drum: '01D004',
+        effects: [
+          { tag: 'NV-011001A', group: 'FG',   service: 'SHUT OFF VALVE FUEL GAS',            pid: '69-P-1-01-010-3', kind: 'SHUTOFF', delay: 0 },
+          { tag: 'NV-011001B', group: 'FG',   service: 'SHUT OFF VALVE FUEL GAS',            pid: '69-P-1-01-010-3', kind: 'SHUTOFF', delay: 0 },
+          { tag: 'NV-011001C', group: 'FG',   service: 'VENT VALVE FUEL GAS (DT 5 sec)',     pid: '69-P-1-01-010-3', kind: 'VENT',    delay: 5 },
+          { tag: 'NV-011002A', group: 'PI',   service: 'SHUT OFF VALVE PILOT GAS',           pid: '69-P-1-01-010-3', kind: 'SHUTOFF', delay: 0 },
+          { tag: 'NV-011002B', group: 'PI',   service: 'SHUT OFF VALVE PILOT GAS',           pid: '69-P-1-01-010-3', kind: 'SHUTOFF', delay: 0 },
+          { tag: 'NV-011002C', group: 'PI',   service: 'VENT VALVE PILOT GAS (DT 3 sec)',    pid: '69-P-1-01-010-3', kind: 'VENT',    delay: 3 },
+          { tag: 'NV-011003',  group: 'FO',   service: 'SHUT OFF VALVE FUEL OIL',            pid: '69-P-1-01-010-3', kind: 'SHUTOFF', delay: 0 },
+          { tag: 'NV-011004',  group: 'SOUR', service: 'SHUT OFF VALVE SOUR GAS (04D002)',   pid: '69-P-1-01-010-3', kind: 'SHUTOFF', delay: 0 },
+          { tag: 'NV-011005',  group: 'FG',   service: 'VENT VALVE FUEL GAS (DT 5 sec)',     pid: '69-P-1-01-010-3', kind: 'VENT',    delay: 5 },
+          { tag: 'FT-010913A', group: 'BP',   service: 'FEED FLOW LOW LOW PASS A',           pid: '69-P-1-01-009-3', kind: 'BP_TARGET', delay: 0 },
+          { tag: 'FT-010926A', group: 'BP',   service: 'FEED FLOW LOW LOW PASS A',           pid: '69-P-1-01-009-3', kind: 'BP_TARGET', delay: 0 },
+          { tag: 'FT-010913B', group: 'BP',   service: 'FEED FLOW LOW LOW PASS B',           pid: '69-P-1-01-009-3', kind: 'BP_TARGET', delay: 0 },
+          { tag: 'FT-010926B', group: 'BP',   service: 'FEED FLOW LOW LOW PASS B',           pid: '69-P-1-01-009-3', kind: 'BP_TARGET', delay: 0 },
+          { tag: 'FT-010913C', group: 'BP',   service: 'FEED FLOW LOW LOW PASS C',           pid: '69-P-1-01-009-3', kind: 'BP_TARGET', delay: 0 },
+          { tag: 'FT-010926C', group: 'BP',   service: 'FEED FLOW LOW LOW PASS C',           pid: '69-P-1-01-009-3', kind: 'BP_TARGET', delay: 0 },
+          { tag: 'FT-010913D', group: 'BP',   service: 'FEED FLOW LOW LOW PASS D',           pid: '69-P-1-01-009-3', kind: 'BP_TARGET', delay: 0 },
+          { tag: 'FT-010926D', group: 'BP',   service: 'FEED FLOW LOW LOW PASS D',           pid: '69-P-1-01-009-3', kind: 'BP_TARGET', delay: 0 },
+          { tag: 'PSLL-011021',group: 'BP',   service: 'FUEL GAS PRESS LOW LOW',             pid: '69-P-1-01-010-3', kind: 'BP_TARGET', delay: 0 },
+          { tag: 'PT-011024',  group: 'BP',   service: 'PILOT GAS PRESS LOW LOW',            pid: '69-P-1-01-010-3', kind: 'BP_TARGET', delay: 0 },
+          { tag: 'PSLL-011027',group: 'BP',   service: 'FUEL OIL PRESS LOW LOW',             pid: '69-P-1-01-010-3', kind: 'BP_TARGET', delay: 0 },
+          { tag: 'PSL-011044', group: 'BP',   service: 'VENT FUEL GAS PRESS LOW LOW',        pid: '69-P-1-01-010-3', kind: 'BP_TARGET', delay: 0 },
+          { tag: 'LSH-011006', group: 'BP',   service: 'LEVEL 01D004 HIGH',                  pid: '69-P-1-01-010-3', kind: 'BP_TARGET', delay: 0 }
+        ],
+        causes: [
+          { no: 1, cat: 'TRIP', tag: "FT-010913A", pid: "69-P-1-01-009-3", type: "AI", vote: "1oo2", sp: "24 M3/hr", service: "FEED FLOW LOW LOW PASS A", actions: {0:'C',1:'C',2:'O',6:'C',7:'C'} },
+          { no: 2, cat: 'TRIP', tag: "FT-010926A", pid: "69-P-1-01-009-3", type: "AI", vote: "1oo2", sp: "24 M3/hr", service: "FEED FLOW LOW LOW PASS A", actions: {0:'C',1:'C',2:'O',6:'C',7:'C'} },
+          { no: 3, cat: 'TRIP', tag: "FT-010913B", pid: "69-P-1-01-009-3", type: "AI", vote: "1oo2", sp: "24 M3/hr", service: "FEED FLOW LOW LOW PASS B", actions: {0:'C',1:'C',2:'O',6:'C',7:'C'} },
+          { no: 4, cat: 'TRIP', tag: "FT-010926B", pid: "69-P-1-01-009-3", type: "AI", vote: "1oo2", sp: "24 M3/hr", service: "FEED FLOW LOW LOW PASS B", actions: {0:'C',1:'C',2:'O',6:'C',7:'C'} },
+          { no: 5, cat: 'TRIP', tag: "FT-010913C", pid: "69-P-1-01-009-3", type: "AI", vote: "1oo2", sp: "24 M3/hr", service: "FEED FLOW LOW LOW PASS C", actions: {0:'C',1:'C',2:'O',6:'C',7:'C'} },
+          { no: 6, cat: 'TRIP', tag: "FT-010926C", pid: "69-P-1-01-009-3", type: "AI", vote: "1oo2", sp: "24 M3/hr", service: "FEED FLOW LOW LOW PASS C", actions: {0:'C',1:'C',2:'O',6:'C',7:'C'} },
+          { no: 7, cat: 'TRIP', tag: "FT-010913D", pid: "69-P-1-01-009-3", type: "AI", vote: "1oo2", sp: "24 M3/hr", service: "FEED FLOW LOW LOW PASS D", actions: {0:'C',1:'C',2:'O',6:'C',7:'C'} },
+          { no: 8, cat: 'TRIP', tag: "FT-010926D", pid: "69-P-1-01-009-3", type: "AI", vote: "1oo2", sp: "24 M3/hr", service: "FEED FLOW LOW LOW PASS D", actions: {0:'C',1:'C',2:'O',6:'C',7:'C'} },
+          { no: 9, cat: 'TRIP', tag: "TT-010950", pid: "69-P-1-01-009-3", type: "AI", vote: "1oo2", sp: "280 °C", service: "STACK TAMP HIGH HIGH", actions: {0:'C',1:'C',2:'O',3:'C',4:'C',5:'O',6:'C',7:'C'} },
+          { no: 10, cat: 'TRIP', tag: "TT-010953", pid: "69-P-1-01-009-3", type: "AI", vote: "1oo2", sp: "280 °C", service: "STACK TAMP HIGH HIGH", actions: {0:'C',1:'C',2:'O',3:'C',4:'C',5:'O',6:'C',7:'C'} },
+          { no: 11, cat: 'TRIP', tag: "TT-010954", pid: "69-P-1-01-009-3", type: "AI", vote: "1oo1", sp: "1000 °C", service: "BOX TEMP HIGH HIGH", actions: {0:'C',1:'C',2:'O',3:'C',4:'C',5:'O',6:'C',7:'C'} },
+          { no: 12, cat: 'TRIP', tag: "PT-011024", pid: "69-P-1-01-010-3", type: "AI", vote: "1oo1", sp: "0.39 BarG", service: "PILOT GAS PRESS LOW LOW", actions: {3:'C',4:'C',5:'O'} },
+          { no: 13, cat: 'TRIP', tag: "PSLL-011021", pid: "69-P-1-01-010-3", type: "DI", vote: "1oo2", sp: "0.06 BarG", service: "FUEL GAS PRESS LOW LOW", actions: {0:'C',1:'C',2:'O'} },
+          { no: 14, cat: 'TRIP', tag: "PT-011022", pid: "69-P-1-01-010-3", type: "AI", vote: "1oo2", sp: "0.06 BarG", service: "FUEL GAS PRESS LOW LOW", actions: {0:'C',1:'C',2:'O'} },
+          { no: 15, cat: 'TRIP', tag: "LSH-011006", pid: "69-P-1-01-010-3", type: "DI", vote: "1oo1", sp: "> 50 %", service: "LEVEL 01D004 HIGH", actions: {0:'C',1:'C',2:'O',3:'C',4:'C',5:'O',7:'C'} },
+          { no: 16, cat: 'TRIP', tag: "PSLL-011027", pid: "69-P-1-01-010-3", type: "DI", vote: "1oo2", sp: "0.39 BarG", service: "FUEL OIL PRESS LOW LOW", actions: {6:'C'} },
+          { no: 17, cat: 'TRIP', tag: "PT-011028", pid: "69-P-1-01-010-3", type: "AI", vote: "1oo2", sp: "0.39 BarG", service: "FUEL OIL PRESS LOW LOW", actions: {6:'C'} },
+          { no: 18, cat: 'TRIP', tag: "PDT-011030", pid: "69-P-1-01-010-3", type: "AI", vote: "1oo2", sp: "1.7 BarG", service: "ATOMIZING D.P. LOW LOW", actions: {6:'C'} },
+          { no: 19, cat: 'TRIP', tag: "PDSLL-011032", pid: "69-P-1-01-010-3", type: "DI", vote: "1oo2", sp: "1.7 BarG", service: "ATOMIZING D.P. LOW LOW", actions: {6:'C'} },
+          { no: 20, cat: 'TRIP', tag: "PSL-011044", pid: "69-P-1-01-010-3", type: "DI", vote: "1oo1", sp: "< 0.5 BarG", service: "VENT FUEL GAS PRESS LOW", actions: {8:'C'} },
+          { no: 22, cat: 'ESD', tag: "HS-010903", pid: "69-P-1-01-009-3", type: "", vote: "", sp: "", service: "EMERGENCY SHUTDOWN (AUX CONSOLE)", actions: {0:'C',1:'C',2:'O',3:'C',4:'C',5:'O',6:'C',7:'C'} },
+          { no: 23, cat: 'ESD', tag: "HS-010904", pid: "69-P-1-01-009-3", type: "", vote: "", sp: "", service: "EMERGENCY SHUTDOWN (LOCAL)", actions: {0:'C',1:'C',2:'O',3:'C',4:'C',5:'O',6:'C',7:'C'} },
+          { no: 24, cat: 'BYPASS', tag: "HS-010902A", pid: "69-P-1-01-009-3", type: "", vote: "", sp: "", service: "FEED FLOW LOW LOW BYPASS", actions: {0:'O',1:'O',2:'C',3:'O',4:'O',5:'C',7:'O',9:'BP',10:'BP'} },
+          { no: 25, cat: 'BYPASS', tag: "HS-010902B", pid: "69-P-1-01-009-3", type: "", vote: "", sp: "", service: "FEED FLOW LOW LOW BYPASS", actions: {0:'O',1:'O',2:'C',3:'O',4:'O',5:'C',7:'O',11:'BP',12:'BP'} },
+          { no: 26, cat: 'BYPASS', tag: "HS-010902C", pid: "69-P-1-01-009-3", type: "", vote: "", sp: "", service: "FEED FLOW LOW LOW BYPASS", actions: {0:'O',1:'O',2:'C',3:'O',4:'O',5:'C',7:'O',13:'BP',14:'BP'} },
+          { no: 27, cat: 'BYPASS', tag: "HS-010902D", pid: "69-P-1-01-009-3", type: "", vote: "", sp: "", service: "FEED FLOW LOW LOW BYPASS", actions: {0:'O',1:'O',2:'C',3:'O',4:'O',5:'C',7:'O',15:'BP',16:'BP'} },
+          { no: 28, cat: 'BYPASS', tag: "HS-011005", pid: "69-P-1-01-010-3", type: "", vote: "", sp: "", service: "FUEL GAS BYPASS", actions: {0:'O',1:'O',2:'C',17:'BP'} },
+          { no: 29, cat: 'BYPASS', tag: "HS-011006", pid: "69-P-1-01-010-3", type: "", vote: "", sp: "", service: "PILOT GAS BYPASS", actions: {3:'O',4:'O',5:'C',18:'BP'} },
+          { no: 30, cat: 'BYPASS', tag: "HS-011007", pid: "69-P-1-01-010-3", type: "", vote: "", sp: "", service: "FUEL OIL BYPASS", actions: {6:'O',19:'BP'} },
+          { no: 31, cat: 'BYPASS', tag: "HS-011008", pid: "69-P-1-01-010-3", type: "", vote: "", sp: "", service: "SOUR GAS BYPASS", actions: {7:'O'} },
+          { no: 32, cat: 'BYPASS', tag: "HS-011009", pid: "69-P-1-01-010-3", type: "", vote: "", sp: "", service: "VENT FUEL GAS BYPASS", actions: {8:'O',20:'BP'} },
+          { no: 33, cat: 'BYPASS', tag: "HS-011010", pid: "69-P-1-01-010-3", type: "", vote: "", sp: "", service: "LEVEL 01D004 BYPASS", actions: {0:'O',1:'O',2:'C',3:'O',4:'O',5:'C',7:'O',21:'BP'} }
+        ]
+      },
+      I11: {
+        id: 'I11',
+        shortNo: 'I-11',
+        interlockNo: 'INTERLOCK NO. I-11',
+        title: '01B001B SHUTDOWN',
+        area: 'Heater 01B001B',
+        badgeText: 'I-11 • 01B001B',
+        pidsSummary: '69-P-1-01-026-3, 69-P-1-01-027-3',
+        drum: '01D008',
+        effects: [
+          { tag: 'NV-012703A', group: 'FG',   service: 'SHUT OFF VALVE FUEL GAS',            pid: '69-P-1-01-027-3', kind: 'SHUTOFF', delay: 0 },
+          { tag: 'NV-012703B', group: 'FG',   service: 'SHUT OFF VALVE FUEL GAS',            pid: '69-P-1-01-027-3', kind: 'SHUTOFF', delay: 0 },
+          { tag: 'NV-012703C', group: 'FG',   service: 'VENT VALVE FUEL GAS (DT 5 sec)',     pid: '69-P-1-01-027-3', kind: 'VENT',    delay: 5 },
+          { tag: 'NV-012704A', group: 'PI',   service: 'SHUT OFF VALVE PILOT GAS',           pid: '69-P-1-01-027-3', kind: 'SHUTOFF', delay: 0 },
+          { tag: 'NV-012704B', group: 'PI',   service: 'SHUT OFF VALVE PILOT GAS',           pid: '69-P-1-01-027-3', kind: 'SHUTOFF', delay: 0 },
+          { tag: 'NV-012704C', group: 'PI',   service: 'VENT VALVE PILOT GAS (DT 3 sec)',    pid: '69-P-1-01-027-3', kind: 'VENT',    delay: 3 },
+          { tag: 'NV-012705',  group: 'FO',   service: 'SHUT OFF VALVE FUEL OIL',            pid: '69-P-1-01-027-3', kind: 'SHUTOFF', delay: 0 },
+          { tag: 'NV-012706',  group: 'SOUR', service: 'SHUT OFF VALVE SOUR GAS (04D002)',   pid: '69-P-1-01-027-3', kind: 'SHUTOFF', delay: 0 },
+          { tag: 'NV-012707',  group: 'FG',   service: 'VENT VALVE FUEL GAS (DT 5 sec)',     pid: '69-P-1-01-027-3', kind: 'VENT',    delay: 5 },
+          { tag: 'FT-012679A', group: 'BP',   service: 'FEED FLOW LOW LOW PASS A',           pid: '69-P-1-01-026-3', kind: 'BP_TARGET', delay: 0 },
+          { tag: 'FT-012690A', group: 'BP',   service: 'FEED FLOW LOW LOW PASS A',           pid: '69-P-1-01-026-3', kind: 'BP_TARGET', delay: 0 },
+          { tag: 'FT-012679B', group: 'BP',   service: 'FEED FLOW LOW LOW PASS B',           pid: '69-P-1-01-026-3', kind: 'BP_TARGET', delay: 0 },
+          { tag: 'FT-012690B', group: 'BP',   service: 'FEED FLOW LOW LOW PASS B',           pid: '69-P-1-01-026-3', kind: 'BP_TARGET', delay: 0 },
+          { tag: 'FT-012679C', group: 'BP',   service: 'FEED FLOW LOW LOW PASS C',           pid: '69-P-1-01-026-3', kind: 'BP_TARGET', delay: 0 },
+          { tag: 'FT-012690C', group: 'BP',   service: 'FEED FLOW LOW LOW PASS C',           pid: '69-P-1-01-026-3', kind: 'BP_TARGET', delay: 0 },
+          { tag: 'FT-012679D', group: 'BP',   service: 'FEED FLOW LOW LOW PASS D',           pid: '69-P-1-01-026-3', kind: 'BP_TARGET', delay: 0 },
+          { tag: 'FT-012690D', group: 'BP',   service: 'FEED FLOW LOW LOW PASS D',           pid: '69-P-1-01-026-3', kind: 'BP_TARGET', delay: 0 },
+          { tag: 'PSLL-012798',group: 'BP',   service: 'FUEL GAS PRESS LOW LOW',             pid: '69-P-1-01-027-3', kind: 'BP_TARGET', delay: 0 },
+          { tag: 'PT-012703',  group: 'BP',   service: 'PILOT GAS PRESS LOW LOW',            pid: '69-P-1-01-027-3', kind: 'BP_TARGET', delay: 0 },
+          { tag: 'PSL-012702', group: 'BP',   service: 'VENT FUEL GAS PRESS LOW LOW',        pid: '69-P-1-01-027-3', kind: 'BP_TARGET', delay: 0 },
+          { tag: 'PSLL-012706',group: 'BP',   service: 'FUEL OIL PRESS LOW LOW',             pid: '69-P-1-01-027-3', kind: 'BP_TARGET', delay: 0 },
+          { tag: 'LSH-012716', group: 'BP',   service: 'LEVEL 01D008 HIGH',                  pid: '69-P-1-01-027-3', kind: 'BP_TARGET', delay: 0 }
+        ],
+        causes: [
+          { no: 1, cat: 'TRIP', tag: "FT-012679A", pid: "69-P-1-01-026-3", type: "AI", vote: "1oo2", sp: "40.5 M3/hr", service: "FEED FLOW LOW LOW PASS A", actions: {0:'C',1:'C',2:'O',6:'C',7:'C'} },
+          { no: 2, cat: 'TRIP', tag: "FT-012690A", pid: "69-P-1-01-026-3", type: "AI", vote: "1oo2", sp: "40.5 M3/hr", service: "FEED FLOW LOW LOW PASS A", actions: {0:'C',1:'C',2:'O',6:'C',7:'C'} },
+          { no: 3, cat: 'TRIP', tag: "FT-012679B", pid: "69-P-1-01-026-3", type: "AI", vote: "1oo2", sp: "40.5 M3/hr", service: "FEED FLOW LOW LOW PASS B", actions: {0:'C',1:'C',2:'O',6:'C',7:'C'} },
+          { no: 4, cat: 'TRIP', tag: "FT-012690B", pid: "69-P-1-01-026-3", type: "AI", vote: "1oo2", sp: "40.5 M3/hr", service: "FEED FLOW LOW LOW PASS B", actions: {0:'C',1:'C',2:'O',6:'C',7:'C'} },
+          { no: 5, cat: 'TRIP', tag: "FT-012679C", pid: "69-P-1-01-026-3", type: "AI", vote: "1oo2", sp: "40.5 M3/hr", service: "FEED FLOW LOW LOW PASS C", actions: {0:'C',1:'C',2:'O',6:'C',7:'C'} },
+          { no: 6, cat: 'TRIP', tag: "FT-012690C", pid: "69-P-1-01-026-3", type: "AI", vote: "1oo2", sp: "40.5 M3/hr", service: "FEED FLOW LOW LOW PASS C", actions: {0:'C',1:'C',2:'O',6:'C',7:'C'} },
+          { no: 7, cat: 'TRIP', tag: "FT-012679D", pid: "69-P-1-01-026-3", type: "AI", vote: "1oo2", sp: "40.5 M3/hr", service: "FEED FLOW LOW LOW PASS D", actions: {0:'C',1:'C',2:'O',6:'C',7:'C'} },
+          { no: 8, cat: 'TRIP', tag: "FT-012690D", pid: "69-P-1-01-026-3", type: "AI", vote: "1oo2", sp: "40.5 M3/hr", service: "FEED FLOW LOW LOW PASS D", actions: {0:'C',1:'C',2:'O',6:'C',7:'C'} },
+          { no: 9, cat: 'TRIP', tag: "TT-012644", pid: "69-P-1-01-026-3", type: "AI", vote: "1oo2", sp: "350 °C", service: "STACK TAMP HIGH HIGH", actions: {0:'C',1:'C',2:'O',3:'C',4:'C',5:'O',6:'C',7:'C'} },
+          { no: 10, cat: 'TRIP', tag: "TT-012653", pid: "69-P-1-01-026-3", type: "AI", vote: "1oo2", sp: "495 °C", service: "STACK TAMP HIGH HIGH", actions: {0:'C',1:'C',2:'O',3:'C',4:'C',5:'O',6:'C',7:'C'} },
+          { no: 11, cat: 'TRIP', tag: "TT-012652", pid: "69-P-1-01-026-3", type: "AI", vote: "1oo1", sp: "950 °C", service: "BOX TEMP HIGH HIGH", actions: {0:'C',1:'C',2:'O',3:'C',4:'C',5:'O',6:'C',7:'C'} },
+          { no: 12, cat: 'TRIP', tag: "PT-012703", pid: "69-P-1-01-027-3", type: "AI", vote: "1oo1", sp: "0.39 BarG", service: "PILOT GAS PRESS LOW LOW", actions: {3:'C',4:'C',5:'O'} },
+          { no: 13, cat: 'TRIP', tag: "PSLL-012798", pid: "69-P-1-01-027-3", type: "DI", vote: "1oo2", sp: "0.06 BarG", service: "FUEL GAS PRESS LOW LOW", actions: {0:'C',1:'C',2:'O'} },
+          { no: 14, cat: 'TRIP', tag: "PT-012799", pid: "69-P-1-01-027-3", type: "AI", vote: "1oo2", sp: "0.06 BarG", service: "FUEL GAS PRESS LOW LOW", actions: {0:'C',1:'C',2:'O'} },
+          { no: 15, cat: 'TRIP', tag: "LSH-012716", pid: "69-P-1-01-027-3", type: "DI", vote: "1oo1", sp: "> 50 %", service: "LEVEL 01D008 HIGH", actions: {0:'C',1:'C',2:'O',3:'C',4:'C',5:'O',7:'C'} },
+          { no: 16, cat: 'TRIP', tag: "PSLL-012706", pid: "69-P-1-01-027-3", type: "DI", vote: "1oo2", sp: "0.39 BarG", service: "FUEL OIL PRESS LOW LOW", actions: {6:'C'} },
+          { no: 17, cat: 'TRIP', tag: "PT-012707", pid: "69-P-1-01-027-3", type: "AI", vote: "1oo2", sp: "0.39 BarG", service: "FUEL OIL PRESS LOW LOW", actions: {6:'C'} },
+          { no: 18, cat: 'TRIP', tag: "PDT-012709", pid: "69-P-1-01-027-3", type: "AI", vote: "1oo2", sp: "1.7 BarG", service: "ATOMIZING D.P. LOW LOW", actions: {6:'C'} },
+          { no: 19, cat: 'TRIP', tag: "PDSLL-012711", pid: "69-P-1-01-027-3", type: "DI", vote: "1oo2", sp: "1.7 BarG", service: "ATOMIZING D.P. LOW LOW", actions: {6:'C'} },
+          { no: 20, cat: 'TRIP', tag: "PSL-012702", pid: "69-P-1-01-027-3", type: "DI", vote: "1oo1", sp: "< 0.5 BarG", service: "VENT FUEL GAS PRESS LOW", actions: {8:'C'} },
+          { no: 22, cat: 'ESD', tag: "HS-012633", pid: "69-P-1-01-026-3", type: "", vote: "", sp: "", service: "EMERGENCY SHUTDOWN (AUX CONSOLE)", actions: {0:'C',1:'C',2:'O',3:'C',4:'C',5:'O',6:'C',7:'C'} },
+          { no: 23, cat: 'ESD', tag: "HS-012634", pid: "69-P-1-01-026-3", type: "", vote: "", sp: "", service: "EMERGENCY SHUTDOWN (LOCAL)", actions: {0:'C',1:'C',2:'O',3:'C',4:'C',5:'O',6:'C',7:'C'} },
+          { no: 24, cat: 'BYPASS', tag: "HS-012632A", pid: "69-P-1-01-026-3", type: "", vote: "", sp: "", service: "FEED FLOW LOW LOW BYPASS", actions: {0:'O',1:'O',2:'C',3:'O',4:'O',5:'C',7:'O',9:'BP',10:'BP'} },
+          { no: 25, cat: 'BYPASS', tag: "HS-012632B", pid: "69-P-1-01-026-3", type: "", vote: "", sp: "", service: "FEED FLOW LOW LOW BYPASS", actions: {0:'O',1:'O',2:'C',3:'O',4:'O',5:'C',7:'O',11:'BP',12:'BP'} },
+          { no: 26, cat: 'BYPASS', tag: "HS-012632C", pid: "69-P-1-01-026-3", type: "", vote: "", sp: "", service: "FEED FLOW LOW LOW BYPASS", actions: {0:'O',1:'O',2:'C',3:'O',4:'O',5:'C',7:'O',13:'BP',14:'BP'} },
+          { no: 27, cat: 'BYPASS', tag: "HS-012632D", pid: "69-P-1-01-026-3", type: "", vote: "", sp: "", service: "FEED FLOW LOW LOW BYPASS", actions: {0:'O',1:'O',2:'C',3:'O',4:'O',5:'C',7:'O',15:'BP',16:'BP'} },
+          { no: 28, cat: 'BYPASS', tag: "HS-012735", pid: "69-P-1-01-027-3", type: "", vote: "", sp: "", service: "FUEL GAS BYPASS", actions: {0:'O',1:'O',2:'C',17:'BP'} },
+          { no: 29, cat: 'BYPASS', tag: "HS-012736", pid: "69-P-1-01-027-3", type: "", vote: "", sp: "", service: "PILOT GAS BYPASS", actions: {3:'O',4:'O',5:'C',18:'BP'} },
+          { no: 30, cat: 'BYPASS', tag: "HS-012738", pid: "69-P-1-01-027-3", type: "", vote: "", sp: "", service: "VENT FUEL GAS BYPASS", actions: {8:'O',19:'BP'} },
+          { no: 31, cat: 'BYPASS', tag: "HS-012739", pid: "69-P-1-01-027-3", type: "", vote: "", sp: "", service: "FUEL OIL BYPASS", actions: {6:'O',20:'BP'} },
+          { no: 32, cat: 'BYPASS', tag: "HS-012740", pid: "69-P-1-01-027-3", type: "", vote: "", sp: "", service: "SOUR GAS BYPASS", actions: {7:'C'}, note: "ข้อมูลอ้างอิง CSV ของ I-11 ระบุเป็น C (ต่างจาก I-01 ที่ระบุเป็น O)" },
+          { no: 33, cat: 'BYPASS', tag: "HS-012741", pid: "69-P-1-01-027-3", type: "", vote: "", sp: "", service: "LEVEL 01D008 BYPASS", actions: {0:'O',1:'O',2:'C',3:'O',4:'O',5:'C',7:'O',21:'BP'} }
+        ]
+      }
+    };
+
+    const SYSTEM_LIST = [SYSTEMS.I01, SYSTEMS.I11];
+
+    // =========================================================================
+    // 2. APPLICATION STATE (DEFAULT HOME = OVERVIEW)
+    // =========================================================================
+    const state = {
+      activeSystem: 'OVERVIEW',  // 'OVERVIEW' | 'I01' | 'I11' | 'COMPARE'
+      activeMode: 'MATRIX',      // 'MATRIX' | 'SIMULATOR'
+      searchQuery: '',
+      globalSearch: '',
+      causeFilter: 'ALL',
+      effectFilter: 'ALL',
+      selected: null,
+      onlyDiff: false,
+      simActive: {
+        I01: new Set(),
+        I11: new Set()
+      },
+      simTimers: {},
+      simTickHandle: null
+    };
+
+    // =========================================================================
+    // 3. HELPERS
+    // =========================================================================
+    function showToast(msg) {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      el.className = 'pointer-events-auto bg-[#0b1120] text-white text-xs font-medium px-3.5 py-2.5 rounded-lg shadow-lg border border-slate-700 transition-opacity duration-300';
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.classList.add('opacity-0');
+        setTimeout(() => el.remove(), 300);
+      }, 2400);
+    }
+
+    function getGroupBadgeClass(group) {
+      switch (group) {
+        case 'FG':   return 'bg-sky-100 text-sky-800 border-sky-200';
+        case 'PI':   return 'bg-violet-100 text-violet-800 border-violet-200';
+        case 'FO':   return 'bg-orange-100 text-orange-800 border-orange-200';
+        case 'SOUR': return 'bg-yellow-100 text-yellow-800 border-yellow-300';
+        default:     return 'bg-slate-100 text-slate-600 border-slate-200';
+      }
+    }
+
+    function getActionBadgeHTML(code) {
+      if (code === 'C')  return '<span class="inline-flex items-center justify-center w-6 h-5 rounded font-mono-tech font-bold text-[10px] bg-rose-100 text-rose-700 border border-rose-300">C</span>';
+      if (code === 'O')  return '<span class="inline-flex items-center justify-center w-6 h-5 rounded font-mono-tech font-bold text-[10px] bg-emerald-100 text-emerald-700 border border-emerald-300">O</span>';
+      if (code === 'BP') return '<span class="inline-flex items-center justify-center min-w-[26px] px-1 h-5 rounded font-mono-tech font-bold text-[10px] bg-amber-100 text-amber-800 border border-amber-300">BP</span>';
+      return '';
+    }
+
+    function getFilteredEffects(sys) {
+      return sys.effects
+        .map((eff, idx) => ({ ...eff, idx }))
+        .filter(eff => {
+          if (state.effectFilter === 'ALL') return true;
+          if (state.effectFilter === 'VALVES') return eff.kind !== 'BP_TARGET';
+          if (state.effectFilter === 'BP_TARGET') return eff.kind === 'BP_TARGET';
+          return eff.group === state.effectFilter;
+        });
+    }
+
+    function getFilteredCauses(sys) {
+      const q = state.searchQuery.trim().toLowerCase();
+      return sys.causes.filter(c => {
+        if (state.causeFilter !== 'ALL' && c.cat !== state.causeFilter) return false;
+        if (!q) return true;
+        return (
+          c.tag.toLowerCase().includes(q) ||
+          c.service.toLowerCase().includes(q) ||
+          c.pid.toLowerCase().includes(q) ||
+          c.sp.toLowerCase().includes(q) ||
+          String(c.no) === q
+        );
+      });
+    }
+
+    function getUsedCodes(sys) {
+      const used = new Set();
+      sys.causes.forEach(c => Object.values(c.actions).forEach(v => used.add(v)));
+      return Array.from(used);
+    }
+
+    // =========================================================================
+    // 4. RENDERING: HEADER & TOOLBAR
+    // =========================================================================
+    function renderTopNav() {
+      document.querySelectorAll('.sys-tab').forEach(btn => {
+        const isActive = btn.dataset.system === state.activeSystem;
+        const isOverview = btn.dataset.system === 'OVERVIEW';
+        const pad = isOverview ? 'px-3.5' : 'px-3';
+        btn.className = `sys-tab ${pad} py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all whitespace-nowrap ` + (
+          isActive
+            ? 'bg-blue-600 text-white shadow-sm'
+            : 'text-slate-200 hover:text-white hover:bg-slate-800/80'
+        );
+        const cnt = btn.querySelector('.tab-count');
+        if (cnt) {
+          cnt.className = 'tab-count text-xs font-normal ' + (isActive ? 'text-blue-100' : 'text-slate-400');
+        }
+      });
+
+      const toolbar = document.getElementById('system-toolbar');
+      const viewOverview = document.getElementById('view-overview');
+      const viewMatrix = document.getElementById('view-matrix');
+      const viewSim = document.getElementById('view-simulator');
+      const viewCompare = document.getElementById('view-compare');
+      const inspector = document.getElementById('inspector-panel');
+      const matrixControls = document.getElementById('matrix-controls');
+
+      viewOverview.classList.add('hidden');
+      viewMatrix.classList.add('hidden');
+      viewSim.classList.add('hidden');
+      viewCompare.classList.add('hidden');
+      toolbar.classList.add('hidden');
+      inspector.classList.add('hidden');
+
+      if (state.activeSystem === 'OVERVIEW') {
+        viewOverview.classList.remove('hidden');
+        renderOverview();
+        return;
+      }
+
+      if (state.activeSystem === 'COMPARE') {
+        viewCompare.classList.remove('hidden');
+        renderCompareView();
+        return;
+      }
+
+      toolbar.classList.remove('hidden');
+      const sys = SYSTEMS[state.activeSystem];
+      document.getElementById('badge-interlock').textContent = sys.interlockNo;
+      document.getElementById('title-equipment').textContent = sys.title;
+
+      document.querySelectorAll('.mode-btn').forEach(btn => {
+        const isActive = btn.dataset.mode === state.activeMode;
+        btn.className = 'mode-btn px-3 py-1.5 rounded-md text-xs sm:text-sm font-semibold transition-all flex items-center gap-1.5 ' + (
+          isActive
+            ? 'bg-white text-blue-700 shadow-xs border border-slate-200'
+            : 'text-slate-600 hover:text-slate-900'
+        );
+      });
+
+      if (state.activeMode === 'MATRIX') {
+        matrixControls.classList.remove('hidden');
+        viewMatrix.classList.remove('hidden');
+        renderFilterButtons();
+        renderMatrix();
+        renderInspector();
+      } else {
+        matrixControls.classList.add('hidden');
+        viewSim.classList.remove('hidden');
+        renderSimulator();
+      }
+    }
+
+    function renderFilterButtons() {
+      document.querySelectorAll('.cfilter-btn').forEach(btn => {
+        const active = btn.dataset.cfilter === state.causeFilter;
+        btn.className = 'cfilter-btn px-2.5 py-1 rounded-lg text-xs font-medium border transition-colors ' + (
+          active
+            ? 'bg-blue-600 text-white border-blue-600'
+            : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+        );
+      });
+      document.getElementById('effect-filter-select').value = state.effectFilter;
+    }
+
+    // =========================================================================
+    // 5. RENDERING: MASTER OVERVIEW (MATCHING REFERENCE STYLE)
+    // =========================================================================
+    function renderOverview() {
+      const cardsEl = document.getElementById('overview-cards');
+      cardsEl.innerHTML = SYSTEM_LIST.map(s => `
+        <button data-jump-sys="${s.id}" class="overview-sys-card bg-white hover:border-blue-400 hover:shadow-md border border-slate-200/90 rounded-2xl p-5 shadow-xs text-left transition group flex flex-col justify-between">
+          <div class="flex items-center justify-between gap-2">
+            <span class="px-2.5 py-1 rounded-md bg-[#0b1120] text-white font-mono-tech text-xs font-bold tracking-wide uppercase">${s.badgeText}</span>
+            <span class="text-2xl font-bold text-blue-600 font-mono-tech group-hover:scale-105 transition-transform">1</span>
+          </div>
+          <div class="mt-4 text-sm font-medium text-slate-700">${s.causes.length} Causes • ${s.effects.length} Effects</div>
+          <div class="mt-1.5 text-xs text-slate-400 font-mono-tech truncate">Drum ${s.drum} • ${s.pidsSummary}</div>
+        </button>
+      `).join('') + `
+        <button data-jump-sys="COMPARE" class="overview-sys-card bg-white hover:border-blue-400 hover:shadow-md border border-slate-200/90 rounded-2xl p-5 shadow-xs text-left transition group flex flex-col justify-between">
+          <div class="flex items-center justify-between gap-2">
+            <span class="px-2.5 py-1 rounded-md bg-[#0b1120] text-white font-mono-tech text-xs font-bold tracking-wide uppercase">COMPARE I-01 / I-11</span>
+            <span class="text-2xl font-bold text-blue-600 font-mono-tech group-hover:scale-105 transition-transform">2</span>
+          </div>
+          <div class="mt-4 text-sm font-medium text-slate-700">เปรียบเทียบ Setpoint &amp; Action รายแถว</div>
+          <div class="mt-1.5 text-xs text-slate-400 font-mono-tech truncate">Feed Flow LL, Stack Temp HH, Box Temp HH</div>
+        </button>
+      `;
+
+      document.getElementById('overview-tbody').innerHTML = SYSTEM_LIST.map(s => {
+        const codes = getUsedCodes(s);
+        return `
+          <tr class="hover:bg-slate-50/80 transition">
+            <td class="px-5 py-3 font-mono-tech font-bold text-slate-900 whitespace-nowrap">${s.shortNo}</td>
+            <td class="px-4 py-3 font-medium text-slate-800">${s.title} <span class="text-slate-400 font-mono-tech text-[11px]">(Drum ${s.drum})</span></td>
+            <td class="px-4 py-3 text-slate-600 whitespace-nowrap">${s.area}</td>
+            <td class="px-4 py-3 text-center font-mono-tech font-semibold text-slate-800">${s.causes.length}</td>
+            <td class="px-4 py-3 text-center font-mono-tech font-semibold text-slate-800">${s.effects.length}</td>
+            <td class="px-4 py-3"><div class="flex flex-wrap gap-1">${codes.map(getActionBadgeHTML).join('')}</div></td>
+            <td class="px-5 py-3 text-right whitespace-nowrap space-x-1.5">
+              <button data-open-matrix="${s.id}" class="open-matrix-btn px-2.5 py-1 rounded-lg bg-[#0b1120] hover:bg-slate-800 text-white font-semibold transition">เมทริกซ์</button>
+              <button data-open-sim="${s.id}" class="open-sim-btn px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 font-semibold transition">จำลอง</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      renderGlobalSearchResults();
+    }
+
+    function renderGlobalSearchResults() {
+      const q = state.globalSearch.trim().toLowerCase();
+      const box = document.getElementById('global-search-results');
+      if (!q) {
+        box.classList.add('hidden');
+        return;
+      }
+      const hits = [];
+      SYSTEM_LIST.forEach(s => {
+        s.causes.forEach(c => {
+          if (
+            c.tag.toLowerCase().includes(q) ||
+            c.service.toLowerCase().includes(q) ||
+            c.pid.toLowerCase().includes(q) ||
+            c.sp.toLowerCase().includes(q) ||
+            s.shortNo.toLowerCase().includes(q) ||
+            s.title.toLowerCase().includes(q)
+          ) {
+            hits.push({ sys: s, kind: 'CAUSE', no: c.no, tag: c.tag, service: c.service, pid: c.pid });
+          }
+        });
+        s.effects.forEach((e, idx) => {
+          if (e.tag.toLowerCase().includes(q) || e.service.toLowerCase().includes(q) || e.pid.toLowerCase().includes(q)) {
+            hits.push({ sys: s, kind: 'EFFECT', idx, tag: e.tag, service: e.service, pid: e.pid });
+          }
+        });
+      });
+
+      box.classList.remove('hidden');
+      if (hits.length === 0) {
+        box.innerHTML = '<div class="py-4 text-xs text-slate-400 text-center">ไม่พบรายการที่ตรงกับคำค้นหา</div>';
+        return;
+      }
+      box.innerHTML = `<div class="text-xs font-semibold text-slate-500 mb-1">พบผลลัพธ์ ${hits.length} รายการ</div>` +
+        hits.slice(0, 40).map(h => `
+          <button data-jump-sys="${h.sys.id}" data-jump-kind="${h.kind}" data-jump-val="${h.kind === 'CAUSE' ? h.no : h.idx}" class="global-hit-btn w-full text-left px-3 py-2 rounded-xl border border-slate-200 hover:border-blue-400 hover:bg-blue-50/50 transition flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="font-mono-tech text-[10px] font-bold px-1.5 py-0.5 rounded border ${h.kind === 'CAUSE' ? 'bg-blue-100 text-blue-800 border-blue-200' : 'bg-indigo-100 text-indigo-800 border-indigo-200'}">${h.kind}</span>
+              <span class="font-mono-tech font-bold text-slate-900">${h.tag}</span>
+              <span class="text-slate-600 truncate max-w-[360px]">${h.service}</span>
+            </div>
+            <div class="flex items-center gap-2 text-[11px] font-mono-tech text-slate-500 shrink-0">
+              ${h.pid ? `<span>${h.pid}</span>` : ''}
+              <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-800 font-semibold">${h.sys.shortNo} (${h.sys.title})</span>
+            </div>
+          </button>
+        `).join('');
+    }
+
+    // =========================================================================
+    // 6. RENDERING: INTERACTIVE C&E MATRIX
+    // =========================================================================
+    function renderMatrix() {
+      const sys = SYSTEMS[state.activeSystem];
+      const effects = getFilteredEffects(sys);
+      const causes = getFilteredCauses(sys);
+
+      const sel = state.selected;
+      let activeCauseSet = null;
+      let activeEffectSet = null;
+
+      if (sel && sel.kind === 'CAUSE') {
+        const c = sys.causes.find(x => x.no === sel.no);
+        if (c) {
+          activeCauseSet = new Set([c.no]);
+          activeEffectSet = new Set(Object.keys(c.actions).map(Number));
+        }
+      } else if (sel && sel.kind === 'EFFECT') {
+        activeEffectSet = new Set([sel.idx]);
+        activeCauseSet = new Set(
+          sys.causes.filter(c => c.actions[sel.idx]).map(c => c.no)
+        );
+      }
+
+      const thead = document.getElementById('ce-thead');
+      let headRow1 = '<tr class="sticky-thead bg-slate-100 border-b border-slate-300 text-slate-700">';
+      headRow1 += '<th rowspan="2" class="sticky-col-0 sticky-corner bg-slate-200 border-r border-slate-300 px-2 py-2 text-center w-[38px] min-w-[38px]">#</th>';
+      headRow1 += '<th rowspan="2" class="sticky-col-1 sticky-corner bg-slate-200 border-r border-slate-300 px-2.5 py-2 text-left w-[120px] min-w-[120px]">TAG NUMBER</th>';
+      headRow1 += '<th rowspan="2" class="sticky-col-2 sticky-corner bg-slate-200 border-r border-slate-300 px-2.5 py-2 text-left min-w-[210px]">SERVICE</th>';
+      headRow1 += '<th rowspan="2" class="bg-slate-100 border-r border-slate-300 px-2 py-2 text-left whitespace-nowrap">P&amp;ID</th>';
+      headRow1 += '<th rowspan="2" class="bg-slate-100 border-r border-slate-300 px-2 py-2 text-center">TYPE</th>';
+      headRow1 += '<th rowspan="2" class="bg-slate-100 border-r border-slate-300 px-2 py-2 text-center">VOTE</th>';
+      headRow1 += '<th rowspan="2" class="bg-slate-100 border-r-2 border-slate-400 px-2.5 py-2 text-left whitespace-nowrap">SETPOINT</th>';
+
+      effects.forEach(eff => {
+        const isSelEff = sel && sel.kind === 'EFFECT' && sel.idx === eff.idx;
+        const isDimmed = activeEffectSet && !activeEffectSet.has(eff.idx);
+        const bgClass = isSelEff
+          ? 'bg-blue-600 text-white'
+          : (eff.kind === 'BP_TARGET' ? 'bg-amber-50/70 hover:bg-amber-100/80 text-slate-700' : 'bg-slate-100 hover:bg-blue-50 text-slate-800');
+        headRow1 += `
+          <th data-effect-idx="${eff.idx}" class="effect-col-hdr cursor-pointer border-r border-slate-300 px-1 py-2 align-bottom transition-colors ${bgClass} ${isDimmed ? 'col-dimmed' : ''}" title="${eff.tag} — ${eff.service} (${eff.pid})">
+            <div class="th-vertical mx-auto h-[156px] flex items-center gap-1 overflow-hidden">
+              <span class="font-mono-tech font-bold text-[11px]">${eff.tag}</span>
+              <span class="text-[10px] opacity-75 font-normal">${eff.service.length > 18 ? eff.service.slice(0, 18) + '…' : eff.service}</span>
+            </div>
+          </th>`;
+      });
+      headRow1 += '</tr>';
+
+      let headRow2 = '<tr class="sticky-thead-sub bg-slate-50 border-b-2 border-slate-400">';
+      effects.forEach(eff => {
+        const isDimmed = activeEffectSet && !activeEffectSet.has(eff.idx);
+        const label = eff.kind === 'BP_TARGET' ? 'BP' : eff.group;
+        headRow2 += `
+          <th data-effect-idx="${eff.idx}" class="effect-col-hdr cursor-pointer border-r border-slate-300 px-1 py-1 text-center ${isDimmed ? 'col-dimmed' : ''}">
+            <span class="inline-block px-1 py-0.5 rounded text-[10px] font-bold border ${getGroupBadgeClass(eff.group)}">${label}</span>
+          </th>`;
+      });
+      headRow2 += '</tr>';
+      thead.innerHTML = headRow1 + headRow2;
+
+      const tbody = document.getElementById('ce-tbody');
+      if (causes.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="${7 + effects.length}" class="py-10 text-center text-slate-500">ไม่พบรายการ Cause ที่ตรงกับเงื่อนไขการค้นหา</td></tr>`;
+        document.getElementById('matrix-row-count').textContent = 'แสดง 0 จาก 32 Causes';
+        return;
+      }
+
+      let bodyHTML = '';
+      causes.forEach((c, i) => {
+        if (i > 0 && causes[i - 1].no < 21 && c.no >= 22) {
+          bodyHTML += `<tr class="bg-slate-200/80"><td colspan="${7 + effects.length}" class="px-3 py-1 text-[11px] font-bold text-slate-600 tracking-wide">EMERGENCY SHUTDOWN (ESD) &amp; BYPASS SWITCHES</td></tr>`;
+        }
+
+        const isSelRow = sel && sel.kind === 'CAUSE' && sel.no === c.no;
+        const isDimRow = activeCauseSet && !activeCauseSet.has(c.no);
+        const rowBg = isSelRow
+          ? 'bg-blue-50'
+          : (c.cat === 'ESD' ? 'bg-rose-50/40 hover:bg-rose-50/80' : (c.cat === 'BYPASS' ? 'bg-amber-50/30 hover:bg-amber-50/70' : 'bg-white hover:bg-slate-50'));
+        const stickyBg = isSelRow
+          ? 'bg-blue-100'
+          : (c.cat === 'ESD' ? 'bg-rose-50' : (c.cat === 'BYPASS' ? 'bg-amber-50/70' : 'bg-white'));
+
+        bodyHTML += `<tr data-cause-no="${c.no}" class="cause-row cursor-pointer border-b border-slate-200 transition-opacity ${rowBg} ${isDimRow ? 'row-dimmed' : ''}">`;
+        bodyHTML += `<td class="sticky-col-0 ${stickyBg} border-r border-slate-200 px-2 py-1.5 text-center font-mono-tech font-semibold text-slate-500">${c.no}</td>`;
+        bodyHTML += `<td class="sticky-col-1 ${stickyBg} border-r border-slate-200 px-2.5 py-1.5 font-mono-tech font-semibold text-slate-900 whitespace-nowrap">${c.tag}</td>`;
+        bodyHTML += `<td class="sticky-col-2 ${stickyBg} border-r border-slate-200 px-2.5 py-1.5 text-slate-800 whitespace-nowrap">
+          <span>${c.service}</span>
+          ${c.note ? `<span class="ml-1.5 inline-block px-1.5 py-0.2 rounded bg-amber-100 text-amber-800 border border-amber-300 text-[10px] font-semibold" title="${c.note}">! หมายเหตุ</span>` : ''}
+        </td>`;
+        bodyHTML += `<td class="border-r border-slate-200 px-2 py-1.5 font-mono-tech text-[11px] text-slate-500 whitespace-nowrap">${c.pid}</td>`;
+        bodyHTML += `<td class="border-r border-slate-200 px-2 py-1.5 text-center font-mono-tech text-slate-600">${c.type || '—'}</td>`;
+        bodyHTML += `<td class="border-r border-slate-200 px-2 py-1.5 text-center font-mono-tech text-slate-600">${c.vote || '—'}</td>`;
+        bodyHTML += `<td class="border-r-2 border-slate-300 px-2.5 py-1.5 font-mono-tech font-medium text-slate-800 whitespace-nowrap">${c.sp || '—'}</td>`;
+
+        effects.forEach(eff => {
+          const code = c.actions[eff.idx] || '';
+          const isColHighlighted = sel && sel.kind === 'EFFECT' && sel.idx === eff.idx;
+          const isDimCell = activeEffectSet && !activeEffectSet.has(eff.idx);
+          const cellHighlight = (isSelRow && code) || (isColHighlighted && code) ? 'cell-active-crosshair bg-blue-50/70' : '';
+          bodyHTML += `<td class="border-r border-slate-200 px-1 py-1 text-center ${cellHighlight} ${isDimCell ? 'col-dimmed' : ''}">${getActionBadgeHTML(code)}</td>`;
+        });
+        bodyHTML += '</tr>';
+      });
+
+      tbody.innerHTML = bodyHTML;
+      document.getElementById('matrix-row-count').textContent = `แสดง ${causes.length} จาก ${sys.causes.length} Causes × ${effects.length} Effects`;
+    }
+
+    function renderInspector() {
+      const panel = document.getElementById('inspector-panel');
+      const content = document.getElementById('inspector-content');
+      const sys = SYSTEMS[state.activeSystem];
+      const sel = state.selected;
+
+      if (!sel) {
+        panel.classList.add('hidden');
+        return;
+      }
+      panel.classList.remove('hidden');
+
+      if (sel.kind === 'CAUSE') {
+        const c = sys.causes.find(x => x.no === sel.no);
+        if (!c) return;
+        const entries = Object.entries(c.actions).map(([idx, code]) => ({
+          eff: sys.effects[Number(idx)],
+          code
+        }));
+
+        const chips = entries.length === 0
+          ? '<span class="text-xs text-amber-800 bg-amber-100 border border-amber-300 px-2.5 py-1 rounded-md font-medium">ไม่มี Effect ที่ระบุไว้ในแบบต้นฉบับ</span>'
+          : entries.map(({ eff, code }) => `
+              <div class="inline-flex items-center gap-1.5 bg-white border border-slate-200 rounded-lg px-2.5 py-1 text-xs shadow-2xs">
+                ${getActionBadgeHTML(code)}
+                <span class="font-mono-tech font-semibold text-slate-900">${eff.tag}</span>
+                <span class="text-slate-500">${eff.service}</span>
+              </div>
+            `).join('');
+
+        content.innerHTML = `
+          <div class="flex flex-wrap items-center gap-2 mb-2">
+            <span class="px-2 py-0.5 rounded bg-blue-600 text-white text-[11px] font-bold">CAUSE #${c.no}</span>
+            <span class="font-mono-tech text-sm font-bold text-slate-900">${c.tag}</span>
+            <span class="text-sm font-semibold text-slate-700">— ${c.service}</span>
+            ${c.sp ? `<span class="font-mono-tech text-xs px-2 py-0.5 rounded bg-white border border-blue-200 text-blue-800">SP: ${c.sp}</span>` : ''}
+            ${c.type ? `<span class="font-mono-tech text-xs px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-700">${c.type} / ${c.vote}</span>` : ''}
+            <span class="font-mono-tech text-xs text-slate-500">P&amp;ID: ${c.pid}</span>
+          </div>
+          ${c.note ? `<p class="text-xs text-amber-800 font-medium mb-2">⚠ ${c.note}</p>` : ''}
+          <div class="flex flex-wrap gap-1.5">${chips}</div>
+        `;
+      } else {
+        const eff = sys.effects[sel.idx];
+        const linked = sys.causes
+          .filter(c => c.actions[sel.idx])
+          .map(c => ({ c, code: c.actions[sel.idx] }));
+
+        const chips = linked.map(({ c, code }) => `
+          <div class="inline-flex items-center gap-1.5 bg-white border border-slate-200 rounded-lg px-2.5 py-1 text-xs shadow-2xs">
+            ${getActionBadgeHTML(code)}
+            <span class="font-mono-tech font-semibold text-slate-900">#${c.no} ${c.tag}</span>
+            <span class="text-slate-500">${c.service}</span>
+          </div>
+        `).join('');
+
+        content.innerHTML = `
+          <div class="flex flex-wrap items-center gap-2 mb-2">
+            <span class="px-2 py-0.5 rounded bg-indigo-600 text-white text-[11px] font-bold">EFFECT</span>
+            <span class="font-mono-tech text-sm font-bold text-slate-900">${eff.tag}</span>
+            <span class="text-sm font-semibold text-slate-700">— ${eff.service}</span>
+            <span class="font-mono-tech text-xs text-slate-500">P&amp;ID: ${eff.pid}</span>
+            <span class="text-xs font-semibold text-indigo-700">(${linked.length} Causes ที่เกี่ยวข้อง)</span>
+          </div>
+          <div class="flex flex-wrap gap-1.5">${chips}</div>
+        `;
+      }
+    }
+
+    // =========================================================================
+    // 7. RENDERING & LOGIC: INTERLOCK SIMULATOR
+    // =========================================================================
+    function computeSimulation(sys) {
+      const activeSet = state.simActive[sys.id];
+
+      const bypassedTags = new Set();
+      const bypassDrivers = {};
+      sys.causes.filter(c => c.cat === 'BYPASS' && activeSet.has(c.no)).forEach(bp => {
+        Object.entries(bp.actions).forEach(([idx, code]) => {
+          if (code === 'BP') {
+            const effTag = sys.effects[Number(idx)].tag;
+            bypassedTags.add(effTag);
+            if (!bypassDrivers[effTag]) bypassDrivers[effTag] = [];
+            bypassDrivers[effTag].push(bp.tag);
+          }
+        });
+      });
+
+      const valves = sys.effects.slice(0, 9).map((v, idx) => ({
+        ...v,
+        idx,
+        normalState: v.kind === 'SHUTOFF' ? 'OPEN' : 'CLOSED',
+        currentState: v.kind === 'SHUTOFF' ? 'OPEN' : 'CLOSED',
+        tripped: false,
+        tripReasons: [],
+        bypassActions: []
+      }));
+
+      let activeTripCount = 0;
+      let suppressedTripCount = 0;
+
+      sys.causes.forEach(c => {
+        if (!activeSet.has(c.no)) return;
+
+        if (c.cat === 'BYPASS') {
+          Object.entries(c.actions).forEach(([idx, code]) => {
+            const i = Number(idx);
+            if (i < 9) {
+              valves[i].bypassActions.push({ tag: c.tag, code });
+            }
+          });
+          return;
+        }
+
+        const isBypassed = bypassedTags.has(c.tag);
+        if (isBypassed) {
+          suppressedTripCount++;
+          return;
+        }
+
+        activeTripCount++;
+        Object.entries(c.actions).forEach(([idx, code]) => {
+          const i = Number(idx);
+          if (i < 9) {
+            valves[i].tripped = true;
+            valves[i].currentState = code === 'C' ? 'CLOSED' : 'OPEN';
+            valves[i].tripReasons.push(`${c.tag} (${c.service})`);
+          }
+        });
+      });
+
+      valves.forEach(v => {
+        const key = `${sys.id}:${v.tag}`;
+        if (v.kind === 'VENT' && v.tripped && v.delay > 0) {
+          if (!state.simTimers[key]) {
+            state.simTimers[key] = { remaining: v.delay, done: false };
+          }
+        } else {
+          delete state.simTimers[key];
+        }
+      });
+
+      return { valves, bypassedTags, bypassDrivers, activeTripCount, suppressedTripCount, activeCount: activeSet.size };
+    }
+
+    function ensureSimTicker() {
+      if (state.simTickHandle) return;
+      state.simTickHandle = setInterval(() => {
+        let changed = false;
+        Object.keys(state.simTimers).forEach(k => {
+          const t = state.simTimers[k];
+          if (t && !t.done) {
+            t.remaining = Math.max(0, t.remaining - 1);
+            if (t.remaining === 0) t.done = true;
+            changed = true;
+          }
+        });
+        if (changed && state.activeMode === 'SIMULATOR' && (state.activeSystem === 'I01' || state.activeSystem === 'I11')) {
+          renderSimulatorOutputsOnly();
+        }
+      }, 1000);
+    }
+
+    function renderSimulator() {
+      const sys = SYSTEMS[state.activeSystem];
+      const activeSet = state.simActive[sys.id];
+      const sim = computeSimulation(sys);
+      ensureSimTicker();
+
+      document.getElementById('sim-active-badge').textContent = `Active: ${sim.activeCount}`;
+
+      const list = document.getElementById('sim-causes-list');
+      const groups = [
+        { key: 'TRIP',   label: 'Process Trips (Rows 1–20)' },
+        { key: 'ESD',    label: 'Emergency Shutdown (Rows 22–23)' },
+        { key: 'BYPASS', label: 'Bypass Switches (Rows 24–33)' }
+      ];
+
+      let html = '';
+      groups.forEach(g => {
+        const items = sys.causes.filter(c => c.cat === g.key);
+        html += `<div class="pt-2 pb-1 px-2 text-[11px] font-bold uppercase tracking-wider text-slate-500">${g.label}</div>`;
+        items.forEach(c => {
+          const isOn = activeSet.has(c.no);
+          const isBypassed = c.cat === 'TRIP' && sim.bypassedTags.has(c.tag);
+          const bg = isOn
+            ? (c.cat === 'BYPASS' ? 'bg-amber-50 border-amber-300' : (isBypassed ? 'bg-slate-100 border-amber-300' : 'bg-rose-50 border-rose-300'))
+            : 'bg-white border-slate-200 hover:bg-slate-50';
+          html += `
+            <button data-sim-cause="${c.no}" class="sim-cause-toggle w-full text-left px-3 py-2 rounded-xl border transition-all flex items-center justify-between gap-2 ${bg}">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="font-mono-tech text-[11px] text-slate-400">#${c.no}</span>
+                  <span class="font-mono-tech text-xs font-bold text-slate-900">${c.tag}</span>
+                  ${c.sp ? `<span class="font-mono-tech text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">${c.sp}</span>` : ''}
+                  ${isBypassed ? '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-300">BYPASSED</span>' : ''}
+                </div>
+                <div class="text-xs text-slate-600 truncate mt-0.5">${c.service}</div>
+              </div>
+              <div class="shrink-0">
+                <span class="inline-flex items-center justify-center px-2 py-0.5 rounded-full text-[11px] font-bold ${
+                  isOn
+                    ? (c.cat === 'BYPASS' ? 'bg-amber-500 text-white' : (isBypassed ? 'bg-slate-400 text-white' : 'bg-rose-600 text-white'))
+                    : 'bg-slate-200 text-slate-600'
+                }">${isOn ? (c.cat === 'BYPASS' ? 'BP ON' : 'TRIP') : 'NORMAL'}</span>
+              </div>
+            </button>
+          `;
+        });
+      });
+      list.innerHTML = html;
+
+      renderSimulatorOutputsOnly();
+    }
+
+    function renderSimulatorOutputsOnly() {
+      const sys = SYSTEMS[state.activeSystem];
+      const sim = computeSimulation(sys);
+
+      const banner = document.getElementById('sim-status-banner');
+      const trippedValves = sim.valves.filter(v => v.tripped);
+      if (trippedValves.length > 0) {
+        banner.className = 'rounded-2xl border border-rose-300 bg-rose-50 p-4 flex flex-wrap items-center justify-between gap-3';
+        banner.innerHTML = `
+          <div class="flex items-center gap-3">
+            <span class="w-3.5 h-3.5 rounded-full bg-rose-600 animate-ping shrink-0"></span>
+            <div>
+              <div class="text-sm font-bold text-rose-900">INTERLOCK TRIPPED — ${trippedValves.length} วาล์วทำงานตามเงื่อนไข Shutdown</div>
+              <div class="text-xs text-rose-700">Active Trips: ${sim.activeTripCount} | Bypassed Signals: ${sim.bypassedTags.size}</div>
+            </div>
+          </div>
+          <span class="font-mono-tech text-xs font-bold px-2.5 py-1 rounded-md bg-rose-600 text-white">${sys.title}</span>
+        `;
+      } else if (sim.bypassedTags.size > 0) {
+        banner.className = 'rounded-2xl border border-amber-300 bg-amber-50 p-4 flex flex-wrap items-center justify-between gap-3';
+        banner.innerHTML = `
+          <div class="flex items-center gap-3">
+            <span class="w-3.5 h-3.5 rounded-full bg-amber-500 shrink-0"></span>
+            <div>
+              <div class="text-sm font-bold text-amber-900">BYPASS ACTIVE — มีสัญญาณถูก Bypass ${sim.bypassedTags.size} จุด</div>
+              <div class="text-xs text-amber-800">${sim.suppressedTripCount > 0 ? `สัญญาณ Trip ${sim.suppressedTripCount} จุดถูกระงับด้วย Bypass` : 'วาล์วทั้งหมดอยู่ในสถานะปกติ (Normal Operating)'}</div>
+            </div>
+          </div>
+          <span class="font-mono-tech text-xs font-bold px-2.5 py-1 rounded-md bg-amber-500 text-white">BYPASS MODE</span>
+        `;
+      } else {
+        banner.className = 'rounded-2xl border border-emerald-200 bg-emerald-50 p-4 flex flex-wrap items-center justify-between gap-3';
+        banner.innerHTML = `
+          <div class="flex items-center gap-3">
+            <span class="w-3.5 h-3.5 rounded-full bg-emerald-500 shrink-0"></span>
+            <div>
+              <div class="text-sm font-bold text-emerald-900">NORMAL OPERATION — ระบบทำงานปกติ</div>
+              <div class="text-xs text-emerald-700">คลิกเลือก Cause ด้านซ้าย หรือกดปุ่มทดสอบสถานการณ์ด้านบนเพื่อจำลอง Interlock</div>
+            </div>
+          </div>
+          <span class="font-mono-tech text-xs font-bold px-2.5 py-1 rounded-md bg-emerald-600 text-white">HEALTHY</span>
+        `;
+      }
+
+      const grid = document.getElementById('sim-valves-grid');
+      grid.innerHTML = sim.valves.map(v => {
+        const tKey = `${sys.id}:${v.tag}`;
+        const timer = state.simTimers[tKey];
+        const isWaitingDelay = timer && !timer.done;
+        const displayState = isWaitingDelay ? `WAIT DT (${timer.remaining}s)` : v.currentState;
+
+        let cardBorder = 'border-slate-200 bg-slate-50/60';
+        let badgeStyle = v.normalState === 'OPEN'
+          ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+          : 'bg-slate-200 text-slate-700 border-slate-300';
+
+        if (v.tripped) {
+          cardBorder = isWaitingDelay
+            ? 'border-amber-400 bg-amber-50/80'
+            : 'border-rose-400 bg-rose-50/70 valve-tripped-pulse';
+          badgeStyle = isWaitingDelay
+            ? 'bg-amber-500 text-white border-amber-600'
+            : (v.currentState === 'CLOSED' ? 'bg-rose-600 text-white border-rose-700' : 'bg-emerald-600 text-white border-emerald-700');
+        }
+
+        return `
+          <div class="rounded-xl border p-3 transition-all ${cardBorder}">
+            <div class="flex items-center justify-between gap-2 mb-1.5">
+              <span class="font-mono-tech text-xs font-bold text-slate-900">${v.tag}</span>
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded border ${getGroupBadgeClass(v.group)}">${v.group}</span>
+            </div>
+            <div class="text-[11px] text-slate-600 leading-snug mb-2 min-h-[28px]">${v.service}</div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-mono-tech text-[11px] font-bold px-2 py-0.5 rounded border ${badgeStyle}">${displayState}</span>
+              <span class="text-[10px] text-slate-500">${v.tripped ? 'TRIPPED' : 'NORMAL'}</span>
+            </div>
+            ${v.tripReasons.length > 0 ? `<div class="mt-2 pt-1.5 border-t border-rose-200/70 text-[10px] text-rose-800 truncate" title="${v.tripReasons.join(', ')}">สาเหตุ: ${v.tripReasons[0]}${v.tripReasons.length > 1 ? ` (+${v.tripReasons.length - 1})` : ''}</div>` : ''}
+            ${v.bypassActions.length > 0 ? `<div class="mt-1.5 text-[10px] text-amber-800 font-medium">Bypass Permit: ${v.bypassActions.map(b => `${b.tag}→${b.code}`).join(', ')}</div>` : ''}
+          </div>
+        `;
+      }).join('');
+
+      const bpGrid = document.getElementById('sim-bypass-grid');
+      bpGrid.innerHTML = sys.effects.slice(9).map(eff => {
+        const active = sim.bypassedTags.has(eff.tag);
+        return `
+          <div class="px-2.5 py-1 rounded-lg border text-xs font-mono-tech flex items-center gap-1.5 ${
+            active
+              ? 'bg-amber-100 text-amber-900 border-amber-400 font-bold'
+              : 'bg-slate-50 text-slate-500 border-slate-200'
+          }" title="${eff.service}">
+            <span class="w-2 h-2 rounded-full ${active ? 'bg-amber-500' : 'bg-slate-300'}"></span>
+            ${eff.tag}
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 8. RENDERING: SIDE-BY-SIDE COMPARISON (I-01 vs I-11)
+    // =========================================================================
+    function renderCompareView() {
+      const tbody = document.getElementById('compare-tbody');
+      const rows = [];
+
+      for (let i = 0; i < SYSTEMS.I01.causes.length; i++) {
+        const c1 = SYSTEMS.I01.causes[i];
+        const c2 = SYSTEMS.I11.causes[i];
+
+        const diffs = [];
+        if (c1.sp !== c2.sp) diffs.push(`Setpoint ต่างกัน (${c1.sp || '—'} vs ${c2.sp || '—'})`);
+        if (c1.type !== c2.type) diffs.push(`Type ต่างกัน (${c1.type || '—'} vs ${c2.type || '—'})`);
+        if (c1.service.replace('01D004', 'DRUM') !== c2.service.replace('01D008', 'DRUM')) {
+          diffs.push(`ลำดับ Service ต่างกัน (${c2.service})`);
+        }
+        const act1Keys = Object.keys(c1.actions).length;
+        const act2Keys = Object.keys(c2.actions).length;
+        if (act1Keys !== act2Keys) {
+          diffs.push(`จำนวน Action ต่างกัน (I-01: ${act1Keys}, I-11: ${act2Keys})`);
+        }
+        if (c1.note) diffs.push(c1.note);
+        if (c2.note) diffs.push(c2.note);
+
+        rows.push({ c1, c2, diffs, hasDiff: diffs.length > 0 });
+      }
+
+      const visible = state.onlyDiff ? rows.filter(r => r.hasDiff) : rows;
+      tbody.innerHTML = visible.map(({ c1, c2, diffs, hasDiff }) => `
+        <tr class="${hasDiff ? 'bg-amber-50/50' : 'bg-white'} hover:bg-slate-50">
+          <td class="px-3 py-2 text-center font-mono-tech font-semibold text-slate-500 border-r border-slate-200">${c1.no}</td>
+          <td class="px-3 py-2 font-medium text-slate-800 border-r border-slate-200">${c1.service}</td>
+          <td class="px-3 py-2 font-mono-tech text-slate-700 border-r border-slate-200 whitespace-nowrap">
+            <span class="font-semibold text-slate-900">${c1.tag}</span>
+            ${c1.type ? `<span class="text-slate-500"> (${c1.type} / ${c1.vote})</span>` : ''}
+          </td>
+          <td class="px-3 py-2 font-mono-tech border-r border-slate-200 whitespace-nowrap ${c1.sp !== c2.sp ? 'font-bold text-blue-700 bg-blue-50/70' : 'text-slate-700'}">${c1.sp || '—'}</td>
+          <td class="px-3 py-2 font-mono-tech text-slate-700 border-r border-slate-200 whitespace-nowrap">
+            <span class="font-semibold text-slate-900">${c2.tag}</span>
+            ${c2.type ? `<span class="text-slate-500"> (${c2.type} / ${c2.vote})</span>` : ''}
+          </td>
+          <td class="px-3 py-2 font-mono-tech border-r border-slate-200 whitespace-nowrap ${c1.sp !== c2.sp ? 'font-bold text-blue-700 bg-blue-50/70' : 'text-slate-700'}">${c2.sp || '—'}</td>
+          <td class="px-3 py-2 text-xs ${hasDiff ? 'text-amber-900 font-medium' : 'text-slate-400'}">${hasDiff ? diffs.join(' • ') : 'เหมือนกัน'}</td>
+        </tr>
+      `).join('');
+    }
+
+    // =========================================================================
+    // 9. EXPORT CSV
+    // =========================================================================
+    function exportCurrentCSV() {
+      const sysKey = (state.activeSystem === 'I01' || state.activeSystem === 'I11') ? state.activeSystem : 'I01';
+      const sys = SYSTEMS[sysKey];
+      const header = ['NO', 'TAG NUMBER', 'P&ID', 'TYPE', 'VOTE', 'SETPOINT', 'SERVICE', ...sys.effects.map(e => `${e.tag} (${e.group || 'BP'})`)];
+      const lines = [header.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')];
+      sys.causes.forEach(c => {
+        const row = [
+          c.no, c.tag, c.pid, c.type, c.vote, c.sp, c.service,
+          ...sys.effects.map((_, idx) => c.actions[idx] || '')
+        ];
+        lines.push(row.map(v => `"${String(v).replace(/"/g, '""')}"`).join(','));
+      });
+      const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Cause_Effect_${sys.id}_${sys.title.replace(/\s+/g, '_')}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast(`ดาวน์โหลดไฟล์ CSV (${sys.interlockNo}) เรียบร้อยแล้ว`);
+    }
+
+    // =========================================================================
+    // 10. EVENT LISTENERS
+    // =========================================================================
+    document.querySelectorAll('.sys-tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.activeSystem = btn.dataset.system;
+        state.selected = null;
+        renderTopNav();
+      });
+    });
+
+    document.querySelectorAll('.mode-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.activeMode = btn.dataset.mode;
+        renderTopNav();
+      });
+    });
+
+    document.getElementById('search-input').addEventListener('input', e => {
+      state.searchQuery = e.target.value;
+      renderMatrix();
+    });
+
+    document.querySelectorAll('.cfilter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.causeFilter = btn.dataset.cfilter;
+        renderFilterButtons();
+        renderMatrix();
+      });
+    });
+
+    document.getElementById('effect-filter-select').addEventListener('change', e => {
+      state.effectFilter = e.target.value;
+      renderMatrix();
+    });
+
+    document.getElementById('btn-close-inspector').addEventListener('click', () => {
+      state.selected = null;
+      renderMatrix();
+      renderInspector();
+    });
+
+    document.getElementById('ce-table').addEventListener('click', e => {
+      const th = e.target.closest('.effect-col-hdr');
+      if (th) {
+        const idx = Number(th.dataset.effectIdx);
+        state.selected = (state.selected && state.selected.kind === 'EFFECT' && state.selected.idx === idx)
+          ? null : { kind: 'EFFECT', idx };
+        renderMatrix();
+        renderInspector();
+        return;
+      }
+      const tr = e.target.closest('.cause-row');
+      if (tr) {
+        const no = Number(tr.dataset.causeNo);
+        state.selected = (state.selected && state.selected.kind === 'CAUSE' && state.selected.no === no)
+          ? null : { kind: 'CAUSE', no };
+        renderMatrix();
+        renderInspector();
+      }
+    });
+
+    document.getElementById('sim-causes-list').addEventListener('click', e => {
+      const btn = e.target.closest('.sim-cause-toggle');
+      if (!btn) return;
+      const no = Number(btn.dataset.simCause);
+      const set = state.simActive[state.activeSystem];
+      if (set.has(no)) set.delete(no);
+      else set.add(no);
+      renderSimulator();
+    });
+
+    document.querySelectorAll('.preset-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const sysId = state.activeSystem;
+        const set = state.simActive[sysId];
+        set.clear();
+        state.simTimers = {};
+        const p = btn.dataset.preset;
+        if (p === 'FEED_A') set.add(1);
+        else if (p === 'STACK_HH') set.add(9);
+        else if (p === 'PILOT_LL') set.add(12);
+        else if (p === 'FG_LL') set.add(13);
+        else if (p === 'FO_LL') set.add(16);
+        else if (p === 'LEVEL_H') set.add(15);
+        else if (p === 'ESD_LOCAL') set.add(23);
+        else if (p === 'FG_BYPASS_TEST') { set.add(28); set.add(13); }
+        else if (p === 'FO_BYPASS_TEST') { set.add(sysId === 'I01' ? 30 : 31); set.add(16); }
+        else if (p === 'PI_BYPASS_TEST') { set.add(29); set.add(12); }
+        renderSimulator();
+        showToast(`โหลดสถานการณ์จำลอง: ${btn.textContent.trim()}`);
+      });
+    });
+
+    document.getElementById('btn-sim-reset').addEventListener('click', () => {
+      state.simActive[state.activeSystem].clear();
+      state.simTimers = {};
+      renderSimulator();
+      showToast('รีเซ็ตสถานะระบบเป็น Normal เรียบร้อยแล้ว');
+    });
+
+    document.getElementById('btn-export-csv').addEventListener('click', exportCurrentCSV);
+
+    document.getElementById('chk-only-diff').addEventListener('change', e => {
+      state.onlyDiff = e.target.checked;
+      renderCompareView();
+    });
+
+    // Overview listeners
+    document.getElementById('global-search-input').addEventListener('input', e => {
+      state.globalSearch = e.target.value;
+      renderGlobalSearchResults();
+    });
+
+    document.getElementById('overview-cards').addEventListener('click', e => {
+      const card = e.target.closest('.overview-sys-card');
+      if (!card) return;
+      state.activeSystem = card.dataset.jumpSys;
+      state.activeMode = 'MATRIX';
+      state.selected = null;
+      renderTopNav();
+    });
+
+    document.getElementById('overview-tbody').addEventListener('click', e => {
+      const btnMat = e.target.closest('.open-matrix-btn');
+      if (btnMat) {
+        state.activeSystem = btnMat.dataset.openMatrix;
+        state.activeMode = 'MATRIX';
+        state.selected = null;
+        renderTopNav();
+        return;
+      }
+      const btnSim = e.target.closest('.open-sim-btn');
+      if (btnSim) {
+        state.activeSystem = btnSim.dataset.openSim;
+        state.activeMode = 'SIMULATOR';
+        state.selected = null;
+        renderTopNav();
+      }
+    });
+
+    document.getElementById('global-search-results').addEventListener('click', e => {
+      const btn = e.target.closest('.global-hit-btn');
+      if (!btn) return;
+      state.activeSystem = btn.dataset.jumpSys;
+      state.activeMode = 'MATRIX';
+      const val = Number(btn.dataset.jumpVal);
+      state.selected = btn.dataset.jumpKind === 'CAUSE' ? { kind: 'CAUSE', no: val } : { kind: 'EFFECT', idx: val };
+      renderTopNav();
+    });
+
+    // Initial render
+    renderTopNav();
+  </script>
+</body>
+</html>

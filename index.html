@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login | Compressor Database and Management</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #1d4ed8;
+            --navy-color: #0b1f3a;
+            --gold-color: #d6ae5b;
+            --text-color: #0f172a;
+            --border-radius: 12px;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, sans-serif;
+            background: linear-gradient(135deg, #e0e7ff 0%, #f0fdfa 40%, #fdf4ff 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 24px 16px;
+            box-sizing: border-box;
+        }
+
+        .login-card {
+            position: relative;
+            overflow: hidden;
+            background: rgba(255, 255, 255, 0.94);
+            padding: 40px;
+            border-radius: var(--border-radius);
+            border: 1px solid rgba(148, 163, 184, 0.2);
+            box-shadow: 0 20px 48px rgba(15, 23, 42, 0.14);
+            width: 100%;
+            max-width: 420px;
+            text-align: center;
+        }
+
+        .login-card::before {
+            content: "";
+            position: absolute;
+            inset: 0 0 auto;
+            height: 4px;
+            background: linear-gradient(90deg, var(--gold-color), var(--primary-color));
+        }
+
+        .logo-area {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 28px;
+        }
+
+        .logo-icon {
+            width: 45px;
+            height: 45px;
+            background: linear-gradient(135deg, var(--gold-color), #f0cb78);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 12px;
+            box-shadow: 0 6px 16px rgba(214, 174, 91, 0.2);
+        }
+
+        .logo-icon svg { fill: var(--navy-color); width: 25px; }
+
+        .brand-name {
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--navy-color);
+            letter-spacing: -0.5px;
+        }
+
+        h2 {
+            margin-bottom: 8px;
+            font-size: 20px;
+            color: var(--text-color);
+        }
+
+        p.subtitle {
+            color: #64748b;
+            font-size: 14px;
+            margin-bottom: 25px;
+        }
+
+        .form-group {
+            text-align: left;
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 6px;
+            color: #475569;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px 15px;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 15px;
+            box-sizing: border-box;
+            transition: all 0.3s;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.14);
+        }
+
+        button {
+            width: 100%;
+            padding: 13px;
+            background: linear-gradient(110deg, var(--navy-color), #12345b);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            box-shadow: 0 8px 18px rgba(11, 31, 58, 0.18);
+            transition: transform 0.2s, box-shadow 0.3s, background 0.3s;
+            margin-top: 10px;
+        }
+
+        button:hover {
+            background: linear-gradient(110deg, #12345b, #1d4ed8);
+            transform: translateY(-1px);
+            box-shadow: 0 10px 22px rgba(11, 31, 58, 0.24);
+        }
+
+        button:active { transform: translateY(0); }
+        button:focus-visible { outline: 3px solid rgba(214, 174, 91, 0.65); outline-offset: 3px; }
+
+        .error-msg {
+            background-color: #fee2e2;
+            color: #ef4444;
+            padding: 10px;
+            border-radius: 6px;
+            font-size: 13px;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .status-msg {
+            padding: 10px;
+            border-radius: 6px;
+            font-size: 13px;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .status-msg.error { background-color: #fee2e2; color: #b91c1c; }
+        .status-msg.success { background-color: #d1fae5; color: #047857; }
+        .status-msg.info { background-color: #e0f2fe; color: #075985; }
+        .form-group[hidden] { display: none; }
+        .form-switch { margin-top: 20px; color: #64748b; font-size: 14px; }
+        .form-switch[hidden] { display: none; }
+        .form-switch button {
+            width: auto;
+            padding: 0;
+            margin: 0 0 0 4px;
+            background: none;
+            color: var(--primary-color);
+            box-shadow: none;
+            font-size: inherit;
+        }
+        .form-switch button:hover {
+            background: none;
+            color: #12345b;
+            box-shadow: none;
+            text-decoration: underline;
+            transform: none;
+        }
+
+        @media (max-width: 480px) {
+            .login-card { padding: 32px 24px; }
+            .brand-name { font-size: 21px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="login-card">
+    <div class="logo-area">
+        <div class="logo-icon">
+            <svg viewBox="0 0 24 24"><path d="M12 3L4 9v12h16V9l-8-6zm6 16H6v-9l6-4.5 6 4.5v9zM8 15h8v2H8v-2z"/></svg>
+        </div>
+        <div class="brand-name">Compressor Database and Management</div>
+    </div>
+
+    <h2 id="formTitle">เข้าสู่ระบบ</h2>
+    <p id="formSubtitle" class="subtitle">กรุณากรอกชื่อและรหัสผ่านเพื่อเข้าใช้งานระบบ</p>
+    <div id="statusMessage" class="status-msg" role="status" aria-live="polite"></div>
+
+    <form id="authForm">
+        <div class="form-group">
+            <label for="name">Name</label>
+            <input type="text" id="name" name="name" autocomplete="username" required>
+        </div>
+        <div class="form-group" id="divisionGroup" hidden>
+            <label for="division">Division</label>
+            <input type="text" id="division" name="division" autocomplete="organization" disabled>
+        </div>
+        <div class="form-group">
+            <label for="password">Password</label>
+            <input type="password" id="password" name="password" autocomplete="current-password" required>
+        </div>
+        <button id="submitButton" type="submit">Sign In</button>
+    </form>
+
+    <div id="resetHelp" class="form-switch" hidden>
+        <span>ลืมรหัสผ่าน?</span>
+        <button id="resetPasswordAction" type="button">Reset Password</button>
+    </div>
+
+    <div class="form-switch">
+        <span id="switchText">ยังไม่มีบัญชี?</span>
+        <button id="switchMode" type="button">สมัครสมาชิก</button>
+    </div>
+</div>
+
+<iframe id="authFrame" name="authFrame" title="Authentication response" hidden></iframe>
+
+<script>
+    const AUTH_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbzm67P8BMXLj9cDkoI1cQwPEH01ZYBivSc0xsqI78z63jVyxSrmnDgwDfWBcTbcyoqL/exec';
+    const authForm = document.getElementById('authForm');
+    const nameInput = document.getElementById('name');
+    const divisionInput = document.getElementById('division');
+    const passwordInput = document.getElementById('password');
+    const divisionGroup = document.getElementById('divisionGroup');
+    const statusMessage = document.getElementById('statusMessage');
+    const submitButton = document.getElementById('submitButton');
+    const authFrame = document.getElementById('authFrame');
+    const resetHelp = document.getElementById('resetHelp');
+    let isRegisterMode = false;
+    let pendingRequestId = '';
+    let requestTimeoutId = 0;
+
+    function showMessage(message, type) {
+        statusMessage.textContent = message;
+        statusMessage.className = `status-msg ${type}`;
+        statusMessage.style.display = 'block';
+    }
+
+    function setMode(registerMode) {
+        isRegisterMode = registerMode;
+        document.getElementById('formTitle').textContent = registerMode ? 'สมัครสมาชิก' : 'เข้าสู่ระบบ';
+        document.getElementById('formSubtitle').textContent = registerMode
+            ? 'กรอก Name, Division และ Password เพื่อสร้างบัญชี'
+            : 'กรุณากรอกชื่อและรหัสผ่านเพื่อเข้าใช้งานระบบ';
+        document.getElementById('switchText').textContent = registerMode ? 'มีบัญชีอยู่แล้ว?' : 'ยังไม่มีบัญชี?';
+        document.getElementById('switchMode').textContent = registerMode ? 'เข้าสู่ระบบ' : 'สมัครสมาชิก';
+        submitButton.textContent = registerMode ? 'Register' : 'Sign In';
+        divisionGroup.hidden = !registerMode;
+        divisionInput.disabled = !registerMode;
+        divisionInput.required = registerMode;
+        passwordInput.autocomplete = registerMode ? 'new-password' : 'current-password';
+        statusMessage.style.display = 'none';
+        resetHelp.hidden = true;
+    }
+
+    document.getElementById('switchMode').addEventListener('click', function() {
+        setMode(!isRegisterMode);
+    });
+
+    document.getElementById('resetPasswordAction').addEventListener('click', function() {
+        showMessage('กรุณาติดต่อผู้ดูแลระบบเพื่อยืนยันตัวตนและขอรหัสผ่านใหม่', 'info');
+    });
+
+    authForm.addEventListener('submit', function(event) {
+        event.preventDefault();
+        statusMessage.style.display = 'none';
+        resetHelp.hidden = true;
+
+        if (!AUTH_WEB_APP_URL) {
+            showMessage('ยังไม่ได้ตั้งค่า Google Apps Script Web App URL ใน index.html', 'error');
+            return;
+        }
+        if (!/^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec$/.test(AUTH_WEB_APP_URL)) {
+            showMessage('Google Apps Script Web App URL ไม่ถูกต้อง', 'error');
+            return;
+        }
+        if (nameInput.value.trim().length === 0 || passwordInput.value.length === 0 ||
+            (isRegisterMode && divisionInput.value.trim().length === 0)) {
+            showMessage('กรุณากรอกข้อมูลให้ครบถ้วน', 'error');
+            return;
+        }
+        if (isRegisterMode && passwordInput.value.length < 6) {
+            showMessage('Password ต้องมีอย่างน้อย 6 ตัวอักษร', 'error');
+            return;
+        }
+
+        const requestId = window.crypto.randomUUID();
+        pendingRequestId = requestId;
+        submitButton.disabled = true;
+        submitButton.textContent = 'กำลังดำเนินการ...';
+        window.clearTimeout(requestTimeoutId);
+        requestTimeoutId = window.setTimeout(function() {
+            pendingRequestId = '';
+            submitButton.disabled = false;
+            submitButton.textContent = isRegisterMode ? 'Register' : 'Sign In';
+            showMessage('ไม่ได้รับการตอบกลับจากระบบ กรุณาตรวจสอบ URL และการ deploy แล้วลองอีกครั้ง', 'error');
+        }, 30000);
+
+        const requestForm = document.createElement('form');
+        requestForm.method = 'POST';
+        requestForm.action = AUTH_WEB_APP_URL;
+        requestForm.target = 'authFrame';
+        requestForm.hidden = true;
+
+        const values = {
+            action: isRegisterMode ? 'register' : 'login',
+            requestId: requestId,
+            name: nameInput.value.trim(),
+            division: isRegisterMode ? divisionInput.value.trim() : '',
+            password: passwordInput.value
+        };
+        Object.keys(values).forEach(function(key) {
+            const input = document.createElement('input');
+            input.type = 'hidden';
+            input.name = key;
+            input.value = values[key];
+            requestForm.appendChild(input);
+        });
+
+        document.body.appendChild(requestForm);
+        requestForm.submit();
+        requestForm.remove();
+    });
+
+    window.addEventListener('message', function(event) {
+        if (!/^https:\/\/([a-z0-9-]+\.)?googleusercontent\.com$/i.test(event.origin) &&
+            event.origin !== 'https://script.google.com') return;
+        const result = event.data;
+        if (!result || result.type !== 'mrre-auth-response' ||
+            result.requestId !== pendingRequestId) return;
+
+        window.clearTimeout(requestTimeoutId);
+        pendingRequestId = '';
+        submitButton.disabled = false;
+        submitButton.textContent = isRegisterMode ? 'Register' : 'Sign In';
+
+        if (!result.success) {
+            showMessage(result.message || 'ไม่สามารถดำเนินการได้ กรุณาลองอีกครั้ง', 'error');
+            resetHelp.hidden = !(result.code === 'INVALID_CREDENTIALS' && !isRegisterMode);
+            return;
+        }
+        if (isRegisterMode) {
+            authForm.reset();
+            setMode(false);
+            showMessage('สมัครสมาชิกสำเร็จ สิทธิ์เริ่มต้นคือ Technician กรุณาเข้าสู่ระบบ', 'success');
+            return;
+        }
+
+        localStorage.setItem('currentUser', result.name);
+        localStorage.setItem('userRole', result.userRole);
+        window.location.href = 'main.html';
+    });
+</script>
+
+</body>
+</html>

@@ -1,0 +1,1277 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cause &amp; Effect Interlock Matrix — ADU2 (26 Interlocks)</title>
+  <script src="https://cdn.tailwindcss.com?v=3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans Thai', sans-serif;
+      background-color: #f4f6fa;
+      color: #0f172a;
+    }
+    .font-mono-code {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .matrix-scroll {
+      overflow-x: auto;
+      overflow-y: auto;
+      max-height: 70vh;
+    }
+    .vertical-th {
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+      white-space: nowrap;
+      max-height: 185px;
+    }
+    .sticky-col-1 { position: sticky; left: 0; z-index: 20; }
+    .sticky-col-2 { position: sticky; left: 44px; z-index: 20; }
+    .sticky-col-3 { position: sticky; left: 224px; z-index: 20; }
+    .sticky-head { position: sticky; top: 0; z-index: 30; }
+    .sticky-corner { position: sticky; top: 0; z-index: 40; }
+    .dimmed { opacity: 0.28; transition: opacity 0.15s ease; }
+    .highlighted-row td { background-color: #eff6ff !important; }
+    .highlighted-col { background-color: #eff6ff !important; }
+    .crosshair-cell { outline: 2px solid #2563eb; outline-offset: -2px; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Dark Navy Header -->
+  <header class="bg-[#0b132b] text-white border-b border-slate-800 sticky top-0 z-50 shadow-md">
+    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3 cursor-pointer" onclick="switchToOverview()">
+        <div class="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center shadow-lg shadow-blue-600/30 shrink-0">
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h10M4 18h6m10-6l-4 4m0-4l4 4" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight leading-tight">Cause &amp; Effect Interlock Matrix</h1>
+          <p class="text-xs text-slate-400">ADU2 Shutdown &amp; Process Systems (26 Interlocks)</p>
+        </div>
+      </div>
+
+      <nav id="top-nav" class="flex flex-wrap items-center gap-1 bg-slate-900/90 border border-slate-700/70 rounded-xl p-1"></nav>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main id="app-root" class="max-w-[1600px] w-full mx-auto px-4 sm:px-6 py-6 flex-1"></main>
+
+  <script>
+    // =========================================================================
+    // 1. MASTER METADATA & ACTION CODE DEFINITIONS
+    // =========================================================================
+    const GROUPS = [
+      { id: 'unit41',    label: 'Unit 41',        badge: 'UNIT 41 — PREHEAT & HEATER' },
+      { id: 'unit42',    label: 'Unit 42',        badge: 'UNIT 42 — CRUDE COLUMN' },
+      { id: 'unit43',    label: 'Unit 43',        badge: 'UNIT 43 — OVHD COMPRESSOR' },
+      { id: 'unit45_46', label: 'Unit 45/46 & 00', badge: 'UNIT 45/46 & UTILITIES' },
+      { id: 'fireproof', label: 'Fireproof Valve', badge: 'FIREPROOF VALVE' }
+    ];
+
+    const ACTION_META = {
+      C:  { code: 'C',  label: 'Close Valve',        th: 'ปิดวาล์ว (Close)',           bg: 'bg-red-100',     text: 'text-red-700',     border: 'border-red-300' },
+      O:  { code: 'O',  label: 'Open Valve / Vent',  th: 'เปิดวาล์ว (Open)',           bg: 'bg-emerald-100', text: 'text-emerald-700', border: 'border-emerald-300' },
+      SP: { code: 'SP', label: 'Stop Motor / Pump',  th: 'หยุดเครื่อง (Stop)',         bg: 'bg-rose-100',    text: 'text-rose-700',    border: 'border-rose-300' },
+      S:  { code: 'S',  label: 'Start / Run Pump',   th: 'เดินเครื่อง (Run/Start)',    bg: 'bg-sky-100',     text: 'text-sky-700',     border: 'border-sky-300' },
+      I:  { code: 'I',  label: 'Interlock Activate', th: 'ส่งสัญญาณ Interlock',        bg: 'bg-purple-100',  text: 'text-purple-700',  border: 'border-purple-300' },
+      BP: { code: 'BP', label: 'Bypass Sensor',      th: 'บายพาสสัญญาณ (Bypass)',     bg: 'bg-amber-100',   text: 'text-amber-800',   border: 'border-amber-300' },
+      P:  { code: 'P',  label: 'Permissive',         th: 'อนุญาตเดินเครื่อง (Permit)', bg: 'bg-yellow-100',  text: 'text-yellow-800',  border: 'border-yellow-400' },
+      R:  { code: 'R',  label: 'Reset Interlock',    th: 'รีเซ็ตระบบ (Reset)',         bg: 'bg-cyan-100',    text: 'text-cyan-700',    border: 'border-cyan-300' }
+    };
+
+    const EFFECT_KIND_LABEL = {
+      SHUTOFF:       { label: 'SHUTOFF',    cls: 'bg-red-50 text-red-700 border-red-200' },
+      VENT:          { label: 'VENT/OPEN',  cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+      CONTROL_VALVE: { label: 'CTRL VALVE', cls: 'bg-indigo-50 text-indigo-700 border-indigo-200' },
+      PUMP_FAN:      { label: 'PUMP/COMP',  cls: 'bg-sky-50 text-sky-700 border-sky-200' },
+      INTERLOCK_SEQ: { label: 'INTERLOCK',  cls: 'bg-purple-50 text-purple-700 border-purple-200' },
+      BP_TARGET:     { label: 'BP/RESET',   cls: 'bg-amber-50 text-amber-800 border-amber-200' }
+    };
+
+    // =========================================================================
+    // 2. ADU2 INTERLOCK DATASET (26 SYSTEMS — EXTRACTED VERBATIM FROM EXCEL)
+    // =========================================================================
+    const SYSTEMS = [
+      // -------------------- UNIT 41 --------------------
+      {
+        id: 'adu2_i_41_01a_b', group: 'unit41', interlockNo: 'I-41-01A/B', title: 'DESALTER (41D001/2)', isFireproof: false,
+        effects: [
+          { id: 'E1', tag: '41D001', kind: 'PUMP_FAN', defaultAct: 'SP' },
+          { id: 'E2', tag: '41D002', kind: 'PUMP_FAN', defaultAct: 'SP' }
+        ],
+        causes: [
+          { id: 'C1', no: 1, tag: 'LSH410402', service: '41D001 WATER LEVEL HIGH', sp: '-', vote: '1oo1', cat: 'TRIP', matrix: { E1: 'SP' } },
+          { id: 'C2', no: 2, tag: 'LSL410403', service: '41D001 CRUDE LEVEL LOW', sp: '-', vote: '1oo1', cat: 'TRIP', matrix: { E1: 'SP' } },
+          { id: 'C3', no: 3, tag: 'HS410451',  service: '41D001 MAN S/D', sp: 'ACTIVE', vote: '1oo1', cat: 'ESD', matrix: { E1: 'SP' } },
+          { id: 'C4', no: 4, tag: 'LSH410505', service: '41D002 WATER LEVEL HIGH', sp: '-', vote: '1oo1', cat: 'TRIP', matrix: { E2: 'SP' } },
+          { id: 'C5', no: 5, tag: 'LSL410506', service: '41D002 CRUDE LEVEL LOW', sp: '-', vote: '1oo1', cat: 'TRIP', matrix: { E2: 'SP' } },
+          { id: 'C6', no: 6, tag: 'HS410552',  service: '41D002 MAN S/D', sp: 'ACTIVE', vote: '1oo1', cat: 'ESD', matrix: { E2: 'SP' } }
+        ]
+      },
+      {
+        id: 'adu2_i_41_02', group: 'unit41', interlockNo: 'I-41-02', title: 'PREFLASH DRUM (41D007)', isFireproof: false,
+        effects: [
+          { id: 'E1', tag: 'NV410709', kind: 'SHUTOFF', defaultAct: 'C' },
+          { id: 'E2', tag: '41P002A',  kind: 'PUMP_FAN', defaultAct: 'SP' },
+          { id: 'E3', tag: '41P002B',  kind: 'PUMP_FAN', defaultAct: 'SP' },
+          { id: 'E4', tag: '41P002C',  kind: 'PUMP_FAN', defaultAct: 'SP' }
+        ],
+        causes: [
+          { id: 'C1', no: 1, tag: 'HS410709A', service: 'NV410709 CLOSE PB (AUX CONSOLE)', sp: 'ACTIVE', vote: '1oo1', cat: 'ESD', matrix: { E1: 'C', E2: 'SP', E3: 'SP', E4: 'SP' } },
+          { id: 'C2', no: 2, tag: 'HS410709B', service: 'NV410709 CLOSE SEL SW (LOCAL)', sp: 'ACTIVE', vote: '1oo1', cat: 'ESD', matrix: { E1: 'C', E2: 'SP', E3: 'SP', E4: 'SP' } }
+        ]
+      },
+      {
+        id: 'adu2_i_41_03', group: 'unit41', interlockNo: 'I-41-03', title: 'CRUDE CHARGE HEATER (41B001)', isFireproof: false,
+        bypassMap: {
+          C20: ['C1','C2','C3','C4','C5','C6','C7','C8'],
+          C21: ['C13'],
+          C22: ['C9'],
+          C23: ['C10'],
+          C24: ['C11'],
+          C25: ['C12']
+        },
+        effects: [
+          { id: 'E1',  tag: 'NV411321A', kind: 'SHUTOFF', defaultAct: 'C' },
+          { id: 'E2',  tag: 'NV411321B', kind: 'SHUTOFF', defaultAct: 'C' },
+          { id: 'E3',  tag: 'NV411321C', kind: 'VENT', defaultAct: 'O' },
+          { id: 'E4',  tag: 'NV411323',  kind: 'SHUTOFF', defaultAct: 'C' },
+          { id: 'E5',  tag: 'NV411324',  kind: 'SHUTOFF', defaultAct: 'C' },
+          { id: 'E6',  tag: 'I 46-04',   kind: 'INTERLOCK_SEQ', defaultAct: 'I' },
+          { id: 'E7',  tag: 'NV411322A', kind: 'SHUTOFF', defaultAct: 'C' },
+          { id: 'E8',  tag: 'NV411322B', kind: 'SHUTOFF', defaultAct: 'C' },
+          { id: 'E9',  tag: 'NV411322C', kind: 'VENT', defaultAct: 'O' },
+          { id: 'E10', tag: 'PV411106A', kind: 'CONTROL_VALVE', defaultAct: 'O' },
+          { id: 'E11', tag: 'PV411106B', kind: 'CONTROL_VALVE', defaultAct: 'O' },
+          { id: 'E12', tag: 'FT411018A..19H (16)', kind: 'BP_TARGET', defaultAct: 'BP' },
+          { id: 'E13', tag: 'PT411106C/D', kind: 'BP_TARGET', defaultAct: 'BP' },
+          { id: 'E14', tag: 'PSLL411311A/B/C', kind: 'BP_TARGET', defaultAct: 'BP' },
+          { id: 'E15', tag: 'PT411315A/B/C', kind: 'BP_TARGET', defaultAct: 'BP' },
+          { id: 'E16', tag: 'PSLL411318A/B/C', kind: 'BP_TARGET', defaultAct: 'BP' },
+          { id: 'E17', tag: 'PDSLL411323A/B/C', kind: 'BP_TARGET', defaultAct: 'BP' }
+        ],
+        causes: [
+          { id: 'C1',  no: 1,  tag: 'FT411018A / FT411019A', service: 'FEED FLOW LOW LOW PASS A', sp: '< 48.7 M3/H', vote: '2oo2', cat: 'TRIP', matrix: { E1:'C', E2:'C', E3:'O', E4:'C', E5:'C', E6:'I' } },
+          { id: 'C2',  no: 2,  tag: 'FT411018B / FT411019B', service: 'FEED FLOW LOW LOW PASS B', sp: '< 48.7 M3/H', vote: '2oo2', cat: 'TRIP', matrix: { E1:'C', E2:'C', E3:'O', E4:'C', E5:'C', E6:'I' } },
+          { id: 'C3',  no: 3,  tag: 'FT411018C / FT411019C', service: 'FEED FLOW LOW LOW PASS C', sp: '< 48.7 M3/H', vote: '2oo2', cat: 'TRIP', matrix: { E1:'C', E2:'C', E3:'O', E4:'C', E5:'C', E6:'I' } },
+          { id: 'C4',  no: 4,  tag: 'FT411018D / FT411019D', service: 'FEED FLOW LOW LOW PASS D', sp: '< 48.7 M3/H', vote: '2oo2', cat: 'TRIP', matrix: { E1:'C', E2:'C', E3:'O', E4:'C', E5:'C', E6:'I' } },
+          { id: 'C5',  no: 5,  tag: 'FT411018E / FT411019E', service: 'FEED FLOW LOW LOW PASS E', sp: '< 48.7 M3/H', vote: '2oo2', cat: 'TRIP', matrix: { E1:'C', E2:'C', E3:'O', E4:'C', E5:'C', E6:'I' } },
+          { id: 'C6',  no: 6,  tag: 'FT411018F / FT411019F', service: 'FEED FLOW LOW LOW PASS F', sp: '< 48.7 M3/H', vote: '2oo2', cat: 'TRIP', matrix: { E1:'C', E2:'C', E3:'O', E4:'C', E5:'C', E6:'I' } },
+          { id: 'C7',  no: 7,  tag: 'FT411018G / FT411019G', service: 'FEED FLOW LOW LOW PASS G', sp: '< 48.7 M3/H', vote: '2oo2', cat: 'TRIP', matrix: { E1:'C', E2:'C', E3:'O', E4:'C', E5:'C', E6:'I' } },
+          { id: 'C8',  no: 8,  tag: 'FT411018H / FT411019H', service: 'FEED FLOW LOW LOW PASS H', sp: '< 48.7 M3/H', vote: '2oo2', cat: 'TRIP', matrix: { E1:'C', E2:'C', E3:'O', E4:'C', E5:'C', E6:'I' } },
+          { id: 'C9',  no: 9,  tag: 'PSLL411311A, B, C',     service: 'FUEL GAS PRESS LOW LOW', sp: '< 0.04 BarG', vote: '2oo3', cat: 'TRIP', matrix: { E1:'C', E2:'C', E3:'O' } },
+          { id: 'C10', no: 10, tag: 'PT411315A, B, C',       service: 'PILOT GAS PRESS LOW LOW', sp: '< 0.3 BarG', vote: '2oo3', cat: 'TRIP', matrix: { E7:'C', E8:'C', E9:'O' } },
+          { id: 'C11', no: 11, tag: 'PSLL411318A, B, C',     service: 'FUEL OIL PRESS LOW LOW', sp: '< 2.4 BarG', vote: '2oo3', cat: 'TRIP', matrix: { E4:'C' } },
+          { id: 'C12', no: 12, tag: 'PDSLL411323A, B, C',    service: 'ATOM STM PRESS DIFF LOW LOW', sp: '< 1.4 Bar', vote: '2oo3', cat: 'TRIP', matrix: { E4:'C' } },
+          { id: 'C13', no: 13, tag: 'PT411106C / PT411106D', service: 'BOX PRESS HIGH HIGH', sp: '< 5 mmH2O', vote: '1oo2', cat: 'TRIP', matrix: { E10:'O', E11:'O', E1:'C', E2:'C', E3:'O', E7:'C', E8:'C', E9:'O', E4:'C', E5:'C', E6:'I' } },
+          { id: 'C14', no: 14, tag: 'TT411133A / TT411133B', service: 'BOX TEMP HIGH HIGH', sp: '> 950 °C', vote: '1oo2', cat: 'TRIP', matrix: { E10:'O', E11:'O', E1:'C', E2:'C', E3:'O', E7:'C', E8:'C', E9:'O', E4:'C', E5:'C', E6:'I' } },
+          { id: 'C15', no: 15, tag: 'TT411134A / TT411134B', service: 'BOX TEMP HIGH HIGH', sp: '> 950 °C', vote: '1oo2', cat: 'TRIP', matrix: { E10:'O', E11:'O', E1:'C', E2:'C', E3:'O', E7:'C', E8:'C', E9:'O', E4:'C', E5:'C', E6:'I' } },
+          { id: 'C16', no: 16, tag: 'LSH411311',             service: '41D014 FUEL GAS MIX LEVEL HIGH NOTE 1', sp: '-', vote: '1oo1', cat: 'TRIP', matrix: { E1:'C', E2:'C', E3:'O', E7:'C', E8:'C', E9:'O', E4:'C', E5:'C' } },
+          { id: 'C17', no: 17, tag: 'I 46-04',               service: 'INTERLOCK FROM I 46-04 (LSU SHUTDOWN)', sp: '-', vote: '1oo1', cat: 'TRIP', matrix: { E5:'C' } },
+          { id: 'C18', no: 18, tag: 'HS411101',              service: 'EMERGENCY S/D (AUX CONSOLE)', sp: 'ACTIVE', vote: '1oo1', cat: 'ESD', matrix: { E10:'O', E11:'O', E1:'C', E2:'C', E3:'O', E7:'C', E8:'C', E9:'O', E4:'C', E5:'C', E6:'I' } },
+          { id: 'C19', no: 19, tag: 'HS411102',              service: 'EMERGENCY S/D (LOCAL)', sp: 'ACTIVE', vote: '1oo1', cat: 'ESD', matrix: { E10:'O', E11:'O', E1:'C', E2:'C', E3:'O', E7:'C', E8:'C', E9:'O', E4:'C', E5:'C', E6:'I' } },
+          { id: 'C20', no: 20, tag: 'HS411018',              service: 'FEED FLOW LOW LOW BYPASS', sp: 'ACTIVE', vote: '1oo1', cat: 'BYPASS', matrix: { E12:'BP' } },
+          { id: 'C21', no: 21, tag: 'HS411106',              service: 'BOX PRESS HIGH HIGH BYPASS', sp: 'ACTIVE', vote: '1oo1', cat: 'BYPASS', matrix: { E13:'BP' } },
+          { id: 'C22', no: 22, tag: 'HS411311',              service: 'FUEL GAS PRESS LOW LOW BYPASS', sp: 'ACTIVE', vote: '1oo1', cat: 'BYPASS', matrix: { E14:'BP' } },
+          { id: 'C23', no: 23, tag: 'HS411315',              service: 'PILOT GAS PRESS LOW LOW BYPASS', sp: 'ACTIVE', vote: '1oo1', cat: 'BYPASS', matrix: { E15:'BP' } },
+          { id: 'C24', no: 24, tag: 'HS411318',              service: 'FUEL OIL PRESS LOW LOW BYPASS', sp: 'ACTIVE', vote: '1oo1', cat: 'BYPASS', matrix: { E16:'BP' } },
+          { id: 'C25', no: 25, tag: 'HS411323',              service: 'ATOM STM PRESS DIFF LOW LOW BYPASS', sp: 'ACTIVE', vote: '1oo1', cat: 'BYPASS', matrix: { E17:'BP' } }
+        ]
+      },
+      {
+        id: 'adu2_i_41_04_05', group: 'unit41', interlockNo: 'I-41-04/05', title: 'DEAERATOR (41D008)', isFireproof: false,
+        effects: [
+          { id: 'E1', tag: '41P006A',  kind: 'PUMP_FAN', defaultAct: 'SP' },
+          { id: 'E2', tag: '41P006B',  kind: 'PUMP_FAN', defaultAct: 'SP' },
+          { id: 'E3', tag: 'NV411714', kind: 'VENT', defaultAct: 'O' }
+        ],
+        causes: [
+          { id: 'C1', no: 1, tag: 'LSLL411715', service: '41D008 LEVEL LOW LOW', sp: '-', vote: '1oo1', cat: 'TRIP', matrix: { E1: 'SP', E2: 'SP' } },
+          { id: 'C2', no: 2, tag: 'PT411728',   service: 'BFW PRESSURE LOW', sp: '-', vote: '1oo1', cat: 'TRIP', matrix: { E1: 'S', E2: 'S' } },
+          { id: 'C3', no: 3, tag: 'LSHH411714', service: '41D008 LEVEL HIGH HIGH', sp: '-', vote: '1oo1', cat: 'TRIP', matrix: { E3: 'O' } }
+        ]
+      },
+
+      // -------------------- UNIT 42 --------------------
+      {
+        id: 'adu2_i_42_01_02', group: 'unit42', interlockNo: 'I-42-01/02', title: 'CRUDE COLUMN (42C001)', isFireproof: false,
+        effects: [
+          { id: 'E1', tag: 'FV420105', kind: 'CONTROL_VALVE', defaultAct: 'C' },
+          { id: 'E2', tag: 'NV420101', kind: 'SHUTOFF', defaultAct: 'C' },
+          { id: 'E3', tag: '42P007A',  kind: 'PUMP_FAN', defaultAct: 'SP' },
+          { id: 'E4', tag: '42P007B',  kind: 'PUMP_FAN', defaultAct: 'SP' },
+          { id: 'E5', tag: '42P007C',  kind: 'PUMP_FAN', defaultAct: 'SP' },
+          { id: 'E6', tag: '42P007D',  kind: 'PUMP_FAN', defaultAct: 'SP' }
+        ],
+        causes: [
+          { id: 'C1', no: 1, tag: 'LT420102',  service: '42C001 LEVEL HIGH HIGH', sp: '-', vote: '1oo1', cat: 'TRIP', matrix: { E1: 'C' } },
+          { id: 'C2', no: 2, tag: 'PSH420105', service: '42C001 PRESS HIGH', sp: '-', vote: '1oo1', cat: 'TRIP', matrix: { E1: 'C' } },
+          { id: 'C3', no: 3, tag: 'HS420101A', service: 'NV420101 CLOSE PB (AUX CONSOLE)', sp: '-', vote: '1oo1', cat: 'ESD', matrix: { E2: 'C', E3: 'SP', E4: 'SP', E5: 'SP', E6: 'SP' } },
+          { id: 'C4', no: 4, tag: 'HS420101B', service: 'NV420101 CLOSE SEL SW (LOCAL)', sp: '-', vote: '1oo1', cat: 'ESD', matrix: { E2: 'C', E3: 'SP', E4: 'SP', E5: 'SP', E6: 'SP' } }
+        ]
+      },
+      {
+        id: 'adu2_i_42_03', group: 'unit42', interlockNo: 'I-42-03', title: 'CRUDE COLUMN OVHD RECEIVER (42D001)', isFireproof: false,
+        effects: [
+          { id: 'E1', tag: 'NV420802', kind: 'SHUTOFF', defaultAct: 'C' },
+          { id: 'E2', tag: '42P016A',  kind: 'PUMP_FAN', defaultAct: 'SP' },
+          { id: 'E3', tag: '42P016B',  kind: 'PUMP_FAN', defaultAct: 'SP' }
+        ],
+        causes: [
+          { id: 'C1', no: 1, tag: 'HS420802A', service: 'NV420802 CLOSE PB (AUX CONSOLE)', sp: '-', vote: '1oo1', cat: 'ESD', matrix: { E1: 'C', E2: 'SP', E3: 'SP' } },
+          { id: 'C2', no: 2, tag: 'HS420802B', service: 'NV420802 CLOSE SEL SW (LOCAL)', sp: '-', vote: '1oo1', cat: 'ESD', matrix: { E1: 'C', E2: 'SP', E3: 'SP' } }
+        ]
+      },
+      {
+        id: 'adu2_i_42_04', group: 'unit42', interlockNo: 'I-42-04', title: 'OILY WATER PUMP (42P023A/B)', isFireproof: false,
+        effects: [
+          { id: 'E1', tag: '42P023A', kind: 'PUMP_FAN', defaultAct: 'SP' },
+          { id: 'E2', tag: '42P023B', kind: 'PUMP_FAN', defaultAct: 'SP' }
+        ],
+        causes: [
+          { id: 'C1', no: 1, tag: 'LSHL421121', service: '42T001 LEVEL HIGH', sp: '-', vote: '1oo1', cat: 'TRIP', matrix: { E1: 'S', E2: 'S' } },
+          { id: 'C2', no: 2, tag: 'LSHL421121', service: '42T001 LEVEL LOW', sp: '-', vote: '1oo1', cat: 'TRIP', matrix: { E1: 'SP', E2: 'SP' } }
+        ]
+      },
+      {
+        id: 'adu2_i_42_05', group: 'unit42', interlockNo: 'I-42-05', title: 'SKIMMED OIL PUMP (42P024A/B)', isFireproof: false,
+        effects: [
+          { id: 'E1', tag: '42P024A',  kind: 'PUMP_FAN', defaultAct: 'SP' },
+          { id: 'E2', tag: '42P024B',  kind: 'PUMP_FAN', defaultAct: 'SP' },
+          { id: 'E3', tag: 'NV421103', kind: 'SHUTOFF', defaultAct: 'C' }
+        ],
+        causes: [
+          { id: 'C1', no: 1, tag: 'LSHL421122', service: '42T002 LEVEL HIGH', sp: '-', vote: '1oo1', cat: 'TRIP', matrix: { E1: 'S', E2: 'S', E3: 'O' } },
+          { id: 'C2', no: 2, tag: 'LSHL421122', service: '42T002 LEVEL LOW', sp: '-', vote: '1oo1', cat: 'TRIP', matrix: { E1: 'SP', E2: 'SP' } },
+          { id: 'C3', no: 3, tag: 'HS421103A',  service: 'NV421103 CLOSE PB (AUX CONSOLE)', sp: '-', vote: '1oo1', cat: 'ESD', matrix: { E3: 'C' } },
+          { id: 'C4', no: 4, tag: 'HS421103B',  service: 'NV421103 CLOSE PB (LOCAL)', sp: '-', vote: '1oo1', cat: 'ESD', matrix: { E3: 'C' } }
+        ]
+      },
+
+      // -------------------- UNIT 43 --------------------
+      {
+        id: 'adu2_i_43_01', group: 'unit43', interlockNo: 'I-43-01', title: 'COMMON STOP COMPRESSOR (43K001)', isFireproof: false,
+        bypassMap: { C4: ['C3'] },
+        effects: [
+          { id: 'E1', tag: 'I 43-01A (43K001A)', kind: 'INTERLOCK_SEQ', defaultAct: 'SP' },
+          { id: 'E2', tag: 'I 43-01B (43K001B)', kind: 'INTERLOCK_SEQ', defaultAct: 'SP' },
+          { id: 'E3', tag: 'I 43-01C (43K001C)', kind: 'INTERLOCK_SEQ', defaultAct: 'SP' },
+          { id: 'E4', tag: 'PSLL430112A/B/C',    kind: 'BP_TARGET', defaultAct: 'BP' }
+        ],
+        causes: [
+          { id: 'C1', no: 1, tag: 'LSHH430111',      service: '43D001 KO DRUM LEVEL HIGH HIGH', sp: '-', vote: '1oo1', cat: 'TRIP', matrix: { E1:'SP', E2:'SP', E3:'SP' } },
+          { id: 'C2', no: 2, tag: 'PSHH430115A, B, C', service: 'DISCHARGE PRESS HIGH HIGH', sp: '> 7.0 BarG', vote: '2oo3', cat: 'TRIP', matrix: { E1:'SP', E2:'SP', E3:'SP' } },
+          { id: 'C3', no: 3, tag: 'PSLL430112A, B, C', service: 'SUCTION PRESS LOW LOW', sp: '< 0.4 BarG', vote: '2oo3', cat: 'TRIP', matrix: { E1:'SP', E2:'SP', E3:'SP' } },
+          { id: 'C4', no: 4, tag: 'PHS430112',       service: 'DISCHARGE PRESS LOW LOW BYPASS', sp: '-', vote: '1oo1', cat: 'BYPASS', matrix: { E4:'BP' } }
+        ]
+      },
+      ...['A', 'B', 'C'].map(sfx => ({
+        id: `adu2_i_43_01${sfx.toLowerCase()}`,
+        group: 'unit43',
+        interlockNo: `I-43-01${sfx}`,
+        title: `OVHD VAPOR COMPRESSOR (43K001${sfx})`,
+        isFireproof: false,
+        bypassMap: { C15: ['C6'] },
+        effects: [
+          { id: 'E1', tag: `43K001${sfx}-M01`, kind: 'PUMP_FAN', defaultAct: 'SP' },
+          { id: 'E2', tag: `43K001${sfx}-P02`, kind: 'PUMP_FAN', defaultAct: 'S' },
+          { id: 'E3', tag: `VSHH435142${sfx}`, kind: 'BP_TARGET', defaultAct: 'BP' }
+        ],
+        causes: [
+          { id: 'C1',  no: 1,  tag: `PSLL435155${sfx}, 56${sfx}, 57${sfx}`, service: 'LUBE OIL PRESS LOW LOW', sp: '< 0.7 BarG', vote: '2oo3', cat: 'TRIP', matrix: { E1: 'SP' } },
+          { id: 'C2',  no: 2,  tag: `TSHH435104${sfx}, 05${sfx}, 06${sfx}`, service: 'R-CYLINDER TEMP HIGH HIGH', sp: '> 125 °C', vote: '2oo3', cat: 'TRIP', matrix: { E1: 'SP' } },
+          { id: 'C3',  no: 3,  tag: `TSHH435109${sfx}, 10${sfx}, 11${sfx}`, service: 'L-CYLINDER TEMP HIGH HIGH', sp: '> 125 °C', vote: '2oo3', cat: 'TRIP', matrix: { E1: 'SP' } },
+          { id: 'C4',  no: 4,  tag: `TT435141${sfx}, 42${sfx}, 43${sfx}`,   service: 'GUIDE BRG TEMP HIGH HIGH', sp: '> 95 °C', vote: '2oo3', cat: 'TRIP', matrix: { E1: 'SP' } },
+          { id: 'C5',  no: 5,  tag: `TT435144${sfx}, 45${sfx}, 46${sfx}`,   service: 'NO.1 BRG TEMP HIGH HIGH', sp: '> 95 °C', vote: '2oo3', cat: 'TRIP', matrix: { E1: 'SP' } },
+          { id: 'C6',  no: 6,  tag: `VSHH435142${sfx}`,                     service: 'VIBRATION HIGH HIGH', sp: '> 2.0 G', vote: '1oo1', cat: 'TRIP', matrix: { E1: 'SP' } },
+          { id: 'C7',  no: 7,  tag: `XLK430101${sfx}`,                      service: 'MAIN MOTOR TRIP', sp: '-', vote: '1oo1', cat: 'TRIP', matrix: { E1: 'SP' } },
+          { id: 'C8',  no: 8,  tag: `TISH435131${sfx}, 32${sfx}, 33${sfx}`, service: 'MOTOR WINDING (U1/V1/W1) TEMP HIGH', sp: '> 120 °C', vote: '1oo3', cat: 'TRIP', matrix: { E1: 'SP' } },
+          { id: 'C9',  no: 9,  tag: `PSL435154${sfx}`,                      service: 'LUBE OIL PRESS LOW', sp: '< 1.5 BarG', vote: '1oo1', cat: 'TRIP', matrix: { E2: 'S' } },
+          { id: 'C10', no: 10, tag: 'I 43-01',                              service: 'COMMON STOP COMPRESSOR (43K001)', sp: '-', vote: '1oo1', cat: 'TRIP', matrix: { E1: 'SP' } },
+          { id: 'C11', no: 11, tag: `HS435180${sfx}`,                       service: '0 % LOAD COMPRESSOR', sp: '-', vote: '1oo1', cat: 'BYPASS', matrix: { E1: 'SP' } },
+          { id: 'C12', no: 12, tag: `HS430101${sfx}`,                       service: 'MAIN MOTOR STOP (AC)', sp: '-', vote: '1oo1', cat: 'ESD', matrix: { E1: 'SP' } },
+          { id: 'C13', no: 13, tag: `HS435130${sfx}`,                       service: 'MAIN MOTOR STOP (LCB)', sp: '-', vote: '1oo1', cat: 'ESD', matrix: { E1: 'SP' } },
+          { id: 'C14', no: 14, tag: `HS435133${sfx}`,                       service: 'LUBE OIL PUMP STOP (LCB)', sp: '-', vote: '1oo1', cat: 'ESD', matrix: { E2: 'SP' } },
+          { id: 'C15', no: 15, tag: `VHS435142${sfx}`,                      service: 'VIBRATION BYPASS', sp: '-', vote: '1oo1', cat: 'BYPASS', matrix: { E3: 'BP' } }
+        ]
+      })),
+      {
+        id: 'adu2_i_43_02', group: 'unit43', interlockNo: 'I-43-02', title: 'COMP SUCTION KO DRUM PUMP (43P004A/B)', isFireproof: false,
+        effects: [
+          { id: 'E1', tag: '43P004A', kind: 'PUMP_FAN', defaultAct: 'SP' },
+          { id: 'E2', tag: '43P004B', kind: 'PUMP_FAN', defaultAct: 'SP' }
+        ],
+        causes: [
+          { id: 'C1', no: 1, tag: 'LSH430112', service: '43D001 LEVEL HIGH', sp: '-', vote: '1oo1', cat: 'TRIP', matrix: { E1: 'S', E2: 'S' } },
+          { id: 'C2', no: 2, tag: 'LSL430112', service: '43D001 LEVEL LOW', sp: '-', vote: '1oo1', cat: 'TRIP', matrix: { E1: 'SP', E2: 'SP' } }
+        ]
+      },
+      {
+        id: 'adu2_i_43_03', group: 'unit43', interlockNo: 'I-43-03', title: 'FLASH KO DRUM LIQUID PUMP (43P003A/B)', isFireproof: false,
+        effects: [
+          { id: 'E1', tag: '43P003A', kind: 'PUMP_FAN', defaultAct: 'SP' },
+          { id: 'E2', tag: '43P003B', kind: 'PUMP_FAN', defaultAct: 'SP' }
+        ],
+        causes: [
+          { id: 'C1', no: 1, tag: 'LT430507', service: '43D007 LEVEL HIGH', sp: '-', vote: '1oo1', cat: 'TRIP', matrix: { E1: 'S', E2: 'S' } },
+          { id: 'C2', no: 2, tag: 'LT430507', service: '43D007 LEVEL LOW', sp: '-', vote: '1oo1', cat: 'TRIP', matrix: { E1: 'SP', E2: 'SP' } }
+        ]
+      },
+
+      // -------------------- UNIT 45/46 & 00 --------------------
+      {
+        id: 'adu2_i_45_01', group: 'unit45_46', interlockNo: 'I-45-01', title: 'FUEL GAS AMINE ABSORBER KO DRUM (45D004)', isFireproof: false,
+        effects: [
+          { id: 'E1', tag: 'NV450614', kind: 'SHUTOFF', defaultAct: 'C' }
+        ],
+        causes: [
+          { id: 'C1', no: 1, tag: 'LT450614', service: '45D004 LEVEL HIGH', sp: '-', vote: '1oo1', cat: 'TRIP', matrix: { E1: 'O' } },
+          { id: 'C2', no: 2, tag: 'LT450614', service: '45D004 LEVEL LOW', sp: '-', vote: '1oo1', cat: 'TRIP', matrix: { E1: 'C' } }
+        ]
+      },
+      {
+        id: 'adu2_i_45_02', group: 'unit45_46', interlockNo: 'I-45-02', title: '45K001A/B COMPRESSOR SHUTDOWN', isFireproof: false,
+        effects: [
+          { id: 'E1', tag: '45K001A', kind: 'PUMP_FAN', defaultAct: 'SP' },
+          { id: 'E2', tag: '45K001B', kind: 'PUMP_FAN', defaultAct: 'SP' }
+        ],
+        causes: [
+          { id: 'C1', no: 1, tag: 'HS455201A', service: '45K001A COMP S/D (AUX CONSOLE)', sp: '-', vote: '1oo1', cat: 'ESD', matrix: { E1: 'SP', E2: 'SP' } },
+          { id: 'C2', no: 2, tag: 'HS455201B', service: '45K001B COMP S/D (LOCAL)', sp: '-', vote: '1oo1', cat: 'ESD', matrix: { E1: 'SP', E2: 'SP' } }
+        ]
+      },
+      {
+        id: 'adu2_i_46_01', group: 'unit45_46', interlockNo: 'I-46-01', title: 'LPG TO LSU FEED SHUTDOWN (UV460701)', isFireproof: false,
+        effects: [
+          { id: 'E1', tag: 'UV460701',   kind: 'SHUTOFF', defaultAct: 'C' },
+          { id: 'E2', tag: 'FSLL450102', kind: 'BP_TARGET', defaultAct: 'R' }
+        ],
+        causes: [
+          { id: 'C1', no: 1, tag: 'FT450102', service: 'LPG TO LSU LOW LOW', sp: '-', vote: '1oo1', cat: 'TRIP', matrix: { E1: 'C' } },
+          { id: 'C2', no: 2, tag: 'HS460701', service: 'LSU FEED S/D RESET', sp: '-', vote: '1oo1', cat: 'BYPASS', matrix: { E2: 'R' } }
+        ]
+      },
+      {
+        id: 'adu2_i_46_02', group: 'unit45_46', interlockNo: 'I-46-02', title: 'SPENT CAUSTIC PUMP (46P001)', isFireproof: false,
+        effects: [
+          { id: 'E1', tag: '46P001', kind: 'PUMP_FAN', defaultAct: 'SP' }
+        ],
+        causes: [
+          { id: 'C1', no: 1, tag: 'LT460901', service: '46D007 LEVEL HIGH HIGH', sp: '-', vote: '1oo1', cat: 'TRIP', matrix: { E1: 'S' } },
+          { id: 'C2', no: 2, tag: 'LT460901', service: '46D007 LEVEL LOW LOW', sp: '-', vote: '1oo1', cat: 'TRIP', matrix: { E1: 'SP' } }
+        ]
+      },
+      {
+        id: 'adu2_i_46_03', group: 'unit45_46', interlockNo: 'I-46-03', title: 'DISULFIDE OIL PUMP (46P005A/B)', isFireproof: false,
+        effects: [
+          { id: 'E1', tag: '43P005A', kind: 'PUMP_FAN', defaultAct: 'SP' },
+          { id: 'E2', tag: '43P005B', kind: 'PUMP_FAN', defaultAct: 'SP' }
+        ],
+        causes: [
+          { id: 'C1', no: 1, tag: 'LT461006', service: '46D004 LEVEL LOW LOW', sp: '-', vote: '1oo1', cat: 'TRIP', matrix: { E1: 'S', E2: 'S' } },
+          { id: 'C2', no: 2, tag: 'LT461006', service: '46D004 LEVEL HIGH HIGH', sp: '-', vote: '1oo1', cat: 'TRIP', matrix: { E1: 'SP', E2: 'SP' } }
+        ]
+      },
+      {
+        id: 'adu2_i_46_04', group: 'unit45_46', interlockNo: 'I-46-04', title: 'LSU SHUTDOWN', isFireproof: false,
+        effects: [
+          { id: 'E1', tag: 'UV461002A', kind: 'SHUTOFF', defaultAct: 'C' },
+          { id: 'E2', tag: 'UV461002B', kind: 'VENT', defaultAct: 'O' }
+        ],
+        causes: [
+          { id: 'C1', no: 1, tag: 'LT461005', service: '46D004 TOP LEVEL HIGH HIGH', sp: '-', vote: '1oo1', cat: 'TRIP', matrix: { E1: 'C', E2: 'O' } },
+          { id: 'C2', no: 2, tag: 'I 41-03',  service: '41B001 SHUTDOWN', sp: '-', vote: '1oo1', cat: 'TRIP', matrix: { E1: 'C', E2: 'O' } },
+          { id: 'C3', no: 3, tag: 'I 41-03',  service: '41B001 FEED FLOW LOW LOW', sp: '-', vote: '1oo1', cat: 'TRIP', matrix: { E1: 'C', E2: 'O' } }
+        ]
+      },
+      {
+        id: 'adu2_i_00_01', group: 'unit45_46', interlockNo: 'I-00-01', title: 'CLOSE DRAIN PUMP (43P005A/B)', isFireproof: false,
+        effects: [
+          { id: 'E1', tag: '43P005A', kind: 'PUMP_FAN', defaultAct: 'SP' },
+          { id: 'E2', tag: '43P005B', kind: 'PUMP_FAN', defaultAct: 'SP' }
+        ],
+        causes: [
+          { id: 'C1', no: 1, tag: 'LT450614', service: '43D009 LEVEL HIGH', sp: '-', vote: '1oo1', cat: 'TRIP', matrix: { E1: 'S', E2: 'S' } },
+          { id: 'C2', no: 2, tag: 'LT450614', service: '43D009 LEVEL LOW', sp: '-', vote: '1oo1', cat: 'TRIP', matrix: { E1: 'SP', E2: 'SP' } }
+        ]
+      },
+      {
+        id: 'adu2_i_00_04', group: 'unit45_46', interlockNo: 'I-00-04', title: 'WARNING HORN FOR POTABLE WATER PRESS LOW', isFireproof: false,
+        effects: [
+          { id: 'E1', tag: 'SOV-001009', kind: 'VENT', defaultAct: 'O' },
+          { id: 'E2', tag: 'PSL-001009', kind: 'BP_TARGET', defaultAct: 'R' }
+        ],
+        causes: [
+          { id: 'C1', no: 1, tag: 'PSL-001009', service: 'POTABLE WATER PRESS LOW', sp: '-', vote: '1oo1', cat: 'TRIP', matrix: { E1: 'O' } },
+          { id: 'C2', no: 2, tag: 'HS-001009',  service: 'POTABLE WATER PRESS RESET', sp: '-', vote: '1oo1', cat: 'BYPASS', matrix: { E2: 'R' } }
+        ]
+      },
+
+      // -------------------- FIREPROOF VALVE (SPLIT PUMP CARDS) --------------------
+      {
+        id: 'adu2_xv420204', group: 'fireproof', interlockNo: 'XV420204', title: '42C002, 42P002A/B FIREPROOF VALVE', isFireproof: true,
+        effects: [
+          { id: 'E1', tag: 'ADU2-XV420204', kind: 'SHUTOFF', defaultAct: 'C' },
+          { id: 'E2', tag: 'ADU2-42P002A',  kind: 'PUMP_FAN', defaultAct: 'SP' },
+          { id: 'E3', tag: 'ADU2-42P002B',  kind: 'PUMP_FAN', defaultAct: 'SP' }
+        ],
+        causes: [
+          { id: 'C1', no: 1, tag: 'ADU2-PSH420204', service: 'PRESSURE HIGH CLOSE BUTTON (PUSH BOTTON SWITCH LOCAL PANEL)', sp: '> 4 Bar', vote: '1oo1', cat: 'TRIP', isPSH: true, matrix: { E1: 'C', E2: 'SP', E3: 'SP' } },
+          { id: 'C2', no: 2, tag: 'ADU2-HS420204A', service: 'EMERGENCY CLOSE FIREPROOF VALVE (PUSH BOTTON SWITCH CCR)', sp: 'ACTIVE', vote: '1oo1', cat: 'ESD', matrix: { E1: 'C', E2: 'SP', E3: 'SP' } },
+          { id: 'C3', no: 3, tag: 'ADU2-HS420204C', service: 'BYPASS 42P002A/B', sp: 'ACTIVE', vote: '1oo1', cat: 'BYPASS', isFPBypass: true, matrix: { E2: 'P', E3: 'P' } }
+        ]
+      },
+      {
+        id: 'adu2_xv420305', group: 'fireproof', interlockNo: 'XV420305', title: '42D004, 42P012A/B FIREPROOF VALVE', isFireproof: true,
+        effects: [
+          { id: 'E1', tag: 'ADU2-XV420905', kind: 'SHUTOFF', defaultAct: 'C' },
+          { id: 'E2', tag: 'ADU2-42P012A',  kind: 'PUMP_FAN', defaultAct: 'SP' },
+          { id: 'E3', tag: 'ADU2-42P012B',  kind: 'PUMP_FAN', defaultAct: 'SP' }
+        ],
+        causes: [
+          { id: 'C1', no: 1, tag: 'ADU2-PSH420305', service: 'PRESSURE HIGH CLOSE BUTTON (PUSH BOTTON SWITCH LOCAL PANEL)', sp: '> 4 Bar', vote: '1oo1', cat: 'TRIP', isPSH: true, matrix: { E1: 'C', E2: 'SP', E3: 'SP' } },
+          { id: 'C2', no: 2, tag: 'ADU2-HS420305A', service: 'EMERGENCY CLOSE FIREPROOF VALVE (PUSH BOTTON SWITCH CCR)', sp: 'ACTIVE', vote: '1oo1', cat: 'ESD', matrix: { E1: 'C', E2: 'SP', E3: 'SP' } },
+          { id: 'C3', no: 3, tag: 'ADU2-HS420305C', service: 'BYPASS 42P012A/B', sp: 'ACTIVE', vote: '1oo1', cat: 'BYPASS', isFPBypass: true, matrix: { E2: 'P', E3: 'P' } }
+        ]
+      },
+      {
+        id: 'adu2_xv430201', group: 'fireproof', interlockNo: 'XV430201', title: '43D002, 43P001A/B FIREPROOF VALVE', isFireproof: true,
+        effects: [
+          { id: 'E1', tag: 'ADU2-XV430201', kind: 'SHUTOFF', defaultAct: 'C' },
+          { id: 'E2', tag: 'ADU2-43P001A',  kind: 'PUMP_FAN', defaultAct: 'SP' },
+          { id: 'E3', tag: 'ADU2-43P001B',  kind: 'PUMP_FAN', defaultAct: 'SP' }
+        ],
+        causes: [
+          { id: 'C1', no: 1, tag: 'ADU2-PSH430201', service: 'PRESSURE HIGH CLOSE BUTTON (PUSH BOTTON SWITCH LOCAL PANEL)', sp: '> 4 Bar', vote: '1oo1', cat: 'TRIP', isPSH: true, matrix: { E1: 'C', E2: 'SP', E3: 'SP' } },
+          { id: 'C2', no: 2, tag: 'ADU2-HS430201A', service: 'EMERGENCY CLOSE FIREPROOF VALVE (PUSH BOTTON SWITCH CCR)', sp: 'ACTIVE', vote: '1oo1', cat: 'ESD', matrix: { E1: 'C', E2: 'SP', E3: 'SP' } },
+          { id: 'C3', no: 3, tag: 'ADU1-HS020652C', service: 'BYPASS 02P002A-C', sp: 'ACTIVE', vote: '1oo1', cat: 'BYPASS', isFPBypass: true, matrix: { E2: 'P', E3: 'P' } }
+        ]
+      },
+      {
+        id: 'adu2_xv430403', group: 'fireproof', interlockNo: 'XV430403', title: '43D003, 43P002A/B FIREPROOF VALVE', isFireproof: true,
+        effects: [
+          { id: 'E1', tag: 'ADU2-XV430403', kind: 'SHUTOFF', defaultAct: 'C' },
+          { id: 'E2', tag: 'ADU2-43P002A',  kind: 'PUMP_FAN', defaultAct: 'SP' },
+          { id: 'E3', tag: 'ADU2-43P002B',  kind: 'PUMP_FAN', defaultAct: 'SP' }
+        ],
+        causes: [
+          { id: 'C1', no: 1, tag: 'ADU2-PSH430403', service: 'PRESSURE HIGH CLOSE BUTTON (PUSH BOTTON SWITCH LOCAL PANEL)', sp: '> 4 Bar', vote: '1oo1', cat: 'TRIP', isPSH: true, matrix: { E1: 'C', E2: 'SP', E3: 'SP' } },
+          { id: 'C2', no: 2, tag: 'ADU2-HS430403A', service: 'EMERGENCY CLOSE FIREPROOF VALVE (PUSH BOTTON SWITCH CCR)', sp: 'ACTIVE', vote: '1oo1', cat: 'ESD', matrix: { E1: 'C', E2: 'SP', E3: 'SP' } },
+          { id: 'C3', no: 3, tag: 'ADU2-HS430403C', service: 'BYPASS 43P002A/B', sp: 'ACTIVE', vote: '1oo1', cat: 'BYPASS', isFPBypass: true, matrix: { E2: 'P', E3: 'P' } }
+        ]
+      }
+    ];
+
+    // =========================================================================
+    // 3. APPLICATION STATE
+    // =========================================================================
+    const state = {
+      activeTab: 'overview',      // 'overview' | group.id
+      activeSystemId: SYSTEMS[0].id,
+      subView: 'matrix',          // 'matrix' | 'simulator'
+      globalSearch: '',
+      matrixSearch: '',
+      causeFilter: 'ALL',         // 'ALL' | 'TRIP' | 'ESD' | 'BYPASS'
+      effectKindFilter: 'ALL',
+      selectedCauseId: null,
+      selectedEffectId: null,
+      simActiveCauses: {}         // { [systemId]: Set<causeId> }
+    };
+
+    function getSystem(id) { return SYSTEMS.find(s => s.id === id) || SYSTEMS[0]; }
+    function getGroupSystems(gid) { return SYSTEMS.filter(s => s.group === gid); }
+    function getActionCodes(sys) {
+      const set = new Set();
+      sys.causes.forEach(c => Object.values(c.matrix).forEach(v => set.add(v)));
+      return Array.from(set);
+    }
+    function getSimSet(sysId) {
+      if (!state.simActiveCauses[sysId]) state.simActiveCauses[sysId] = new Set();
+      return state.simActiveCauses[sysId];
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+
+    // =========================================================================
+    // 4. NAVIGATION HANDLERS
+    // =========================================================================
+    function switchToOverview() {
+      state.activeTab = 'overview';
+      render();
+    }
+    function switchToGroup(gid) {
+      state.activeTab = gid;
+      const list = getGroupSystems(gid);
+      if (!list.some(s => s.id === state.activeSystemId) && list.length) {
+        state.activeSystemId = list[0].id;
+      }
+      state.selectedCauseId = null;
+      state.selectedEffectId = null;
+      state.matrixSearch = '';
+      state.causeFilter = 'ALL';
+      state.effectKindFilter = 'ALL';
+      render();
+    }
+    function openSystem(sysId, view = 'matrix', highlightCause = null, highlightEffect = null) {
+      const sys = getSystem(sysId);
+      state.activeTab = sys.group;
+      state.activeSystemId = sys.id;
+      state.subView = view;
+      state.selectedCauseId = highlightCause;
+      state.selectedEffectId = highlightEffect;
+      state.matrixSearch = '';
+      state.causeFilter = 'ALL';
+      state.effectKindFilter = 'ALL';
+      render();
+    }
+    function setSubView(v) {
+      state.subView = v;
+      render();
+    }
+
+    // =========================================================================
+    // 5. TOP NAV RENDERER
+    // =========================================================================
+    function renderTopNav() {
+      const nav = document.getElementById('top-nav');
+      let html = GROUPS.map(g => {
+        const count = getGroupSystems(g.id).length;
+        const active = state.activeTab === g.id;
+        return `<button onclick="switchToGroup('${g.id}')"
+          class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all flex items-center gap-1.5 ${
+            active ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-300 hover:text-white hover:bg-slate-800'
+          }">
+          <span>${g.label}</span>
+          <span class="text-[11px] ${active ? 'text-blue-100' : 'text-slate-400'}">(${count})</span>
+        </button>`;
+      }).join('');
+
+      const ovActive = state.activeTab === 'overview';
+      html += `<button onclick="switchToOverview()"
+        class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all ${
+          ovActive ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-300 hover:text-white hover:bg-slate-800'
+        }">ภาพรวมทั้งหมด</button>`;
+      nav.innerHTML = html;
+    }
+
+    // =========================================================================
+    // 6. OVERVIEW & GLOBAL SEARCH VIEW
+    // =========================================================================
+    function renderOverview() {
+      const cardsHtml = GROUPS.map(g => {
+        const list = getGroupSystems(g.id);
+        const totalC = list.reduce((a, s) => a + s.causes.length, 0);
+        const totalE = list.reduce((a, s) => a + s.effects.length, 0);
+        const nos = list.map(s => s.interlockNo).join(', ');
+        return `
+          <div onclick="switchToGroup('${g.id}')"
+            class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-sm hover:shadow-md hover:border-blue-300 transition-all cursor-pointer group">
+            <div class="flex items-start justify-between gap-2 mb-3">
+              <span class="inline-block bg-[#0b132b] text-white text-[11px] font-bold tracking-wider px-2.5 py-1 rounded-md">${g.label.toUpperCase()}</span>
+              <span class="text-2xl font-extrabold text-blue-600 group-hover:scale-105 transition-transform">${list.length}</span>
+            </div>
+            <div class="text-sm font-semibold text-slate-800 mb-1.5">${totalC} Causes &bull; ${totalE} Effects</div>
+            <div class="font-mono-code text-xs text-slate-500 leading-relaxed truncate" title="${escapeHtml(nos)}">${escapeHtml(nos)}</div>
+          </div>`;
+      }).join('');
+
+      // Global search matches
+      const q = state.globalSearch.trim().toLowerCase();
+      let searchResultsHtml = '';
+      if (q.length >= 2) {
+        const matches = [];
+        SYSTEMS.forEach(sys => {
+          sys.causes.forEach(c => {
+            if (c.tag.toLowerCase().includes(q) || c.service.toLowerCase().includes(q)) {
+              matches.push({ type: 'CAUSE', sys, id: c.id, tag: c.tag, desc: c.service });
+            }
+          });
+          sys.effects.forEach(e => {
+            if (e.tag.toLowerCase().includes(q)) {
+              matches.push({ type: 'EFFECT', sys, id: e.id, tag: e.tag, desc: sys.title });
+            }
+          });
+          if (sys.interlockNo.toLowerCase().includes(q) || sys.title.toLowerCase().includes(q)) {
+            matches.push({ type: 'SYSTEM', sys, id: null, tag: sys.interlockNo, desc: sys.title });
+          }
+        });
+        if (matches.length === 0) {
+          searchResultsHtml = `<div class="mt-3 pt-3 border-t border-slate-100 text-sm text-slate-500">ไม่พบ Tag หรืออุปกรณ์ที่ตรงกับ "<span class="font-semibold text-slate-700">${escapeHtml(state.globalSearch)}</span>"</div>`;
+        } else {
+          searchResultsHtml = `
+            <div class="mt-4 pt-3 border-t border-slate-100 max-h-64 overflow-y-auto divide-y divide-slate-100">
+              ${matches.slice(0, 40).map(m => `
+                <div onclick="openSystem('${m.sys.id}', 'matrix', ${m.type === 'CAUSE' ? `'${m.id}'` : 'null'}, ${m.type === 'EFFECT' ? `'${m.id}'` : 'null'})"
+                  class="py-2 px-2 hover:bg-blue-50 rounded-lg cursor-pointer flex items-center justify-between gap-3">
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    <span class="text-[10px] font-bold px-2 py-0.5 rounded ${
+                      m.type === 'CAUSE' ? 'bg-blue-100 text-blue-700' : m.type === 'EFFECT' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-700'
+                    }">${m.type}</span>
+                    <span class="font-mono-code text-xs font-bold text-slate-900 shrink-0">${escapeHtml(m.tag)}</span>
+                    <span class="text-xs text-slate-500 truncate">${escapeHtml(m.desc)}</span>
+                  </div>
+                  <span class="font-mono-code text-xs font-semibold text-blue-600 shrink-0">${m.sys.interlockNo} &rarr;</span>
+                </div>
+              `).join('')}
+            </div>`;
+        }
+      }
+
+      const rowsHtml = SYSTEMS.map(sys => {
+        const grp = GROUPS.find(g => g.id === sys.group);
+        const codes = getActionCodes(sys).map(code => {
+          const m = ACTION_META[code] || { bg: 'bg-slate-100', text: 'text-slate-700', border: 'border-slate-300' };
+          return `<span class="inline-flex items-center justify-center min-w-[24px] h-6 px-1.5 rounded border text-[11px] font-bold font-mono-code ${m.bg} ${m.text} ${m.border}">${code}</span>`;
+        }).join(' ');
+        return `
+          <tr class="hover:bg-slate-50/90 transition-colors">
+            <td class="px-5 py-3.5 font-mono-code text-xs font-bold text-slate-900 whitespace-nowrap">${escapeHtml(sys.interlockNo)}</td>
+            <td class="px-4 py-3.5 text-xs sm:text-sm font-medium text-slate-700">${escapeHtml(sys.title)}</td>
+            <td class="px-4 py-3.5 text-xs text-slate-500 whitespace-nowrap">${grp ? grp.label : sys.group}</td>
+            <td class="px-4 py-3.5 text-center text-xs font-bold text-slate-800">${sys.causes.length}</td>
+            <td class="px-4 py-3.5 text-center text-xs font-bold text-slate-800">${sys.effects.length}</td>
+            <td class="px-4 py-3.5"><div class="flex flex-wrap gap-1">${codes}</div></td>
+            <td class="px-5 py-3.5 text-right whitespace-nowrap">
+              <div class="inline-flex items-center gap-1.5">
+                <button onclick="openSystem('${sys.id}', 'matrix')" class="px-3 py-1.5 rounded-lg bg-[#0b132b] hover:bg-slate-800 text-white text-xs font-semibold transition-colors">เมทริกซ์</button>
+                <button onclick="openSystem('${sys.id}', 'simulator')" class="px-3 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-semibold transition-colors">จำลอง</button>
+              </div>
+            </td>
+          </tr>`;
+      }).join('');
+
+      return `
+        <div class="space-y-5">
+          <!-- Summary Cards -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+            ${cardsHtml}
+          </div>
+
+          <!-- Global Search Card -->
+          <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-sm">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div>
+                <h2 class="text-base font-bold text-slate-900">ค้นหา Tag / Equipment / Service ข้ามทุกระบบ (${SYSTEMS.length} Interlocks)</h2>
+                <p class="text-xs text-slate-500 mt-0.5">พิมพ์ชื่อ Tag เช่น NV411321A, 43K001A-M01, XV420204 หรือ FT411018A เพื่อกระโดดไปยังตารางที่เกี่ยวข้อง</p>
+              </div>
+              <div class="relative w-full md:w-96">
+                <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 104.5 4.5a7.5 7.5 0 0012.15 12.15z" />
+                </svg>
+                <input id="global-search-input" type="text" value="${escapeHtml(state.globalSearch)}"
+                  oninput="state.globalSearch=this.value; render();"
+                  placeholder="ค้นหาข้ามทุก Interlock..."
+                  class="w-full pl-10 pr-4 py-2.5 text-sm rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none transition-all" />
+              </div>
+            </div>
+            ${searchResultsHtml}
+          </div>
+
+          <!-- Master Directory Table -->
+          <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+              <h2 class="text-base font-bold text-slate-900">สารบัญระบบ Interlock ทั้งหมด (ADU2)</h2>
+              <span class="text-xs font-semibold text-slate-500">${SYSTEMS.length} ระบบ</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-50/80 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                    <th class="px-5 py-3">Interlock No.</th>
+                    <th class="px-4 py-3">ชื่อระบบ / อุปกรณ์</th>
+                    <th class="px-4 py-3">กลุ่มพื้นที่</th>
+                    <th class="px-4 py-3 text-center">Causes</th>
+                    <th class="px-4 py-3 text-center">Effects</th>
+                    <th class="px-4 py-3">Action Codes</th>
+                    <th class="px-5 py-3 text-right">ดำเนินการ</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  ${rowsHtml}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 7. GROUP WORKSPACE SHELL (PILL SWITCHER + MATRIX / SIMULATOR)
+    // =========================================================================
+    function renderGroupWorkspace() {
+      const grp = GROUPS.find(g => g.id === state.activeTab) || GROUPS[0];
+      const list = getGroupSystems(grp.id);
+      const sys = getSystem(state.activeSystemId);
+
+      const pillsHtml = list.map(s => {
+        const active = s.id === sys.id;
+        return `<button onclick="openSystem('${s.id}', '${state.subView}')"
+          class="px-3 py-1.5 rounded-xl text-xs font-semibold transition-all border ${
+            active
+              ? 'bg-[#0b132b] text-white border-[#0b132b] shadow-sm'
+              : 'bg-white text-slate-700 border-slate-200 hover:border-blue-400 hover:text-blue-700'
+          }">
+          <span class="font-mono-code font-bold">${escapeHtml(s.interlockNo)}</span>
+          <span class="hidden sm:inline opacity-80 ml-1">${escapeHtml(s.title.length > 26 ? s.title.slice(0,26)+'…' : s.title)}</span>
+        </button>`;
+      }).join('');
+
+      return `
+        <div class="space-y-4">
+          <!-- Interlock Selector Bar -->
+          <div class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-[11px] font-bold px-2.5 py-1 rounded-md bg-blue-50 text-blue-700 border border-blue-200">${grp.badge}</span>
+              ${pillsHtml}
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <div class="inline-flex bg-slate-100 p-1 rounded-xl border border-slate-200">
+                <button onclick="setSubView('matrix')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all ${state.subView === 'matrix' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'}">ตารางเมทริกซ์</button>
+                <button onclick="setSubView('simulator')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all ${state.subView === 'simulator' ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-600 hover:text-slate-900'}">จำลองการทำงาน</button>
+              </div>
+              ${state.subView === 'matrix' ? `
+                <button onclick="exportActiveCSV()" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm transition-colors flex items-center gap-1.5">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3"/></svg>
+                  Export CSV
+                </button>` : ''}
+            </div>
+          </div>
+
+          ${state.subView === 'matrix' ? renderMatrixView(sys) : renderSimulatorView(sys)}
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 8. INTERACTIVE MATRIX VIEW
+    // =========================================================================
+    function renderMatrixView(sys) {
+      const q = state.matrixSearch.trim().toLowerCase();
+      const filteredCauses = sys.causes.filter(c => {
+        if (state.causeFilter !== 'ALL' && c.cat !== state.causeFilter) return false;
+        if (q && !c.tag.toLowerCase().includes(q) && !c.service.toLowerCase().includes(q) && !c.sp.toLowerCase().includes(q)) return false;
+        return true;
+      });
+      const filteredEffects = sys.effects.filter(e => {
+        if (state.effectKindFilter !== 'ALL' && e.kind !== state.effectKindFilter) return false;
+        return true;
+      });
+
+      const usedCodes = getActionCodes(sys);
+      const legendHtml = usedCodes.map(code => {
+        const m = ACTION_META[code];
+        return `<span class="inline-flex items-center gap-1.5 text-xs bg-slate-50 border border-slate-200 px-2 py-1 rounded-lg">
+          <span class="font-mono-code font-bold px-1.5 py-0.5 rounded border text-[10px] ${m.bg} ${m.text} ${m.border}">${m.code}</span>
+          <span class="text-slate-600">${m.th}</span>
+        </span>`;
+      }).join('');
+
+      const effectKindsInSys = Array.from(new Set(sys.effects.map(e => e.kind)));
+
+      // Inspector bar if a Cause or Effect is clicked
+      let inspectorHtml = '';
+      if (state.selectedCauseId) {
+        const c = sys.causes.find(x => x.id === state.selectedCauseId);
+        if (c) {
+          const linked = Object.entries(c.matrix).map(([eid, act]) => {
+            const eff = sys.effects.find(e => e.id === eid);
+            const m = ACTION_META[act];
+            return eff ? `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs bg-white ${m.border}">
+              <span class="font-mono-code font-bold text-slate-900">${escapeHtml(eff.tag)}</span>
+              <span class="font-mono-code font-bold text-[10px] px-1.5 py-0.5 rounded ${m.bg} ${m.text}">${act}</span>
+            </span>` : '';
+          }).join('');
+          inspectorHtml = `
+            <div class="bg-blue-50 border border-blue-200 rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-3">
+              <div class="space-y-1">
+                <div class="text-xs font-bold text-blue-900 flex items-center gap-2">
+                  <span class="bg-blue-600 text-white px-2 py-0.5 rounded text-[10px]">CAUSE #${c.no}</span>
+                  <span class="font-mono-code">${escapeHtml(c.tag)}</span>
+                  <span class="text-slate-600 font-normal">&mdash; ${escapeHtml(c.service)}</span>
+                  <span class="font-mono-code text-[11px] bg-white px-2 py-0.5 rounded border border-blue-200">Vote: ${c.vote} | SP: ${escapeHtml(c.sp)}</span>
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5 pt-1">
+                  <span class="text-xs font-semibold text-blue-800 mr-1">ส่งผลไปยัง (${Object.keys(c.matrix).length}):</span>
+                  ${linked}
+                </div>
+              </div>
+              <button onclick="state.selectedCauseId=null; render();" class="text-xs font-semibold text-blue-700 hover:text-blue-900 px-2.5 py-1 rounded-lg bg-white border border-blue-200">ปิดตัวตรวจสอบ</button>
+            </div>`;
+        }
+      } else if (state.selectedEffectId) {
+        const e = sys.effects.find(x => x.id === state.selectedEffectId);
+        if (e) {
+          const linked = sys.causes.filter(c => c.matrix[e.id]).map(c => {
+            const act = c.matrix[e.id];
+            const m = ACTION_META[act];
+            return `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs bg-white ${m.border}">
+              <span class="font-mono-code font-bold text-slate-900">${escapeHtml(c.tag)}</span>
+              <span class="text-slate-500 text-[11px]">(${escapeHtml(c.service)})</span>
+              <span class="font-mono-code font-bold text-[10px] px-1.5 py-0.5 rounded ${m.bg} ${m.text}">${act}</span>
+            </span>`;
+          }).join('');
+          inspectorHtml = `
+            <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-3">
+              <div class="space-y-1">
+                <div class="text-xs font-bold text-emerald-900 flex items-center gap-2">
+                  <span class="bg-emerald-600 text-white px-2 py-0.5 rounded text-[10px]">EFFECT</span>
+                  <span class="font-mono-code">${escapeHtml(e.tag)}</span>
+                  <span class="text-slate-600 font-normal">(${EFFECT_KIND_LABEL[e.kind]?.label || e.kind})</span>
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5 pt-1">
+                  <span class="text-xs font-semibold text-emerald-800 mr-1">ถูกสั่งงานโดย (${sys.causes.filter(c => c.matrix[e.id]).length}):</span>
+                  ${linked}
+                </div>
+              </div>
+              <button onclick="state.selectedEffectId=null; render();" class="text-xs font-semibold text-emerald-700 hover:text-emerald-900 px-2.5 py-1 rounded-lg bg-white border border-emerald-200">ปิดตัวตรวจสอบ</button>
+            </div>`;
+        }
+      }
+
+      const selC = state.selectedCauseId ? sys.causes.find(c => c.id === state.selectedCauseId) : null;
+
+      return `
+        <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
+          <!-- Title & Filter Bar -->
+          <div class="p-4 sm:p-5 border-b border-slate-100 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="font-mono-code text-sm font-extrabold bg-[#0b132b] text-white px-2.5 py-0.5 rounded-md">${escapeHtml(sys.interlockNo)}</span>
+                  <h2 class="text-base sm:text-lg font-bold text-slate-900">${escapeHtml(sys.title)}</h2>
+                  ${sys.isFireproof ? '<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-orange-100 text-orange-700 border border-orange-200">FIREPROOF VALVE</span>' : ''}
+                </div>
+                <p class="text-xs text-slate-500 mt-0.5">คลิกที่แถว Cause หรือหัวคอลัมน์ Effect เพื่อเน้นความสัมพันธ์ (Crosshair Highlight)</p>
+              </div>
+              <div class="flex flex-wrap gap-1.5">${legendHtml}</div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2 pt-1">
+              <input type="text" value="${escapeHtml(state.matrixSearch)}"
+                oninput="state.matrixSearch=this.value; render();"
+                placeholder="ค้นหา Tag / Service / Setpoint..."
+                class="px-3 py-1.5 text-xs rounded-lg border border-slate-200 bg-slate-50 focus:bg-white focus:border-blue-500 outline-none w-56" />
+
+              <div class="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-xs">
+                ${[['ALL','ทั้งหมด'],['TRIP','Process Trip'],['ESD','ESD'],['BYPASS','Bypass / Manual']].map(([k,lbl]) => `
+                  <button onclick="state.causeFilter='${k}'; render();"
+                    class="px-2.5 py-1 rounded-md font-semibold transition-all ${state.causeFilter===k ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'}">${lbl}</button>
+                `).join('')}
+              </div>
+
+              <select onchange="state.effectKindFilter=this.value; render();"
+                class="px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 bg-slate-50 text-slate-700 font-medium outline-none">
+                <option value="ALL" ${state.effectKindFilter==='ALL'?'selected':''}>กลุ่ม Effect: ทั้งหมด (${sys.effects.length})</option>
+                ${effectKindsInSys.map(k => `<option value="${k}" ${state.effectKindFilter===k?'selected':''}>${EFFECT_KIND_LABEL[k]?.label || k}</option>`).join('')}
+              </select>
+            </div>
+
+            ${inspectorHtml}
+          </div>
+
+          <!-- Matrix Table -->
+          <div class="matrix-scroll">
+            <table class="w-full border-collapse text-xs">
+              <thead>
+                <tr class="bg-slate-100 border-b border-slate-200 text-slate-600">
+                  <th class="sticky-corner sticky-col-1 bg-slate-100 px-2.5 py-3 text-center font-bold border-r border-slate-200 w-[44px] min-w-[44px]">#</th>
+                  <th class="sticky-corner sticky-col-2 bg-slate-100 px-3 py-3 text-left font-bold border-r border-slate-200 w-[180px] min-w-[180px]">TAG NUMBER</th>
+                  <th class="sticky-corner sticky-col-3 bg-slate-100 px-3 py-3 text-left font-bold border-r border-slate-200 min-w-[230px]">SERVICE / SETPOINT / VOTE</th>
+                  ${filteredEffects.map(e => {
+                    const isSelE = state.selectedEffectId === e.id;
+                    const linkedToSelC = selC ? Boolean(selC.matrix[e.id]) : true;
+                    const dim = (state.selectedCauseId && !linkedToSelC) || (state.selectedEffectId && !isSelE);
+                    const kb = EFFECT_KIND_LABEL[e.kind] || { label: e.kind, cls: 'bg-slate-100 text-slate-600 border-slate-200' };
+                    return `
+                      <th onclick="state.selectedCauseId=null; state.selectedEffectId=(state.selectedEffectId==='${e.id}'?null:'${e.id}'); render();"
+                        class="sticky-head px-2 py-2.5 border-r border-slate-200 cursor-pointer hover:bg-blue-50 transition-colors align-bottom min-w-[56px] ${isSelE ? 'bg-blue-100' : 'bg-slate-100'} ${dim ? 'dimmed' : ''}">
+                        <div class="flex flex-col items-center justify-end gap-2">
+                          <span class="vertical-th font-mono-code font-bold text-[11px] text-slate-900">${escapeHtml(e.tag)}</span>
+                          <span class="text-[9px] font-bold px-1.5 py-0.5 rounded border ${kb.cls}">${kb.label}</span>
+                        </div>
+                      </th>`;
+                  }).join('')}
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-200/80">
+                ${filteredCauses.map(c => {
+                  const isSelC = state.selectedCauseId === c.id;
+                  const linkedToSelE = state.selectedEffectId ? Boolean(c.matrix[state.selectedEffectId]) : true;
+                  const rowDim = (state.selectedCauseId && !isSelC) || (state.selectedEffectId && !linkedToSelE);
+                  const catBadge = c.cat === 'ESD'
+                    ? 'bg-red-100 text-red-700'
+                    : c.cat === 'BYPASS'
+                      ? 'bg-amber-100 text-amber-800'
+                      : 'bg-blue-100 text-blue-700';
+                  return `
+                    <tr onclick="state.selectedEffectId=null; state.selectedCauseId=(state.selectedCauseId==='${c.id}'?null:'${c.id}'); render();"
+                      class="cursor-pointer hover:bg-blue-50/50 transition-colors ${isSelC ? 'highlighted-row' : ''} ${rowDim ? 'dimmed' : ''}">
+                      <td class="sticky-col-1 bg-white px-2.5 py-2.5 text-center font-mono-code font-bold text-slate-500 border-r border-slate-200">${c.no}</td>
+                      <td class="sticky-col-2 bg-white px-3 py-2.5 font-mono-code font-bold text-slate-900 border-r border-slate-200">
+                        <div>${escapeHtml(c.tag)}</div>
+                        <div class="mt-1 flex items-center gap-1">
+                          <span class="text-[9px] font-sans font-bold px-1.5 py-0.5 rounded ${catBadge}">${c.cat}</span>
+                          <span class="text-[10px] font-normal text-slate-500">${escapeHtml(c.vote)}</span>
+                        </div>
+                      </td>
+                      <td class="sticky-col-3 bg-white px-3 py-2.5 border-r border-slate-200">
+                        <div class="font-medium text-slate-800 leading-snug">${escapeHtml(c.service)}</div>
+                        ${c.sp && c.sp !== '-' ? `<div class="font-mono-code text-[11px] text-blue-700 mt-0.5">SP: ${escapeHtml(c.sp)}</div>` : ''}
+                      </td>
+                      ${filteredEffects.map(e => {
+                        const act = c.matrix[e.id];
+                        const isSelE = state.selectedEffectId === e.id;
+                        const cellDim = (state.selectedCauseId && !isSelC) || (state.selectedEffectId && !isSelE);
+                        if (!act) {
+                          return `<td class="px-2 py-2 text-center border-r border-slate-100 ${isSelE ? 'highlighted-col' : ''} ${cellDim ? 'dimmed' : ''}">
+                            <span class="text-slate-200">&middot;</span>
+                          </td>`;
+                        }
+                        const m = ACTION_META[act];
+                        return `<td class="px-2 py-2 text-center border-r border-slate-100 ${isSelE ? 'highlighted-col' : ''} ${isSelC && isSelE ? 'crosshair-cell' : ''}">
+                          <span class="inline-flex items-center justify-center min-w-[28px] h-6 px-1.5 rounded-md border font-mono-code font-bold text-[11px] ${m.bg} ${m.text} ${m.border}">${act}</span>
+                        </td>`;
+                      }).join('')}
+                    </tr>`;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 9. INTERLOCK LOGIC SIMULATOR VIEW
+    // =========================================================================
+    function toggleSimCause(sysId, causeId) {
+      const set = getSimSet(sysId);
+      if (set.has(causeId)) set.delete(causeId);
+      else set.add(causeId);
+      render();
+    }
+    function resetSim(sysId) {
+      state.simActiveCauses[sysId] = new Set();
+      render();
+    }
+    function applySimPreset(sysId, causeIds) {
+      state.simActiveCauses[sysId] = new Set(causeIds);
+      render();
+    }
+
+    function evaluateSimulator(sys) {
+      const activeSet = getSimSet(sys.id);
+      // Determine bypassed cause IDs from sys.bypassMap
+      const bypassedCauses = new Set();
+      if (sys.bypassMap) {
+        Object.entries(sys.bypassMap).forEach(([bpId, targetIds]) => {
+          if (activeSet.has(bpId)) targetIds.forEach(tid => bypassedCauses.add(tid));
+        });
+      }
+
+      // Fireproof Valve HS Bypass active check
+      const fpBypassCause = sys.isFireproof ? sys.causes.find(c => c.isFPBypass && activeSet.has(c.id)) : null;
+
+      const effectStates = {};
+      sys.effects.forEach(e => {
+        effectStates[e.id] = { effect: e, actions: [], reasons: [], suppressedByBypass: false };
+      });
+
+      let anyTrip = false;
+      let anyBypass = false;
+
+      sys.causes.forEach(c => {
+        if (!activeSet.has(c.id)) return;
+        if (c.cat === 'BYPASS') anyBypass = true;
+
+        // If this cause is currently bypassed via bypassMap, skip its trip outputs
+        if (bypassedCauses.has(c.id)) return;
+
+        Object.entries(c.matrix).forEach(([eid, act]) => {
+          const st = effectStates[eid];
+          if (!st) return;
+
+          // FIREPROOF VALVE RULE: When HS (BYPASS) is ON and PSH is triggered,
+          // suppress STOP on bypassed pumps so pumps remain RUNNING (NORMAL) while XV still closes!
+          if (sys.isFireproof && fpBypassCause && c.isPSH && st.effect.kind === 'PUMP_FAN') {
+            st.suppressedByBypass = true;
+            return;
+          }
+
+          st.actions.push(act);
+          st.reasons.push(`${c.tag} (${act})`);
+          if (act !== 'BP' && act !== 'P' && act !== 'R') anyTrip = true;
+        });
+      });
+
+      return { activeSet, bypassedCauses, fpBypassCause, effectStates, anyTrip, anyBypass };
+    }
+
+    function renderSimulatorView(sys) {
+      const sim = evaluateSimulator(sys);
+      const trips = sys.causes.filter(c => c.cat === 'TRIP');
+      const esds  = sys.causes.filter(c => c.cat === 'ESD');
+      const bps   = sys.causes.filter(c => c.cat === 'BYPASS');
+
+      // Dynamic quick-scenario presets
+      const presets = [];
+      if (trips.length) presets.push({ label: `Trip: ${trips[0].tag.split(',')[0].split('/')[0].trim()}`, ids: [trips[0].id] });
+      if (esds.length)  presets.push({ label: `ESD: ${esds[0].tag}`, ids: [esds[0].id] });
+      if (sys.isFireproof && trips.length && bps.length) {
+        presets.push({ label: 'Test: PSH + HS Bypass', ids: [trips[0].id, bps[0].id] });
+      } else if (sys.bypassMap && bps.length) {
+        const bp0 = bps[0].id;
+        const t0 = (sys.bypassMap[bp0] || [])[0];
+        if (t0) presets.push({ label: `Test Bypass: ${bps[0].tag}`, ids: [bp0, t0] });
+      }
+
+      const renderCauseGroup = (title, items, accent) => {
+        if (!items.length) return '';
+        return `
+          <div class="space-y-2">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500 flex items-center justify-between">
+              <span>${title}</span>
+              <span>${items.length}</span>
+            </div>
+            <div class="space-y-1.5">
+              ${items.map(c => {
+                const on = sim.activeSet.has(c.id);
+                const isBypassed = sim.bypassedCauses.has(c.id);
+                const isLimitSw = /^(ZSO|ZSC|ZSH|ZSL)/i.test(c.tag);
+                const onBadge = isLimitSw ? 'ACTIVATED' : (c.cat === 'BYPASS' ? 'BYPASS ON' : 'TRIP');
+                const onStyle = isLimitSw
+                  ? 'bg-emerald-50 border-emerald-500 ring-1 ring-emerald-400'
+                  : c.cat === 'BYPASS'
+                    ? 'bg-amber-50 border-amber-500 ring-1 ring-amber-400'
+                    : 'bg-red-50 border-red-500 ring-1 ring-red-400';
+                const pillStyle = isLimitSw
+                  ? 'bg-emerald-600 text-white'
+                  : c.cat === 'BYPASS'
+                    ? 'bg-amber-500 text-white'
+                    : 'bg-red-600 text-white';
+
+                return `
+                  <button onclick="toggleSimCause('${sys.id}','${c.id}')"
+                    class="w-full text-left p-2.5 rounded-xl border transition-all flex items-center justify-between gap-2 ${
+                      on ? onStyle : 'bg-white border-slate-200 hover:border-slate-300'
+                    }">
+                    <div class="min-w-0">
+                      <div class="flex items-center gap-1.5 flex-wrap">
+                        <span class="font-mono-code text-xs font-bold text-slate-900">${escapeHtml(c.tag)}</span>
+                        <span class="text-[10px] font-mono-code px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">${escapeHtml(c.vote)}</span>
+                        ${isBypassed ? '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-200 text-amber-900">BYPASSED</span>' : ''}
+                      </div>
+                      <div class="text-[11px] text-slate-600 truncate mt-0.5">${escapeHtml(c.service)}</div>
+                    </div>
+                    <span class="shrink-0 text-[10px] font-bold px-2 py-1 rounded-lg ${on ? pillStyle : 'bg-slate-100 text-slate-500'}">
+                      ${on ? onBadge : 'NORMAL'}
+                    </span>
+                  </button>`;
+              }).join('')}
+            </div>
+          </div>`;
+      };
+
+      // Status banner
+      let bannerCls = 'bg-emerald-600 text-white';
+      let bannerTitle = 'NORMAL OPERATION';
+      let bannerSub = 'ไม่พบเงื่อนไข Trip หรือ Bypass — อุปกรณ์ทั้งหมดอยู่ในสถานะปกติ';
+      if (sim.anyTrip) {
+        bannerCls = 'bg-red-600 text-white';
+        bannerTitle = 'INTERLOCK ACTIVATED';
+        bannerSub = 'ระบบสั่งงาน Final Control Elements ตามเงื่อนไข Cause & Effect Logic';
+      } else if (sim.anyBypass) {
+        bannerCls = 'bg-amber-500 text-white';
+        bannerTitle = 'BYPASS / MANUAL ACTIVE';
+        bannerSub = sys.isFireproof
+          ? 'เปิดใช้งาน Fireproof Bypass — การกด PSH จะไม่หยุดปั๊มที่ถูก Bypass (วาล์ว XV ยังคงปิดตามปกติ)'
+          : 'มีการเปิดใช้งานสวิตช์ Bypass / Reset บนระบบ Interlock';
+      }
+
+      const mainEffects = sys.effects.filter(e => e.kind !== 'BP_TARGET');
+      const bpEffects   = sys.effects.filter(e => e.kind === 'BP_TARGET');
+
+      const effectCardsHtml = mainEffects.map(e => {
+        const st = sim.effectStates[e.id];
+        const acts = st.actions;
+        const isTriggered = acts.length > 0;
+        const isPermitOnly = isTriggered && acts.every(a => a === 'P');
+        const isRunCmd = isTriggered && acts.includes('S') && !acts.includes('SP');
+        const isStopOrClose = isTriggered && (acts.includes('SP') || acts.includes('C') || acts.includes('I') || acts.includes('O'));
+
+        let cardBorder = 'border-slate-200 bg-white';
+        let badgeCls   = 'bg-emerald-100 text-emerald-700 border-emerald-200';
+        let statusText = e.kind === 'PUMP_FAN' ? 'RUNNING (NORMAL)' : (e.kind === 'VENT' ? 'CLOSED (NORMAL)' : (e.kind === 'INTERLOCK_SEQ' ? 'STANDBY' : 'OPEN (NORMAL)'));
+
+        if (isStopOrClose) {
+          cardBorder = 'border-red-500 bg-red-50/70 ring-1 ring-red-300';
+          badgeCls   = 'bg-red-600 text-white border-red-600';
+          if (acts.includes('C')) statusText = 'CLOSED (TRIP)';
+          else if (acts.includes('SP')) statusText = 'STOPPED (TRIP)';
+          else if (acts.includes('O')) statusText = 'OPENED (ACTIVATED)';
+          else if (acts.includes('I')) statusText = 'INTERLOCK ACTIVATED';
+        } else if (isPermitOnly) {
+          // Fireproof Valve Pump Permit styling: yellow border & yellow badge
+          cardBorder = 'border-yellow-400 bg-yellow-50/80 ring-1 ring-yellow-300';
+          badgeCls   = 'bg-yellow-400 text-yellow-950 border-yellow-500';
+          statusText = st.suppressedByBypass ? 'RUNNING (NORMAL — PSH BYPASSED)' : 'PERMIT (BYPASS ACTIVE)';
+        } else if (isRunCmd) {
+          cardBorder = 'border-sky-500 bg-sky-50/70 ring-1 ring-sky-300';
+          badgeCls   = 'bg-sky-600 text-white border-sky-600';
+          statusText = 'START / RUN (ACTIVATED)';
+        }
+
+        return `
+          <div class="rounded-xl border p-3.5 transition-all ${cardBorder}">
+            <div class="flex items-start justify-between gap-2 mb-2">
+              <div>
+                <div class="font-mono-code text-sm font-bold text-slate-900">${escapeHtml(e.tag)}</div>
+                <div class="text-[10px] font-semibold text-slate-500">${EFFECT_KIND_LABEL[e.kind]?.label || e.kind}</div>
+              </div>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-md border ${badgeCls}">${statusText}</span>
+            </div>
+            ${st.reasons.length ? `
+              <div class="text-[11px] text-slate-700 pt-2 border-t border-slate-200/70 space-y-0.5">
+                <div class="font-semibold text-slate-500 text-[10px]">Trigger Source:</div>
+                <div class="font-mono-code text-[11px] leading-snug">${st.reasons.map(escapeHtml).join(', ')}</div>
+              </div>` : `<div class="text-[11px] text-slate-400 pt-1">Normal State</div>`}
+          </div>`;
+      }).join('');
+
+      const bpCardHtml = bpEffects.length ? `
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <h3 class="text-xs font-bold text-slate-700 uppercase tracking-wider mb-3">Bypass / Reset Targets</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+            ${bpEffects.map(e => {
+              const st = sim.effectStates[e.id];
+              const active = st.actions.length > 0;
+              return `
+                <div class="p-3 rounded-xl border ${active ? 'bg-amber-50 border-amber-400' : 'bg-slate-50 border-slate-200'} flex items-center justify-between gap-2">
+                  <span class="font-mono-code text-xs font-bold text-slate-800">${escapeHtml(e.tag)}</span>
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded ${active ? 'bg-amber-500 text-white' : 'bg-slate-200 text-slate-600'}">
+                    ${active ? st.actions.join('/') + ' ACTIVE' : 'INACTIVE'}
+                  </span>
+                </div>`;
+            }).join('')}
+          </div>
+        </div>` : '';
+
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <!-- Left Input Panel -->
+          <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-5 shadow-sm space-y-4">
+            <div class="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
+              <div>
+                <h2 class="text-sm font-bold text-slate-900">จำลองสัญญาณขาเข้า (Causes)</h2>
+                <p class="text-[11px] text-slate-500">${escapeHtml(sys.interlockNo)} &mdash; ${escapeHtml(sys.title)}</p>
+              </div>
+              <button onclick="resetSim('${sys.id}')" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors">Reset All</button>
+            </div>
+
+            ${presets.length ? `
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="text-[11px] font-semibold text-slate-500 mr-1">Quick Test:</span>
+                ${presets.map(p => `
+                  <button onclick='applySimPreset("${sys.id}", ${JSON.stringify(p.ids)})'
+                    class="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-[11px] font-semibold transition-colors">
+                    ${escapeHtml(p.label)}
+                  </button>`).join('')}
+              </div>` : ''}
+
+            <div class="space-y-4 max-h-[60vh] overflow-y-auto pr-1">
+              ${renderCauseGroup('Process Trips / Status', trips, 'blue')}
+              ${renderCauseGroup('Emergency Shutdown (ESD)', esds, 'red')}
+              ${renderCauseGroup('Bypass / Manual Switches', bps, 'amber')}
+            </div>
+          </div>
+
+          <!-- Right Output Panel -->
+          <div class="lg:col-span-7 space-y-4">
+            <div class="rounded-2xl p-4 sm:p-5 shadow-sm transition-colors ${bannerCls}">
+              <div class="flex items-center justify-between gap-3">
+                <div>
+                  <div class="text-xs font-semibold uppercase tracking-wider opacity-85">Live Interlock Status</div>
+                  <div class="text-xl font-extrabold tracking-tight mt-0.5">${bannerTitle}</div>
+                  <div class="text-xs opacity-90 mt-1">${bannerSub}</div>
+                </div>
+                <div class="text-right font-mono-code">
+                  <div class="text-2xl font-extrabold">${sim.activeSet.size}</div>
+                  <div class="text-[11px] opacity-85">Active Inputs</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-5 shadow-sm">
+              <div class="flex items-center justify-between mb-3">
+                <h3 class="text-xs font-bold text-slate-700 uppercase tracking-wider">Final Control Elements (${mainEffects.length})</h3>
+                ${sys.isFireproof ? '<span class="text-[11px] font-semibold text-orange-700 bg-orange-50 border border-orange-200 px-2 py-0.5 rounded-md">Fireproof Split-Pump Mode</span>' : ''}
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
+                ${effectCardsHtml}
+              </div>
+            </div>
+
+            ${bpCardHtml}
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 10. EXPORT CSV (UTF-8 BOM)
+    // =========================================================================
+    function exportActiveCSV() {
+      const sys = getSystem(state.activeSystemId);
+      const headers = ['#', 'TAG NUMBER', 'SERVICE', 'SETPOINT', 'VOTE', 'CATEGORY', ...sys.effects.map(e => e.tag)];
+      const rows = sys.causes.map(c => [
+        c.no, c.tag, c.service, c.sp, c.vote, c.cat,
+        ...sys.effects.map(e => c.matrix[e.id] || '')
+      ]);
+      const csvEscape = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      const csv = '\uFEFF' + [headers, ...rows].map(r => r.map(csvEscape).join(',')).join('\r\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `ADU2_${sys.interlockNo.replace(/[\/\s]+/g, '_')}_CauseEffect.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    // =========================================================================
+    // 11. MAIN RENDER LOOP
+    // =========================================================================
+    function render() {
+      renderTopNav();
+      const root = document.getElementById('app-root');
+      const activeEl = document.activeElement;
+      const focusId = activeEl && activeEl.id ? activeEl.id : null;
+      const selStart = activeEl && typeof activeEl.selectionStart === 'number' ? activeEl.selectionStart : null;
+
+      root.innerHTML = state.activeTab === 'overview' ? renderOverview() : renderGroupWorkspace();
+
+      if (focusId) {
+        const el = document.getElementById(focusId);
+        if (el) {
+          el.focus();
+          if (selStart !== null) el.setSelectionRange(selStart, selStart);
+        }
+      }
+    }
+
+    render();
+  </script>
+</body>
+</html>

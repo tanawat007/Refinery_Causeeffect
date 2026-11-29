@@ -1,0 +1,1548 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Unit 18 (SRU) Cause &amp; Effect Interlock Matrix — 23 Systems</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans Thai', system-ui, -apple-system, sans-serif;
+    }
+    .font-mono-tech {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+    .th-vertical {
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+      white-space: nowrap;
+      text-align: left;
+      vertical-align: bottom;
+    }
+    .matrix-scroll {
+      max-height: 68vh;
+      overflow: auto;
+    }
+    .sticky-col-0 { position: sticky; left: 0; z-index: 20; }
+    .sticky-col-1 { position: sticky; left: 40px; z-index: 20; }
+    .sticky-col-2 { position: sticky; left: 168px; z-index: 20; }
+    .sticky-corner { z-index: 35 !important; }
+    .sticky-thead th { position: sticky; top: 0; z-index: 25; }
+    .row-dimmed { opacity: 0.34; }
+    .col-dimmed { opacity: 0.34; }
+    .cell-crosshair {
+      box-shadow: inset 0 0 0 2px #0284c7;
+    }
+    .row-jump-flash {
+      animation: jump-flash 2.2s ease-out;
+    }
+    @keyframes jump-flash {
+      0%, 25% { background-color: #bae6fd; }
+      100% { background-color: transparent; }
+    }
+    @keyframes pulse-border {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.42); }
+      50% { box-shadow: 0 0 0 6px rgba(239, 68, 68, 0); }
+    }
+    .fce-tripped-pulse {
+      animation: pulse-border 1.6s infinite;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col">
+
+  <!-- Top Navigation Header (Sky-Blue + Slate-900 Style) -->
+  <header class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-40 shadow-sm">
+    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0 cursor-pointer" id="brand-home-btn" title="กลับหน้าภาพรวมทั้งหมด">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-500 to-indigo-600 flex items-center justify-center shrink-0 shadow-md shadow-sky-950/40">
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <rect x="7" y="7" width="10" height="10" rx="2"></rect>
+            <path stroke-linecap="round" d="M9 3v4M15 3v4M9 17v4M15 17v4M3 9h4M3 15h4M17 9h4M17 15h4"></path>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">Unit 18 (SRU) Cause &amp; Effect Matrix</h1>
+            <span class="px-2 py-0.5 text-[11px] font-semibold tracking-wide rounded-md bg-sky-500/20 text-sky-300 border border-sky-400/30 font-mono-tech">SIS / ESD</span>
+          </div>
+          <p class="text-xs text-slate-400 truncate">ตาราง Cause &amp; Effect และระบบจำลองการทำงาน Interlock (23 ระบบ • Sulphur Recovery Unit)</p>
+        </div>
+      </div>
+
+      <!-- Group Navigation Tabs -->
+      <nav id="top-nav-tabs" class="flex items-center gap-1 bg-slate-800/90 p-1 rounded-xl border border-slate-700/80 overflow-x-auto max-w-full" role="tablist" aria-label="เลือกกลุ่มระบบ Interlock"></nav>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 py-6 space-y-5">
+
+    <!-- ==================== OVERVIEW VIEW (DEFAULT HOME) ==================== -->
+    <section id="view-overview" class="space-y-5">
+      <!-- KPI Summary Grid -->
+      <div id="overview-kpi-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+
+      <!-- Global Search Card -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+        <div class="mb-3">
+          <h2 class="text-base font-bold text-slate-900">ค้นหาข้ามทุกระบบ (Global Tag &amp; Interlock Search)</h2>
+          <p class="text-xs text-slate-500 mt-0.5">พิมพ์ Tag Number, Equipment, Service หรือหมายเหตุ เพื่อกระโดดไปยังตำแหน่งในตารางเมทริกซ์ทันที</p>
+        </div>
+        <div class="relative">
+          <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <circle cx="11" cy="11" r="8"></circle>
+            <path stroke-linecap="round" d="M21 21l-4.35-4.35"></path>
+          </svg>
+          <input
+            id="global-search-input"
+            type="text"
+            placeholder="เช่น UY-1501, 18K001A, LSHH-4103, I-70, OXYGEN, FLAKER, SULPHUR..."
+            class="w-full pl-10 pr-10 py-2.5 text-sm rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-500/30 focus:border-sky-500 transition"
+          />
+          <button id="global-search-clear" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 text-xs font-medium px-1.5 py-0.5 rounded">ล้าง</button>
+        </div>
+        <div id="global-search-results" class="hidden mt-3 border-t border-slate-100 pt-3 max-h-80 overflow-y-auto divide-y divide-slate-100"></div>
+      </div>
+
+      <!-- Complete Directory Table -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-2">
+          <h2 class="text-base font-bold text-slate-900">สารบัญระบบ Interlock ทั้งหมด (Unit 18 — SRU)</h2>
+          <span id="directory-count-label" class="text-xs font-medium text-slate-500">23 ระบบ</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50/90 border-b border-slate-200 text-xs font-semibold text-slate-600">
+                <th class="px-5 py-3 whitespace-nowrap">Interlock No.</th>
+                <th class="px-4 py-3">ชื่อระบบ / อุปกรณ์</th>
+                <th class="px-4 py-3 whitespace-nowrap">กลุ่มพื้นที่</th>
+                <th class="px-3 py-3 text-center whitespace-nowrap">Causes</th>
+                <th class="px-3 py-3 text-center whitespace-nowrap">Effects</th>
+                <th class="px-4 py-3 whitespace-nowrap">Action Codes</th>
+                <th class="px-5 py-3 text-right whitespace-nowrap">ดำเนินการ</th>
+              </tr>
+            </thead>
+            <tbody id="directory-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SYSTEM WORKSPACE VIEW (MATRIX + SIMULATOR) ==================== -->
+    <section id="view-workspace" class="hidden space-y-4">
+      <!-- Top Bar: Group Systems Selector + Mode Toggle -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2 flex-wrap">
+            <button id="btn-back-overview" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+              ภาพรวม
+            </button>
+            <span id="ws-group-badge" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-sky-50 text-sky-700 border border-sky-200"></span>
+            <h2 id="ws-system-title" class="text-base sm:text-lg font-bold text-slate-900"></h2>
+          </div>
+
+          <div class="flex items-center gap-2 flex-wrap">
+            <div class="inline-flex bg-slate-100 p-1 rounded-xl border border-slate-200">
+              <button id="mode-matrix-btn" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition">ตารางเมทริกซ์</button>
+              <button id="mode-sim-btn" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition">จำลองการทำงาน</button>
+            </div>
+            <button id="btn-export-csv" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 hover:border-slate-300 transition">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/></svg>
+              ส่งออก CSV
+            </button>
+          </div>
+        </div>
+
+        <!-- Sibling System Chips in Current Group -->
+        <div id="ws-system-chips" class="flex items-center gap-1.5 flex-wrap pt-2 border-t border-slate-100"></div>
+      </div>
+
+      <!-- ===== SUB-VIEW: MATRIX ===== -->
+      <div id="subview-matrix" class="space-y-4">
+        <!-- Filter & Crosshair Inspector Bar -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+          <div class="flex flex-wrap items-center gap-2.5">
+            <div class="relative flex-1 min-w-[220px]">
+              <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <circle cx="11" cy="11" r="8"></circle><path stroke-linecap="round" d="M21 21l-4.35-4.35"></path>
+              </svg>
+              <input id="matrix-search" type="text" placeholder="กรอง Cause Tag, Service, Note..." class="w-full pl-9 pr-3 py-2 text-xs rounded-lg border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-500/30 focus:border-sky-500" />
+            </div>
+            <select id="matrix-cat-filter" class="px-3 py-2 text-xs rounded-lg border border-slate-200 bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-sky-500/30">
+              <option value="ALL">ทุกประเภท Cause</option>
+            </select>
+            <select id="matrix-eff-filter" class="px-3 py-2 text-xs rounded-lg border border-slate-200 bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-sky-500/30">
+              <option value="ALL">ทุกกลุ่ม Effect</option>
+            </select>
+            <button id="matrix-reset-filter" class="px-3 py-2 text-xs font-semibold rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 transition">รีเซ็ตตัวกรอง</button>
+          </div>
+
+          <!-- Crosshair Inspector -->
+          <div id="matrix-inspector" class="rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2.5 text-xs text-slate-600 flex flex-wrap items-center justify-between gap-2">
+            <span>เลื่อนเมาส์หรือคลิกที่ช่องตารางเพื่อดูรายละเอียด Cause → Effect และเงื่อนไขหน่วงเวลา (T) / Process Override (PO)</span>
+          </div>
+        </div>
+
+        <!-- Matrix Table Card -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="matrix-scroll">
+            <table id="matrix-table" class="w-full border-collapse text-xs"></table>
+          </div>
+        </div>
+
+        <!-- Legend & System Engineering Notes -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2.5">สัญลักษณ์ Action Codes &amp; Logic Modifiers</h3>
+            <div id="matrix-legend" class="flex flex-wrap gap-2"></div>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2.5">หมายเหตุวิศวกรรม &amp; การเชื่อมโยงระบบ (Notes &amp; Links)</h3>
+            <div id="matrix-notes" class="text-xs text-slate-600 space-y-1.5"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== SUB-VIEW: SIMULATOR ===== -->
+      <div id="subview-simulator" class="hidden space-y-4">
+        <!-- Live Status Banner -->
+        <div id="sim-status-banner" class="rounded-2xl border p-4 shadow-sm flex flex-wrap items-center justify-between gap-3 transition"></div>
+
+        <!-- Simulator Controls Bar -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm flex flex-wrap items-center justify-between gap-2">
+          <div id="sim-presets" class="flex items-center gap-2 flex-wrap"></div>
+          <div class="flex items-center gap-2">
+            <button id="sim-toggle-po-btn" class="hidden px-3 py-1.5 rounded-lg text-xs font-semibold border transition"></button>
+            <button id="sim-reset-btn" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white hover:bg-slate-800 transition">รีเซ็ตทั้งหมด (Reset All)</button>
+          </div>
+        </div>
+
+        <!-- Two-Column Simulator Layout -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <!-- Causes Panel -->
+          <div class="lg:col-span-6 bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900">สัญญาณอินพุต (Causes / Initiators)</h3>
+                <p class="text-[11px] text-slate-500">คลิกเพื่อจำลองสัญญาณ Trip (รองรับลอจิก AND และ Process Override [PO])</p>
+              </div>
+              <span id="sim-active-cause-count" class="px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700 font-mono-tech">0 Active</span>
+            </div>
+            <div id="sim-causes-list" class="space-y-3 max-h-[62vh] overflow-y-auto pr-1"></div>
+          </div>
+
+          <!-- Effects / FCE Panel -->
+          <div class="lg:col-span-6 bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900">อุปกรณ์ปลายทาง (Effects / Final Control Elements)</h3>
+                <p class="text-[11px] text-slate-500">แสดงสถานะการทำงานจริงพร้อมระบบที่เชื่อมโยง (คลิกระบบที่เชื่อมโยงเพื่อกระโดดไปดูได้)</p>
+              </div>
+              <span id="sim-tripped-effect-count" class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 font-mono-tech">0 Tripped</span>
+            </div>
+            <div id="sim-effects-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-[62vh] overflow-y-auto pr-1"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-slate-200 bg-white mt-auto">
+    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+      <span>Unit 18 (SRU) Cause &amp; Effect Interlock Matrix • 23 Shutdown &amp; Process Interlock Systems</span>
+      <span class="font-mono-tech text-[11px]">SRU Trains • O2 Enrichment • Blowers • Incinerator &amp; Steam • Sulphur &amp; Utilities</span>
+    </div>
+  </footer>
+
+  <script>
+    // =========================================================================
+    // ACTION CODE METADATA
+    // =========================================================================
+    const ACTION_META = {
+      'C':    { label: 'Close / Cut-Off',      short: 'C',    bg: 'bg-rose-50',    text: 'text-rose-700',    border: 'border-rose-200',    desc: 'ปิดวาล์ว / ตัดการจ่าย (Close / Cut-Off Valve)' },
+      'O':    { label: 'Open / Cut-In',        short: 'O',    bg: 'bg-emerald-50', text: 'text-emerald-700', border: 'border-emerald-200', desc: 'เปิดวาล์ว / ระบาย (Open / Cut-In Valve)' },
+      'O(T)': { label: 'Open after Delay (T)', short: 'O(T)', bg: 'bg-teal-50',    text: 'text-teal-700',    border: 'border-teal-200',    desc: 'เปิดวาล์วหลังหน่วงเวลา (Open / Cut-In after Timer T)' },
+      'O→C':  { label: 'Open → Close (T)',     short: 'O→C',  bg: 'bg-amber-50',   text: 'text-amber-700',   border: 'border-amber-200',   desc: 'เปิด Purge Nitrogen ทันที แล้วปิดหลังหน่วงเวลา T (Open then Close after T)' },
+      'SP':   { label: 'Stop Motor',           short: 'SP',   bg: 'bg-orange-50',  text: 'text-orange-700',  border: 'border-orange-200',  desc: 'หยุดมอเตอร์ไฟฟ้า (Electric Motor Shut-Down)' },
+      'SP(T)':{ label: 'Stop Motor (T)',       short: 'SP(T)',bg: 'bg-orange-50',  text: 'text-orange-800',  border: 'border-orange-300',  desc: 'หยุดมอเตอร์ไฟฟ้าหลังหน่วงเวลา T (Motor Shut-Down after Timer T)' },
+      'S→SP': { label: 'Start → Stop (T)',     short: 'S→SP', bg: 'bg-sky-50',     text: 'text-sky-700',     border: 'border-sky-200',     desc: 'สตาร์ทปั๊มน้ำมันหล่อลื่นสำรอง แล้วหยุดหลังหน่วงเวลา T (Aux Lube Oil Pump Start then Stop after T)' },
+      'X':    { label: 'Activate Interlock',   short: 'X',    bg: 'bg-violet-50',  text: 'text-violet-700',  border: 'border-violet-200',  desc: 'สั่งทำงานระบบ Interlock ที่เชื่อมโยง (Activate Linked Interlock)' },
+      'X(T)': { label: 'Activate (T / PO)',    short: 'X(T)', bg: 'bg-purple-50',  text: 'text-purple-700',  border: 'border-purple-200',  desc: 'สั่งทำงานระบบ Interlock หลังหน่วงเวลา T (รองรับ PO Override)' }
+    };
+
+    // =========================================================================
+    // NAVIGATION GROUPS (5 AREA GROUPS)
+    // =========================================================================
+    const GROUPS = [
+      { id: 'sru_trains',    name: 'SRU Trains',          title: 'SRU Shutdown (Trains 1–3)' },
+      { id: 'o2_enrich',     name: 'O2 Enrichment',       title: 'Oxygen Enrichment (Trains 1–3)' },
+      { id: 'blowers',       name: 'Blowers',             title: 'Combustion Air Blowers A–D' },
+      { id: 'incin_steam',   name: 'Incinerator & Steam', title: 'Incinerator, Superheater & Steam' },
+      { id: 'sulphur_util',  name: 'Sulphur & Utilities', title: 'Sulphur Handling, Flaker & Utilities' }
+    ];
+
+    // =========================================================================
+    // HELPER BUILDERS FOR SYMMETRIC SRU / O2 / BLOWER SYSTEMS
+    // =========================================================================
+    function buildSruTrainSystem(trainNum) {
+      const x = String(trainNum); // 1, 2, 3
+      const sysId = `I-1${x}`;
+      const o2SysId = `I-12${x}`;
+      const tshh2Tag = trainNum === 2 ? 'TSHH-2606' : `TSHH-${x}506`;
+
+      const effects = [
+        { tag: `UY-${x}501`, service: 'AMINE ACID GAS VALVE CUT-OFF', group: 'Acid Gas' },
+        { tag: `FV-${x}503`, service: 'AMINE ACID GAS VALVE CUT-OFF (via UY-' + x + '501)', group: 'Acid Gas' },
+        { tag: `FV-${x}504`, service: 'AMINE ACID GAS VALVE CUT-OFF (via UY-' + x + '501)', group: 'Acid Gas' },
+        { tag: `UY-${x}507`, service: 'COMBUSTION AIR VALVE CUT-OFF', group: 'Air & Fuel' },
+        { tag: `FV-${x}512`, service: 'COMBUSTION AIR VALVE CUT-OFF (via UY-' + x + '507)', group: 'Air & Fuel' },
+        { tag: `UY-${x}503`, service: 'FUEL GAS VALVE CUT-OFF', group: 'Air & Fuel' },
+        { tag: `UY-${x}505`, service: 'FUEL GAS VALVE CUT-OFF', group: 'Air & Fuel' },
+        { tag: `UY-${x}504`, service: 'FUEL GAS BLEED VALVE CUT-IN (Timer T)', group: 'Air & Fuel' },
+        { tag: `UY-${x}508`, service: 'QUENCH STEAM VALVE CUT-OFF', group: 'Steam & Purge' },
+        { tag: o2SysId,      service: `SYSTEM ${o2SysId} ACTIVATION (OXYGEN ENRICHMENT TRAIN ${x} SHUT DOWN)`, group: 'Linked Interlock', linkSystem: o2SysId },
+        { tag: `UY-${x}502`, service: 'PURGE NITROGEN VALVE CUT-IN → CUT-OFF (Timer T, NOTE 1)', group: 'Steam & Purge' },
+        { tag: `UY-${x}509`, service: 'PURGE NITROGEN TO INSTR/2nd ZONE VALVE OPEN → CLOSE (Timer T, NOTE 5)', group: 'Steam & Purge' },
+        { tag: `UY-${x}506`, service: 'SWS ACID GAS VALVE CUT-OFF', group: 'SWS Acid Gas' },
+        { tag: `FV-${x}509`, service: 'SWS ACID GAS VALVE CUT-OFF (via UY-' + x + '506)', group: 'SWS Acid Gas' }
+      ];
+
+      // Top diamond actions (no N2 purge open when N2 purge flow low or reactor PSHH)
+      const topBranch = {
+        [`UY-${x}501`]: 'C', [`FV-${x}503`]: 'C', [`FV-${x}504`]: 'C',
+        [`UY-${x}507`]: 'C', [`FV-${x}512`]: 'C',
+        [`UY-${x}503`]: 'C', [`UY-${x}505`]: 'C', [`UY-${x}504`]: 'O(T)',
+        [`UY-${x}508`]: 'C', [o2SysId]: 'X',
+        [`UY-${x}506`]: 'C', [`FV-${x}509`]: 'C'
+      };
+
+      // Middle diamond actions (full shutdown including N2 purge sequence)
+      const midBranch = {
+        ...topBranch,
+        [`UY-${x}502`]: 'O→C',
+        [`UY-${x}509`]: 'O→C'
+      };
+
+      // Bottom diamond actions (SWS Acid Gas Separator very high level only cuts off SWS acid gas)
+      const botBranch = {
+        [`UY-${x}506`]: 'C',
+        [`FV-${x}509`]: 'C'
+      };
+
+      const causes = [
+        { id: 'c1',  tag: `FSLL-${x}506`,  service: 'NITROGEN PURGE VERY LOW FLOWRATE', category: 'Flow', logic: '1oo1 • NOTE 3 (No N2 Purge)', actions: topBranch },
+        { id: 'c2',  tag: `PSHH-${x}502B`, service: 'THERMAL REACTOR VERY HIGH PRESSURE', category: 'Pressure', logic: '1oo1 (No N2 Purge)', actions: topBranch },
+        { id: 'c3',  tag: `PSHH-${x}502`,  service: 'THERMAL REACTOR VERY HIGH PRESSURE', category: 'Pressure', logic: '1oo1 • NOTE 1 (No N2 Purge)', actions: topBranch },
+        { id: 'c4',  tag: 'LSHH-4103',     service: 'AMINE ACID GAS SCRUBBER VERY HIGH LEVEL', category: 'Level', logic: '1oo1', actions: midBranch },
+        { id: 'c5',  tag: 'LSHH-4103B',    service: 'AMINE ACID GAS SCRUBBER VERY HIGH LEVEL', category: 'Level', logic: '1oo1', actions: midBranch },
+        { id: 'c6',  tag: `FSLL-${x}511`,  service: 'COMBUSTION AIR VERY LOW FLOWRATE', category: 'Flow', logic: 'PO (Process Override)', po: true, actions: midBranch },
+        { id: 'c7',  tag: 'PSLL-4203',     service: 'COMBUSTION AIR VERY LOW PRESSURE', category: 'Pressure', logic: 'HS + Timer T • NOTE 2', actions: midBranch },
+        { id: 'c8',  tag: `LSLL-${x}603`,  service: 'WASTE HEAT BOILER VERY LOW LEVEL', category: 'Level', logic: '1oo1', actions: midBranch },
+        { id: 'c9',  tag: 'PSLL-0302',     service: 'FUEL GAS VERY LOW PRESSURE', category: 'Pressure', logic: '1oo1', actions: midBranch },
+        { id: 'c10', tag: 'PSLL-0302B',    service: 'FUEL GAS VERY LOW PRESSURE', category: 'Pressure', logic: '1oo1', actions: midBranch },
+        { id: 'c11', tag: `PB-${x}501B`,   service: 'MANUAL ACTIVATION FROM FIELD', category: 'Manual / ESD', logic: 'Manual Field', actions: midBranch },
+        { id: 'c12', tag: `PB-${x}501A`,   service: 'MANUAL ACTIVATION FROM CONTROL ROOM', category: 'Manual / ESD', logic: 'Manual CCR', actions: midBranch },
+        { id: 'c13', tag: 'I-70',          service: 'SYSTEM I-70 ACTIVATED (INCINERATOR SHUT-DOWN)', category: 'Linked System', logic: 'PO (Process Override)', po: true, linkSystem: 'I-70', actions: midBranch },
+        { id: 'c14', tag: `FSLL-${x}502`,  service: 'AMINE ACID GAS VERY LOW FLOWRATE', category: 'Flow', logic: 'PO (Process Override)', po: true, actions: midBranch },
+        { id: 'c15', tag: `BSL-${x}501`,   service: 'FLAME FAILURE (AND with BSL-' + x + '502)', category: 'Burner / Flame', logic: '2oo2 AND Gate', andGroup: `flame_${x}`, actions: midBranch },
+        { id: 'c16', tag: `BSL-${x}502`,   service: 'FLAME FAILURE (AND with BSL-' + x + '501)', category: 'Burner / Flame', logic: '2oo2 AND Gate', andGroup: `flame_${x}`, actions: midBranch },
+        { id: 'c17', tag: 'LSHH-4102',     service: 'SWS ACID GAS SEPARATOR VERY HIGH LEVEL', category: 'Level', logic: 'SWS Cut-Off Only', actions: botBranch },
+        { id: 'c18', tag: `ZSH-${x}507`,   service: 'FUEL GAS VALVE NOT IN CORRECT POSITION', category: 'Position / Switch', logic: 'NOTE 4', actions: midBranch },
+        { id: 'c19', tag: `PB-${x}501C`,   service: 'MANUAL ACTIVATION FROM FIELD', category: 'Manual / ESD', logic: 'Manual Field', actions: midBranch },
+        { id: 'c20', tag: `TSHH-${x}505`,  service: 'THERMAL REACTOR VERY HIGH TEMPERATURE', category: 'Temperature', logic: 'OR Gate', actions: midBranch },
+        { id: 'c21', tag: tshh2Tag,        service: 'THERMAL REACTOR VERY HIGH TEMPERATURE', category: 'Temperature', logic: 'OR Gate', actions: midBranch },
+        { id: 'c22', tag: `PDSHH-${x}507`, service: 'VERY HIGH DIFFERENTIAL PRESSURE', category: 'Pressure', logic: 'NOTE 6', actions: midBranch },
+        { id: 'c23', tag: `PDSLL-${x}507`, service: 'VERY LOW DIFFERENTIAL PRESSURE', category: 'Pressure', logic: 'PO • NOTE 6', po: true, actions: midBranch }
+      ];
+
+      return {
+        id: sysId,
+        name: `SRU SHUT-DOWN (TRAIN ${x})`,
+        group: 'sru_trains',
+        causes,
+        effects,
+        notes: [
+          `Top Branch (FSLL-${x}506, PSHH-${x}502B, PSHH-${x}502): ตัดวาล์ว Acid Gas, Combustion Air, Fuel Gas, Quench Steam, SWS Acid Gas และสั่ง ${o2SysId} โดยไม่เปิด Purge Nitrogen (UY-${x}502 / UY-${x}509)`,
+          `Middle Branch (LSHH-4103/B, LSLL-${x}603, Flame Failure AND, PB-${x}501A/B/C, TSHH, PDSHH/LL ฯลฯ): สั่งตัดครบทั้ง 14 อุปกรณ์ รวมถึงเปิด Purge Nitrogen (UY-${x}502, UY-${x}509) และปิดอัตโนมัติหลังหน่วงเวลา T`,
+          `Bottom Branch (LSHH-4102 SWS Acid Gas Separator Very High Level): ตัดเฉพาะ SWS Acid Gas Valve (UY-${x}506 และ FV-${x}509)`,
+          `Flame Failure (BSL-${x}501 AND BSL-${x}502): ต้องทำงานพร้อมกันทั้ง 2 ตัว (2oo2 AND) จึงจะสั่ง Trip`,
+          `Process Override [PO]: มีใน FSLL-${x}511, I-70, FSLL-${x}502 และ PDSLL-${x}507 สำหรับช่วง Start-Up`
+        ]
+      };
+    }
+
+    function buildO2System(trainNum) {
+      const sysId = `I-12${trainNum}`;
+      const pfx = trainNum === 1 ? '48' : trainNum === 2 ? '49' : '50';
+      const swsTag = `UY-${trainNum}506`;
+      const sruSysId = `I-1${trainNum}`;
+      const n2Note = `NOTE ${trainNum}`;
+
+      const effects = [
+        { tag: `UY-${pfx}01`, service: 'OXYGEN VALVE CLOSE', group: 'Oxygen Valves' },
+        { tag: `UY-${pfx}02`, service: 'OXYGEN VALVE CLOSE', group: 'Oxygen Valves' },
+        { tag: `UY-${pfx}03`, service: 'OXYGEN BLEED VALVE OPEN (Timer T)', group: 'Oxygen Valves' },
+        { tag: swsTag,        service: 'SWS ACID GAS VALVE CLOSE', group: 'SWS Acid Gas' },
+        { tag: `UY-${pfx}04`, service: `PURGE NITROGEN VALVE OPEN → CLOSE (Timer T, ${n2Note})`, group: 'Purge Nitrogen' }
+      ];
+
+      const topBranch = {
+        [`UY-${pfx}01`]: 'C',
+        [`UY-${pfx}02`]: 'C',
+        [`UY-${pfx}03`]: 'O(T)',
+        [swsTag]: 'C'
+      };
+
+      const botBranch = {
+        ...topBranch,
+        [`UY-${pfx}04`]: 'O→C'
+      };
+
+      const causes = [
+        { id: 'c1',  tag: `FSLL-${pfx}04`, service: 'NITROGEN PURGE VERY LOW FLOWRATE', category: 'Flow', logic: 'NOTE 4 (No N2 Purge)', actions: topBranch },
+        { id: 'c2',  tag: `FFLL-${pfx}01`, service: 'OXYGEN ENRICHMENT VERY LOW CONCENTRATION', category: 'Concentration', logic: 'PO (Process Override)', po: true, actions: botBranch },
+        { id: 'c3',  tag: `PSLL-${pfx}02`, service: 'OXYGEN HEADER VERY LOW PRESSURE', category: 'Pressure', logic: '1oo1', actions: botBranch },
+        { id: 'c4',  tag: `FFHH-${pfx}01`, service: 'OXYGEN ENRICHMENT VERY HIGH CONCENTRATION', category: 'Concentration', logic: 'PO (Process Override)', po: true, actions: botBranch },
+        { id: 'c5',  tag: `PSHH-${pfx}01`, service: 'OXYGEN VERY HIGH PRESSURE', category: 'Pressure', logic: '1oo1 (No N2 Purge)', actions: topBranch },
+        { id: 'c6',  tag: `FSLL-${pfx}02`, service: 'OXYGEN VERY LOW FLOWRATE', category: 'Flow', logic: 'PO (Process Override)', po: true, actions: botBranch },
+        { id: 'c7',  tag: `FSHH-${pfx}02`, service: 'OXYGEN VERY HIGH FLOWRATE', category: 'Flow', logic: '1oo1', actions: botBranch },
+        { id: 'c8',  tag: sruSysId,        service: `SYSTEM ${sruSysId} ACTIVATED — SRU SHUT-DOWN (TRAIN ${trainNum})`, category: 'Linked System', logic: 'Linked from SRU', linkSystem: sruSysId, actions: botBranch },
+        { id: 'c9',  tag: `PB-${pfx}06`,   service: 'MANUAL ACTIVATION FROM CONTROL ROOM (DCS PUSH BUTTON)', category: 'Manual / ESD', logic: 'Manual DCS • Rev 1', actions: botBranch },
+        { id: 'c10', tag: `PB-${pfx}09`,   service: 'MANUAL ACTIVATION FROM CONTROL ROOM (AUX. PUSH BUTTON)', category: 'Manual / ESD', logic: 'Manual AUX • Rev 1', actions: botBranch }
+      ];
+
+      return {
+        id: sysId,
+        name: `OXYGEN ENRICHMENT (TRAIN ${trainNum}) SHUT DOWN`,
+        group: 'o2_enrich',
+        causes,
+        effects,
+        notes: [
+          `Top Branch (FSLL-${pfx}04 Nitrogen Purge Very Low Flowrate, PSHH-${pfx}01 Oxygen Very High Pressure): ปิด Oxygen Valves (UY-${pfx}01, UY-${pfx}02), เปิด Bleed Valve (UY-${pfx}03 หลัง T) และปิด SWS Acid Gas Valve (${swsTag}) โดยไม่เปิด Purge Nitrogen (UY-${pfx}04)`,
+          `Bottom Branch (FFLL/FFHH, PSLL, FSLL/FSHH, ${sruSysId}, PB-${pfx}06, PB-${pfx}09): ทำงานครบทั้ง 5 อุปกรณ์ รวมถึงเปิด Purge Nitrogen (UY-${pfx}04) แล้วปิดหลังหน่วงเวลา T (${n2Note})`,
+          `Process Override [PO]: มีใน FFLL-${pfx}01, FFHH-${pfx}01 และ FSLL-${pfx}02`
+        ]
+      };
+    }
+
+    function buildBlowerSystem(sysId, letter, tagPfx, mainMotor, auxMotor) {
+      const effects = [
+        { tag: `18K001${letter} (${mainMotor})`, service: `BLOWER "${letter}" ELECTRIC MOTOR SHUT-DOWN`, group: 'Main Blower' },
+        { tag: `18K001${letter} (${auxMotor})`,  service: 'AUXILIARY LUBE OIL PUMP ELECTRIC MOTOR START-UP → SHUT-DOWN (Timer T)', group: 'Aux Lube Oil' }
+      ];
+      const act = {
+        [`18K001${letter} (${mainMotor})`]: 'SP',
+        [`18K001${letter} (${auxMotor})`]:  'S→SP'
+      };
+      const causes = [
+        { id: 'c1', tag: `PB-${tagPfx}01B`,   service: 'MANUAL ACTIVATION FROM FIELD', category: 'Manual / ESD', logic: 'Manual Field', actions: act },
+        { id: 'c2', tag: `TSHH-${tagPfx}01`,  service: `BLOWER "${letter}" DISCHARGE VERY HIGH TEMPERATURE`, category: 'Temperature', logic: '1oo1', actions: act },
+        { id: 'c3', tag: `PB-${tagPfx}01A`,   service: 'MANUAL ACTIVATION FROM CONTROL ROOM', category: 'Manual / ESD', logic: 'Manual CCR', actions: act },
+        { id: 'c4', tag: `TSHH-${tagPfx}17`,  service: 'LUBE OIL VERY HIGH TEMPERATURE', category: 'Temperature', logic: '1oo1', actions: act },
+        { id: 'c5', tag: `PSLL-${tagPfx}12`,  service: 'LUBE OIL VERY LOW PRESSURE', category: 'Pressure', logic: '1oo1', actions: act }
+      ];
+      return {
+        id: sysId,
+        name: `COMBUSTION AIR BLOWER "${letter}" SHUT-DOWN`,
+        group: 'blowers',
+        causes,
+        effects,
+        notes: [
+          `เมื่อเกิด Trip มอเตอร์หลัก 18K001${letter} (${mainMotor}) จะหยุดทำงานทันที (SP)`,
+          `ปั๊มน้ำมันหล่อลื่นสำรอง 18K001${letter} (${auxMotor}) จะสตาร์ทอัตโนมัติ (Start-Up) เพื่อหล่อลื่นช่วง Coast-Down แล้วหยุดทำงานเองหลังครบเวลาหน่วง T (S→SP)`
+        ]
+      };
+    }
+
+    // =========================================================================
+    // COMPLETE 23-SYSTEM SRU (UNIT 18) DATASET
+    // =========================================================================
+    const SYSTEMS = [
+      // --- Group 1: SRU Trains (3) ---
+      buildSruTrainSystem(1),
+      buildSruTrainSystem(2),
+      buildSruTrainSystem(3),
+
+      // --- Group 2: O2 Enrichment (3) ---
+      buildO2System(1),
+      buildO2System(2),
+      buildO2System(3),
+
+      // --- Group 3: Blowers (4) ---
+      buildBlowerSystem('I-50', 'A', '42', 'M07', 'M18'),
+      buildBlowerSystem('I-51', 'B', '14', 'M08', 'M19'),
+      buildBlowerSystem('I-52', 'C', '24', 'M09', 'M20'),
+      buildBlowerSystem('I-53', 'D', '34', 'M10', 'M21'),
+
+      // --- Group 4: Incinerator & Steam (5) ---
+      {
+        id: 'I-70',
+        name: 'INCINERATOR SHUT-DOWN',
+        group: 'incin_steam',
+        effects: [
+          { tag: 'UY-4501',   service: 'FUEL GAS VALVE CUT-OFF', group: 'Fuel Gas' },
+          { tag: 'UY-4503',   service: 'FUEL GAS VALVE CUT-OFF', group: 'Fuel Gas' },
+          { tag: 'UY-4502',   service: 'FUEL GAS BLEED VALVE CUT-IN (Timer T)', group: 'Fuel Gas' },
+          { tag: 'UY-4504',   service: 'PILOT FUEL GAS VALVE CUT-OFF', group: 'Fuel Gas' },
+          { tag: 'PY-4501A1', service: 'FUEL GAS CONTROL VALVE CUT-OFF (LOW RANGE)', group: 'Control Valves' },
+          { tag: 'PY-4501B1', service: 'FUEL GAS CONTROL VALVE CUT-OFF (HIGH RANGE)', group: 'Control Valves' },
+          { tag: 'I-40',      service: 'SYSTEM I-40 ACTIVATION (DEGASSING S/D)', group: 'Linked Interlock', linkSystem: 'I-40' },
+          { tag: 'I-100',     service: 'SYSTEM I-100 ACTIVATION (STEAM SUPERHEATER S/D)', group: 'Linked Interlock', linkSystem: 'I-100' },
+          { tag: 'I-11',      service: 'SYSTEM I-11 ACTIVATION (SRU TRAIN 1 S/D • Timer T + PO)', group: 'Linked Interlock', linkSystem: 'I-11' },
+          { tag: 'I-12',      service: 'SYSTEM I-12 ACTIVATION (SRU TRAIN 2 S/D • Timer T + PO)', group: 'Linked Interlock', linkSystem: 'I-12' },
+          { tag: 'I-13',      service: 'SYSTEM I-13 ACTIVATION (SRU TRAIN 3 S/D • Timer T + PO)', group: 'Linked Interlock', linkSystem: 'I-13' }
+        ],
+        causes: (() => {
+          const mainTrip = {
+            'UY-4501': 'C', 'UY-4503': 'C', 'UY-4502': 'O(T)', 'UY-4504': 'C',
+            'I-40': 'X', 'I-100': 'X', 'I-11': 'X(T)', 'I-12': 'X(T)', 'I-13': 'X(T)'
+          };
+          const lowRangeTrip = { 'UY-4501': 'C', 'UY-4503': 'C', 'PY-4501A1': 'C' };
+          const highRangeTrip = { 'UY-4501': 'C', 'UY-4503': 'C', 'PY-4501B1': 'C' };
+          return [
+            { id: 'c1',  tag: 'BSL-4502',   service: 'FLAME FAILURE', category: 'Burner / Flame', logic: 'OR Gate', actions: mainTrip },
+            { id: 'c2',  tag: 'BSL-4501',   service: 'FLAME FAILURE', category: 'Burner / Flame', logic: 'OR Gate', actions: mainTrip },
+            { id: 'c3',  tag: 'TSHH-4502',  service: 'COMBUSTION CHAMBER VERY HIGH TEMPERATURE', category: 'Temperature', logic: '1oo1', actions: mainTrip },
+            { id: 'c4',  tag: 'TSHH-4502B', service: 'COMBUSTION CHAMBER VERY HIGH TEMPERATURE', category: 'Temperature', logic: '1oo1', actions: mainTrip },
+            { id: 'c5',  tag: 'PB-4501 (F)',service: 'MANUAL ACTIVATION FROM FIELD (PB-4501)', category: 'Manual / ESD', logic: 'Manual Field', actions: mainTrip },
+            { id: 'c6',  tag: 'PB-4501 (C)',service: 'MANUAL ACTIVATION FROM CONTROL ROOM (PB-4501)', category: 'Manual / ESD', logic: 'Manual CCR', actions: mainTrip },
+            { id: 'c7',  tag: 'PSLL-0302',  service: 'FUEL GAS HEADER VERY LOW PRESSURE', category: 'Pressure', logic: '1oo1', actions: mainTrip },
+            { id: 'c8',  tag: 'PSLL-0302B', service: 'FUEL GAS HEADER VERY LOW PRESSURE', category: 'Pressure', logic: '1oo1', actions: mainTrip },
+            { id: 'c9',  tag: 'PSLL-4506',  service: 'FUEL GAS VERY LOW PRESSURE (MAIN BURNER)', category: 'Pressure', logic: 'Low Range Cut-Off', actions: lowRangeTrip },
+            { id: 'c10', tag: 'PSHH-4505',  service: 'FUEL GAS VERY HIGH PRESSURE (LOW RANGE)', category: 'Pressure', logic: 'Low Range Cut-Off', actions: lowRangeTrip },
+            { id: 'c11', tag: 'PSHH-4507',  service: 'FUEL GAS VERY HIGH PRESSURE (HIGH RANGE)', category: 'Pressure', logic: 'High Range Cut-Off', actions: highRangeTrip }
+          ];
+        })(),
+        notes: [
+          'Top Branch (Flame Failure OR, TSHH-4502/B, PB-4501 Field/CCR, PSLL-0302/B): ตัด Fuel Gas/Pilot (UY-4501/4503/4504), เปิด Bleed (UY-4502 หลัง T), สั่ง I-40 และ I-100 ทันที และสั่งหยุด SRU Train 1–3 (I-11, I-12, I-13) หลังหน่วงเวลา T (มี PO Override)',
+          'Middle Branch (PSLL-4506 Main Burner, PSHH-4505 Low Range): ตัด UY-4501, UY-4503 และ PY-4501A1 (Low Range Control Valve)',
+          'Bottom Branch (PSHH-4507 High Range): ตัด UY-4501, UY-4503 และ PY-4501B1 (High Range Control Valve)'
+        ]
+      },
+      {
+        id: 'I-80',
+        name: 'STEAM CONDENSATE PUMP SHUT-DOWN',
+        group: 'incin_steam',
+        effects: [
+          { tag: '18P003A (M15)', service: 'PUMP "A" ELECTRIC MOTOR SHUT-DOWN', group: 'Condensate Pumps' },
+          { tag: '18P003B (M16)', service: 'PUMP "B" ELECTRIC MOTOR SHUT-DOWN', group: 'Condensate Pumps' }
+        ],
+        causes: [
+          { id: 'c1', tag: 'LSLL-0502', service: 'STEAM CONDENSATE DRUM VERY LOW LEVEL', category: 'Level', logic: '1oo1', actions: { '18P003A (M15)': 'SP', '18P003B (M16)': 'SP' } }
+        ],
+        notes: [
+          'ระดับน้ำใน Steam Condensate Drum ต่ำมาก (LSLL-0502) สั่งหยุดปั๊ม 18P003A (M15) และ 18P003B (M16) พร้อมกัน'
+        ]
+      },
+      {
+        id: 'I-90',
+        name: 'SCRUBBER RECYCLE PUMPS SHUT-DOWN',
+        group: 'incin_steam',
+        effects: [
+          { tag: '18P001A (M11)', service: 'RECYCLE PUMP "A" EL. MOTOR SHUT-DOWN', group: 'Recycle Pumps' },
+          { tag: '18P001B (M12)', service: 'RECYCLE PUMP "B" EL. MOTOR SHUT-DOWN', group: 'Recycle Pumps' }
+        ],
+        causes: [
+          { id: 'c1', tag: 'LSLL-4104', service: 'AMINE ACID GAS SCRUBBER VERY LOW LEVEL', category: 'Level', logic: '1oo1', actions: { '18P001A (M11)': 'SP', '18P001B (M12)': 'SP' } }
+        ],
+        notes: [
+          'ระดับใน Amine Acid Gas Scrubber ต่ำมาก (LSLL-4104) สั่งหยุด Recycle Pump 18P001A (M11) และ 18P001B (M12)'
+        ]
+      },
+      {
+        id: 'I-100',
+        name: 'STEAM SUPERHEATER SHUT-DOWN',
+        group: 'incin_steam',
+        effects: [
+          { tag: 'TY-4503B', service: 'QUENCH AIR VALVE CUT-IN', group: 'Quench Air' },
+          { tag: 'HY-4501',  service: 'STEAM TO 18-E-001 CLOSE', group: 'Steam Valves' },
+          { tag: 'HY-4505',  service: 'STEAM TO 18-E-001 CLOSE', group: 'Steam Valves' },
+          { tag: 'HY-4503',  service: 'STEAM BLEED OPEN', group: 'Steam Valves' },
+          { tag: 'HY-4504',  service: '18-E-001 BY PASS OPEN', group: 'Steam Valves' },
+          { tag: 'I-101',    service: 'SYSTEM I-101 ACTIVATION (BOILER FEED WATER CUT-OFF)', group: 'Linked Interlock', linkSystem: 'I-101' }
+        ],
+        causes: (() => {
+          const act = { 'TY-4503B': 'O', 'HY-4501': 'C', 'HY-4505': 'C', 'HY-4503': 'O', 'HY-4504': 'O', 'I-101': 'X' };
+          return [
+            { id: 'c1', tag: 'FSLL-4502', service: 'STEAM VERY LOW FLOWRATE', category: 'Flow', logic: '1oo1', actions: act },
+            { id: 'c2', tag: 'HS-4503B',  service: 'MANUAL ACTIVATION FROM FIELD', category: 'Manual / ESD', logic: 'Manual Field', actions: act },
+            { id: 'c3', tag: 'HS-4503A',  service: 'MANUAL ACTIVATION FROM CONTROL ROOM', category: 'Manual / ESD', logic: 'Manual CCR', actions: act },
+            { id: 'c4', tag: 'TSHH-4508', service: 'STEAM VERY HIGH TEMPERATURE', category: 'Temperature', logic: '1oo1 • Rev 1', actions: act },
+            { id: 'c5', tag: 'I-70',      service: 'SYSTEM I-70 ACTIVATED (INCINERATOR SHUT-DOWN)', category: 'Linked System', logic: 'Linked from I-70', linkSystem: 'I-70', actions: act }
+          ];
+        })(),
+        notes: [
+          'ปิด Steam เข้า 18-E-001 (HY-4501, HY-4505), เปิด Quench Air (TY-4503B), เปิด Steam Bleed (HY-4503), เปิด Bypass 18-E-001 (HY-4504) และสั่งทำงานระบบ I-101 (Boiler Feed Water Cut-Off)'
+        ]
+      },
+      {
+        id: 'I-101',
+        name: 'BOILER FEED WATER CUT-OFF',
+        group: 'incin_steam',
+        effects: [
+          { tag: 'UY-4506', service: 'BOILER FEED WATER VALVE CLOSE', group: 'BFW Valve' }
+        ],
+        causes: [
+          { id: 'c1', tag: 'TSLL-4509', service: 'STEAM VERY LOW TEMPERATURE', category: 'Temperature', logic: '1oo1 • Rev 1', actions: { 'UY-4506': 'C' } },
+          { id: 'c2', tag: 'I-100',     service: 'SYSTEM I-100 ACTIVATION (STEAM SUPERHEATER SHUT-DOWN)', category: 'Linked System', logic: 'Timer T • Rev 1', linkSystem: 'I-100', actions: { 'UY-4506': 'C' } }
+        ],
+        notes: [
+          'ปิดวาล์ว Boiler Feed Water (UY-4506) ทันทีเมื่อ TSLL-4509 ทำงาน หรือหลังหน่วงเวลา T เมื่อระบบ I-100 ทำงาน'
+        ]
+      },
+
+      // --- Group 5: Sulphur & Utilities (8) ---
+      {
+        id: 'I-20',
+        name: 'ACID CONDENSATE BLOW CASE SHUT-DOWN',
+        group: 'sulphur_util',
+        effects: [
+          { tag: 'UY-4102', service: 'BLOW CASE DISCHARGE VALVE CUT-OFF', group: 'Blow Case Valves' },
+          { tag: 'UY-4101', service: 'SWS ACID GAS SEPARATOR DISCHARGE VALVE CUT-OFF', group: 'Blow Case Valves' }
+        ],
+        causes: [
+          { id: 'c1', tag: 'LSLL-4105', service: 'BLOW CASE VERY LOW LEVEL', category: 'Level', logic: '1oo1', actions: { 'UY-4102': 'C' } },
+          { id: 'c2', tag: 'PSHH-4103', service: 'BLOW CASE VERY HIGH PRESSURE', category: 'Pressure', logic: '1oo1', actions: { 'UY-4101': 'C' } }
+        ],
+        notes: [
+          'แยกการทำงานอิสระ 2 วงจร: LSLL-4105 ปิด UY-4102 และ PSHH-4103 ปิด UY-4101'
+        ]
+      },
+      {
+        id: 'I-30',
+        name: 'SULPHUR PUMPS SHUT-DOWN (A / B / D)',
+        group: 'sulphur_util',
+        effects: [
+          { tag: '18P002A (M13)', service: 'SULPHUR PUMP "A" ELECTRIC MOTOR SHUT-DOWN', group: 'Sulphur Pumps' },
+          { tag: '18P002B (M14)', service: 'SULPHUR PUMP "B" ELECTRIC MOTOR SHUT-DOWN', group: 'Sulphur Pumps' },
+          { tag: '18P002D (M16)', service: 'SULPHUR PUMP "D" ELECTRIC MOTOR SHUT-DOWN', group: 'Sulphur Pumps' }
+        ],
+        causes: [
+          { id: 'c1', tag: 'LSLL-4402', service: 'SULPHUR PIT VERY LOW LEVEL', category: 'Level', logic: '1oo1 (All Pumps)', actions: { '18P002A (M13)': 'SP', '18P002B (M14)': 'SP', '18P002D (M16)': 'SP' } },
+          { id: 'c2', tag: 'I-60',      service: 'SYSTEM I-60 ACTIVATED (TRUCK LOADING S/D)', category: 'Linked System', logic: 'Linked from I-60', linkSystem: 'I-60', actions: { '18P002A (M13)': 'SP', '18P002B (M14)': 'SP' } },
+          { id: 'c3', tag: 'I-110',     service: 'SYSTEM I-110 ACTIVATED (FLAKER UNIT S/D)', category: 'Linked System', logic: 'Linked from I-110', linkSystem: 'I-110', actions: { '18P002A (M13)': 'SP', '18P002B (M14)': 'SP' } },
+          { id: 'c4', tag: 'ZSL-4403',  service: 'SULPHUR PUMP "B" DISCHARGE VALVE FOR 18-H-001/002 NOT CLOSED', category: 'Position / Switch', logic: 'NOTE 7 (with I-60/I-110)', actions: { '18P002B (M14)': 'SP' } },
+          { id: 'c5', tag: 'I-61',      service: 'SYSTEM I-61 ACTIVATED (TRUCK LOADING S/D)', category: 'Linked System', logic: 'Linked from I-61', linkSystem: 'I-61', actions: { '18P002B (M14)': 'SP', '18P002D (M16)': 'SP' } },
+          { id: 'c6', tag: 'ZSL-4404',  service: 'SULPHUR PUMP "B" DISCHARGE VALVE FOR 18-H-003 NOT CLOSED', category: 'Position / Switch', logic: 'NOTE 8 (with I-61)', actions: { '18P002B (M14)': 'SP' } }
+        ],
+        notes: [
+          'LSLL-4402 (Sulphur Pit Very Low Level): หยุดปั๊ม 18P002A, 18P002B และ 18P002D พร้อมกัน',
+          'I-60 / I-110: หยุด 18P002A และสั่งหยุด 18P002B เมื่อวาล์วด้าน 18-H-001/002 ไม่ปิด (ZSL-4403, NOTE 7)',
+          'I-61: หยุด 18P002D และสั่งหยุด 18P002B เมื่อวาล์วด้าน 18-H-003 ไม่ปิด (ZSL-4404, NOTE 8)'
+        ]
+      },
+      {
+        id: 'I-31',
+        name: 'SULPHUR PUMPS SHUT-DOWN (PUMP C)',
+        group: 'sulphur_util',
+        effects: [
+          { tag: '18P002C (M15)', service: 'SULPHUR PUMP "C" ELECTRIC MOTOR SHUT-DOWN', group: 'Sulphur Pumps' }
+        ],
+        causes: [
+          { id: 'c1', tag: 'LSLL-4702', service: 'SULPHUR PIT VERY LOW LEVEL', category: 'Level', logic: '1oo1', actions: { '18P002C (M15)': 'SP' } },
+          { id: 'c2', tag: 'I-60',      service: 'SYSTEM I-60 ACTIVATED (TRUCK LOADING S/D)', category: 'Linked System', logic: 'Linked from I-60', linkSystem: 'I-60', actions: { '18P002C (M15)': 'SP' } },
+          { id: 'c3', tag: 'I-110',     service: 'SYSTEM I-110 ACTIVATED (FLAKER UNIT S/D)', category: 'Linked System', logic: 'Linked from I-110', linkSystem: 'I-110', actions: { '18P002C (M15)': 'SP' } },
+          { id: 'c4', tag: 'ZSL-4406',  service: 'SULPHUR PUMP "C" DISCHARGE VALVE FOR 18-H-001/002 NOT CLOSED', category: 'Position / Switch', logic: 'NOTE 9', actions: { '18P002C (M15)': 'SP' } },
+          { id: 'c5', tag: 'I-61',      service: 'SYSTEM I-61 ACTIVATED (TRUCK LOADING S/D)', category: 'Linked System', logic: 'Linked from I-61', linkSystem: 'I-61', actions: { '18P002C (M15)': 'SP' } },
+          { id: 'c6', tag: 'ZSL-4405',  service: 'SULPHUR PUMP "C" DISCHARGE VALVE FOR 18-H-003 NOT CLOSED', category: 'Position / Switch', logic: 'NOTE 10', actions: { '18P002C (M15)': 'SP' } }
+        ],
+        notes: [
+          'หยุดมอเตอร์ปั๊มกำมะถัน 18P002C (M15) เมื่อ Sulphur Pit Low-Low Level (LSLL-4702) หรือได้รับสัญญาณจาก I-60/I-110 (ร่วมกับ ZSL-4406 NOTE 9) หรือ I-61 (ร่วมกับ ZSL-4405 NOTE 10)'
+        ]
+      },
+      {
+        id: 'I-40',
+        name: 'SULPHUR DEGASSING SHUT-DOWN',
+        group: 'sulphur_util',
+        effects: [
+          { tag: 'UY-4401', service: 'STRIPPING AIR VALVE CUT OFF', group: 'Degassing Valves' },
+          { tag: 'UY-4402', service: 'EJECTORS MOTIVE STEAM VALVE CUT OFF', group: 'Degassing Valves' }
+        ],
+        causes: [
+          { id: 'c1', tag: 'FSLL-4402', service: 'STRIPPING AIR VERY LOW FLOWRATE', category: 'Flow', logic: 'Stripping Air Only', actions: { 'UY-4401': 'C' } },
+          { id: 'c2', tag: 'FSL-4405',  service: 'EJECTORS SUCTION VERY LOW FLOWRATE (HIGH RANGE)', category: 'Flow', logic: 'Timer T (Stripping Air Only)', actions: { 'UY-4401': 'C' } },
+          { id: 'c3', tag: 'FSLL-4405', service: 'EJECTORS SUCTION VERY LOW FLOWRATE (LOW RANGE)', category: 'Flow', logic: 'Stripping Air Only', actions: { 'UY-4401': 'C' } },
+          { id: 'c4', tag: 'I-70',      service: 'SYSTEM I-70 ACTIVATED (INCINERATOR SHUT-DOWN)', category: 'Linked System', logic: 'Linked from I-70', linkSystem: 'I-70', actions: { 'UY-4401': 'C', 'UY-4402': 'C' } },
+          { id: 'c5', tag: 'PB-4401B',  service: 'MANUAL ACTIVATION FROM FIELD', category: 'Manual / ESD', logic: 'Manual Field', actions: { 'UY-4401': 'C', 'UY-4402': 'C' } },
+          { id: 'c6', tag: 'PB-4401A',  service: 'MANUAL ACTIVATION FROM CONTROL ROOM', category: 'Manual / ESD', logic: 'Manual CCR', actions: { 'UY-4401': 'C', 'UY-4402': 'C' } }
+        ],
+        notes: [
+          'Top Branch (FSLL-4402, FSL-4405 [Timer T], FSLL-4405): ปิดเฉพาะ Stripping Air Valve (UY-4401)',
+          'Bottom Branch (I-70, PB-4401B, PB-4401A): ปิดทั้ง Stripping Air Valve (UY-4401) และ Ejectors Motive Steam Valve (UY-4402)'
+        ]
+      },
+      {
+        id: 'I-60',
+        name: 'TRUCK LOADING SHUT-DOWN (BAY 1)',
+        group: 'sulphur_util',
+        effects: [
+          { tag: 'I-30',    service: 'SYSTEM I-30 ACTIVATION (SULPHUR PUMPS SHUT-DOWN)', group: 'Linked Interlock', linkSystem: 'I-30' },
+          { tag: 'UY-4602', service: 'SULPHUR LOADING VALVE CUT-OFF', group: 'Loading Valve' }
+        ],
+        causes: [
+          { id: 'c1', tag: 'LSHH-4603', service: 'VERY HIGH SULPHUR LEVEL IN THE TRUCK', category: 'Level', logic: '1oo1', actions: { 'I-30': 'X', 'UY-4602': 'C' } },
+          { id: 'c2', tag: 'XSL-4601',  service: 'TRUCK NOT PROPERLY GROUNDED', category: 'Safety Switch', logic: 'PO (Process Override)', po: true, actions: { 'I-30': 'X', 'UY-4602': 'C' } },
+          { id: 'c3', tag: 'PB-4602B',  service: 'MANUAL ACTIVATION FROM FIELD', category: 'Manual / ESD', logic: 'Manual Field', actions: { 'I-30': 'X', 'UY-4602': 'C' } }
+        ],
+        notes: [
+          'สั่งหยุดปั๊มกำมะถันผ่าน I-30 และปิด Sulphur Loading Valve (UY-4602); XSL-4601 มี Process Override [PO]'
+        ]
+      },
+      {
+        id: 'I-61',
+        name: 'TRUCK LOADING SHUT-DOWN (BAY 2)',
+        group: 'sulphur_util',
+        effects: [
+          { tag: 'I-30',    service: 'SYSTEM I-30 ACTIVATION (SULPHUR PUMPS SHUT-DOWN)', group: 'Linked Interlock', linkSystem: 'I-30' },
+          { tag: 'I-31',    service: 'SYSTEM I-31 ACTIVATION (SULPHUR PUMPS SHUT-DOWN)', group: 'Linked Interlock', linkSystem: 'I-31' },
+          { tag: 'UY-5101', service: 'SULPHUR LOADING VALVE CLOSE', group: 'Loading Valve' }
+        ],
+        causes: [
+          { id: 'c1', tag: 'LSHH-5101', service: 'VERY HIGH SULPHUR LEVEL IN THE TRUCK', category: 'Level', logic: '1oo1', actions: { 'I-30': 'X', 'I-31': 'X', 'UY-5101': 'C' } },
+          { id: 'c2', tag: 'XSL-5101',  service: 'TRUCK NOT PROPERLY GROUNDED', category: 'Safety Switch', logic: 'PO • NOTE 1', po: true, actions: { 'I-30': 'X', 'I-31': 'X', 'UY-5101': 'C' } },
+          { id: 'c3', tag: 'PB-5102',   service: 'MANUAL ACTIVATION FROM FIELD', category: 'Manual / ESD', logic: 'Manual Field', actions: { 'I-30': 'X', 'I-31': 'X', 'UY-5101': 'C' } },
+          { id: 'c4', tag: 'FSH-5101',  service: 'LOADING BATCH COUNT REACH TARGET VALUE', category: 'Flow / Batch', logic: 'Batch Complete', actions: { 'I-30': 'X', 'I-31': 'X', 'UY-5101': 'C' } }
+        ],
+        notes: [
+          'สั่งทำงานทั้ง I-30 และ I-31 พร้อมปิด Sulphur Loading Valve (UY-5101); XSL-5101 มี Process Override [PO] (NOTE 1)'
+        ]
+      },
+      {
+        id: 'I-110',
+        name: 'FLAKER UNIT SHUT-DOWN',
+        group: 'sulphur_util',
+        effects: [
+          { tag: '18G001 (M04)', service: 'CRUSHER ELECTRIC MOTOR SHUT-DOWN', group: 'Flaker Motors' },
+          { tag: '18H002 (M06)', service: 'BELT COOLER ELECTRIC MOTOR SHUT-DOWN', group: 'Flaker Motors' },
+          { tag: 'I-30',         service: 'SYSTEM I-30 ACTIVATION (SULPHUR PUMPS S/D)', group: 'Linked Interlock', linkSystem: 'I-30' },
+          { tag: 'UY-4603',      service: 'SULPHUR VALVE CUT-OFF', group: 'Sulphur Valve' }
+        ],
+        causes: (() => {
+          const delayedMotorTrip = { '18G001 (M04)': 'SP(T)', '18H002 (M06)': 'SP(T)', 'I-30': 'X', 'UY-4603': 'C' };
+          const immediateTrip    = { '18G001 (M04)': 'SP',    '18H002 (M06)': 'SP',    'I-30': 'X', 'UY-4603': 'C' };
+          return [
+            { id: 'c1',  tag: 'TSLL-4601', service: 'LIQUID SULPHUR VERY LOW TEMPERATURE', category: 'Temperature', logic: 'Motors via Timer T', actions: delayedMotorTrip },
+            { id: 'c2',  tag: 'PB-4601B',  service: 'MANUAL ACTIVATION FROM FIELD', category: 'Manual / ESD', logic: 'Motors via Timer T', actions: delayedMotorTrip },
+            { id: 'c3',  tag: 'FSLL-4601', service: 'COOLING WATER VERY LOW FLOWRATE', category: 'Flow', logic: 'Input T + Motors via T', actions: delayedMotorTrip },
+            { id: 'c4',  tag: 'HSS-4604A', service: 'BELT COOLER PULL ROPE NOT ACTIVE', category: 'Safety Switch', logic: 'Immediate Trip', actions: immediateTrip },
+            { id: 'c5',  tag: 'HSS-4604B', service: 'BELT COOLER PULL ROPE NOT ACTIVE', category: 'Safety Switch', logic: 'Immediate Trip', actions: immediateTrip },
+            { id: 'c6',  tag: 'XSH-4602A', service: 'BELT COOLER MISALIGNMENT', category: 'Safety Switch', logic: 'Immediate Trip', actions: immediateTrip },
+            { id: 'c7',  tag: 'XSH-4602B', service: 'BELT COOLER MISALIGNMENT', category: 'Safety Switch', logic: 'Immediate Trip', actions: immediateTrip },
+            { id: 'c8',  tag: 'XSH-4602C', service: 'BELT COOLER MISALIGNMENT', category: 'Safety Switch', logic: 'Immediate Trip', actions: immediateTrip },
+            { id: 'c9',  tag: 'XSH-4602D', service: 'BELT COOLER MISALIGNMENT', category: 'Safety Switch', logic: 'Immediate Trip', actions: immediateTrip },
+            { id: 'c10', tag: 'ZSL-4604',  service: 'CRUSHER COVER OFF', category: 'Position / Switch', logic: 'Immediate Trip', actions: immediateTrip },
+            { id: 'c11', tag: 'ZSL-4604B', service: 'CRUSHER COVER OFF', category: 'Position / Switch', logic: 'Immediate Trip', actions: immediateTrip },
+            { id: 'c12', tag: 'SSL-4601',  service: 'CRUSHER VERY LOW SPEED', category: 'Speed', logic: 'Immediate Trip', actions: immediateTrip },
+            { id: 'c13', tag: 'SSL-4602',  service: 'BELT COOLER VERY LOW SPEED', category: 'Speed', logic: 'Immediate Trip', actions: immediateTrip }
+          ];
+        })(),
+        notes: [
+          'Top Branch (TSLL-4601, PB-4601B, FSLL-4601 [Timer T]): ตัด I-30 และ UY-4603 ทันที แล้วหน่วงเวลา T ก่อนหยุดมอเตอร์ Crusher (18G001) และ Belt Cooler (18H002) เพื่อไล่กำมะถันออกจากสายพาน',
+          'Bottom Branch (Pull Rope HSS-4604A/B, Misalignment XSH-4602A–D, Crusher Cover Off ZSL-4604/B, Low Speed SSL-4601/4602): หยุดทุกอุปกรณ์ทันที'
+        ]
+      },
+      {
+        id: 'I-120',
+        name: 'COOLING WATER PUMP SHUT-DOWN',
+        group: 'sulphur_util',
+        effects: [
+          { tag: '18P004 (M17)', service: 'COOLING WATER PUMP EL. MOTOR SHUT-DOWN', group: 'Cooling Water' }
+        ],
+        causes: [
+          { id: 'c1', tag: 'LSLL-4602', service: 'COOLING WATER TANK VERY LOW LEVEL', category: 'Level', logic: '1oo1', actions: { '18P004 (M17)': 'SP' } }
+        ],
+        notes: [
+          'ระดับน้ำใน Cooling Water Tank ต่ำมาก (LSLL-4602) สั่งหยุดมอเตอร์ปั๊ม 18P004 (M17)'
+        ]
+      }
+    ];
+
+    // =========================================================================
+    // APPLICATION STATE
+    // =========================================================================
+    const state = {
+      activeTab: 'OVERVIEW', // 'OVERVIEW' or group.id
+      activeSystemId: 'I-11',
+      workspaceMode: 'MATRIX', // 'MATRIX' or 'SIMULATOR'
+      matrixSearch: '',
+      matrixCat: 'ALL',
+      matrixEffGroup: 'ALL',
+      simActiveCauses: new Set(),
+      simPoEnabled: false,
+      jumpHighlightTag: null
+    };
+
+    // Helpers
+    const getSystemById = (id) => SYSTEMS.find(s => s.id === id);
+    const getGroupById = (id) => GROUPS.find(g => g.id === id);
+    const getSystemsInGroup = (gid) => SYSTEMS.filter(s => s.group === gid);
+
+    function getUniqueActionCodes(sys) {
+      const set = new Set();
+      sys.causes.forEach(c => Object.values(c.actions).forEach(code => set.add(code)));
+      return Array.from(set);
+    }
+
+    function badgeHtml(code, size = 'sm') {
+      const m = ACTION_META[code] || { short: code, bg: 'bg-slate-100', text: 'text-slate-700', border: 'border-slate-200' };
+      const pad = size === 'xs' ? 'px-1.5 py-0.5 text-[10px]' : 'px-2 py-0.5 text-[11px]';
+      return `<span class="inline-flex items-center justify-center font-mono-tech font-bold rounded border ${m.bg} ${m.text} ${m.border} ${pad}">${m.short}</span>`;
+    }
+
+    // =========================================================================
+    // RENDER TOP NAVIGATION TABS
+    // =========================================================================
+    function renderTopNav() {
+      const nav = document.getElementById('top-nav-tabs');
+      const items = [
+        ...GROUPS.map(g => ({
+          id: g.id,
+          label: g.name,
+          count: getSystemsInGroup(g.id).length
+        })),
+        { id: 'OVERVIEW', label: 'ภาพรวมทั้งหมด', count: SYSTEMS.length }
+      ];
+
+      nav.innerHTML = items.map(item => {
+        const isActive = state.activeTab === item.id;
+        const btnCls = isActive
+          ? 'bg-sky-500 text-white shadow-sm'
+          : 'text-slate-300 hover:text-white hover:bg-slate-700/70';
+        const pillCls = isActive
+          ? 'bg-white/20 text-white'
+          : 'bg-slate-700 text-slate-300';
+        return `
+          <button data-nav-tab="${item.id}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition ${btnCls}">
+            <span>${item.label}</span>
+            <span class="px-1.5 py-0.5 rounded-full text-[10px] font-mono-tech font-bold ${pillCls}">${item.count}</span>
+          </button>
+        `;
+      }).join('');
+
+      nav.querySelectorAll('[data-nav-tab]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const target = btn.getAttribute('data-nav-tab');
+          if (target === 'OVERVIEW') {
+            openOverview();
+          } else {
+            openGroup(target);
+          }
+        });
+      });
+    }
+
+    // =========================================================================
+    // RENDER OVERVIEW (DEFAULT HOME)
+    // =========================================================================
+    function renderOverview() {
+      const totalCauses = SYSTEMS.reduce((a, s) => a + s.causes.length, 0);
+      const totalEffects = SYSTEMS.reduce((a, s) => a + s.effects.length, 0);
+
+      // KPI Cards (1 Dark Navy Summary + 5 Clickable Area Cards = 6 cards in 3x2 grid)
+      const kpiGrid = document.getElementById('overview-kpi-grid');
+      const totalCard = `
+        <div class="bg-slate-900 text-white rounded-2xl p-5 shadow-sm border border-slate-800 flex flex-col justify-between">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold tracking-wider uppercase text-slate-400">UNIT 18 (SRU) ทั้งหมด</span>
+            <span class="px-2 py-0.5 rounded-md text-[10px] font-mono-tech bg-sky-500/20 text-sky-300 border border-sky-400/30">23 SYSTEMS</span>
+          </div>
+          <div class="mt-3 flex items-baseline gap-2">
+            <span class="text-4xl font-extrabold font-mono-tech tracking-tight">${SYSTEMS.length}</span>
+            <span class="text-sm text-slate-300 font-medium">ระบบ Interlock</span>
+          </div>
+          <div class="mt-2 text-xs text-slate-400 font-mono-tech">${totalCauses} Causes • ${totalEffects} Effects</div>
+        </div>
+      `;
+
+      const groupCards = GROUPS.map(g => {
+        const list = getSystemsInGroup(g.id);
+        const cCount = list.reduce((a, s) => a + s.causes.length, 0);
+        const eCount = list.reduce((a, s) => a + s.effects.length, 0);
+        const idsPreview = list.map(s => s.id).join(', ');
+        return `
+          <div data-open-group="${g.id}" class="bg-white rounded-2xl p-5 border border-slate-200 hover:border-sky-300 hover:shadow-md transition cursor-pointer flex flex-col justify-between group">
+            <div class="flex items-start justify-between gap-2">
+              <span class="text-sm font-bold text-slate-900 group-hover:text-sky-700 transition">${g.title}</span>
+              <span class="text-xs font-semibold text-sky-600 whitespace-nowrap shrink-0">เปิด →</span>
+            </div>
+            <div class="mt-3 flex items-baseline gap-2">
+              <span class="text-3xl font-extrabold text-slate-900 font-mono-tech">${list.length}</span>
+              <span class="text-xs text-slate-500 font-medium">ระบบ</span>
+            </div>
+            <div class="mt-2 text-xs text-slate-500 font-mono-tech">${cCount} Causes • ${eCount} Effects</div>
+            <div class="mt-1 text-[11px] text-slate-400 font-mono-tech truncate">${idsPreview}</div>
+          </div>
+        `;
+      }).join('');
+
+      kpiGrid.innerHTML = totalCard + groupCards;
+      kpiGrid.querySelectorAll('[data-open-group]').forEach(el => {
+        el.addEventListener('click', () => openGroup(el.getAttribute('data-open-group')));
+      });
+
+      // Directory Table
+      document.getElementById('directory-count-label').textContent = `${SYSTEMS.length} ระบบ`;
+      const tbody = document.getElementById('directory-table-body');
+      tbody.innerHTML = SYSTEMS.map(sys => {
+        const g = getGroupById(sys.group);
+        const codes = getUniqueActionCodes(sys).map(c => badgeHtml(c, 'xs')).join(' ');
+        return `
+          <tr class="hover:bg-slate-50/80 transition">
+            <td class="px-5 py-3.5 font-mono-tech font-bold text-slate-900 whitespace-nowrap">${sys.id}</td>
+            <td class="px-4 py-3.5 text-slate-700 font-medium">${sys.name}</td>
+            <td class="px-4 py-3.5 text-slate-500 whitespace-nowrap text-xs">${g ? g.name : sys.group}</td>
+            <td class="px-3 py-3.5 text-center font-mono-tech font-semibold text-slate-700">${sys.causes.length}</td>
+            <td class="px-3 py-3.5 text-center font-mono-tech font-semibold text-slate-700">${sys.effects.length}</td>
+            <td class="px-4 py-3.5"><div class="flex flex-wrap gap-1">${codes}</div></td>
+            <td class="px-5 py-3.5 text-right whitespace-nowrap">
+              <div class="inline-flex items-center gap-1.5">
+                <button data-dir-matrix="${sys.id}" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white hover:bg-slate-800 transition">เมทริกซ์</button>
+                <button data-dir-sim="${sys.id}" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-50 text-sky-700 border border-sky-200 hover:bg-sky-100 transition">จำลอง</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      tbody.querySelectorAll('[data-dir-matrix]').forEach(btn => {
+        btn.addEventListener('click', () => openSystem(btn.getAttribute('data-dir-matrix'), 'MATRIX'));
+      });
+      tbody.querySelectorAll('[data-dir-sim]').forEach(btn => {
+        btn.addEventListener('click', () => openSystem(btn.getAttribute('data-dir-sim'), 'SIMULATOR'));
+      });
+    }
+
+    // =========================================================================
+    // GLOBAL SEARCH (OVERVIEW)
+    // =========================================================================
+    function handleGlobalSearch() {
+      const input = document.getElementById('global-search-input');
+      const clearBtn = document.getElementById('global-search-clear');
+      const resultsBox = document.getElementById('global-search-results');
+      const q = input.value.trim().toLowerCase();
+
+      clearBtn.classList.toggle('hidden', q.length === 0);
+      if (q.length < 1) {
+        resultsBox.classList.add('hidden');
+        resultsBox.innerHTML = '';
+        return;
+      }
+
+      const hits = [];
+      SYSTEMS.forEach(sys => {
+        if (sys.id.toLowerCase().includes(q) || sys.name.toLowerCase().includes(q)) {
+          hits.push({ type: 'SYSTEM', sysId: sys.id, tag: sys.id, desc: sys.name });
+        }
+        sys.causes.forEach(c => {
+          if (c.tag.toLowerCase().includes(q) || c.service.toLowerCase().includes(q) || (c.logic && c.logic.toLowerCase().includes(q))) {
+            hits.push({ type: 'CAUSE', sysId: sys.id, tag: c.tag, desc: c.service });
+          }
+        });
+        sys.effects.forEach(e => {
+          if (e.tag.toLowerCase().includes(q) || e.service.toLowerCase().includes(q)) {
+            hits.push({ type: 'EFFECT', sysId: sys.id, tag: e.tag, desc: e.service });
+          }
+        });
+      });
+
+      resultsBox.classList.remove('hidden');
+      if (hits.length === 0) {
+        resultsBox.innerHTML = `<div class="py-4 text-center text-xs text-slate-400">ไม่พบ Tag หรือรายการที่ตรงกับ "${escapeHtml(input.value)}"</div>`;
+        return;
+      }
+
+      resultsBox.innerHTML = hits.slice(0, 40).map(h => {
+        const pill = h.type === 'CAUSE'
+          ? 'bg-amber-50 text-amber-700 border-amber-200'
+          : h.type === 'EFFECT'
+          ? 'bg-rose-50 text-rose-700 border-rose-200'
+          : 'bg-sky-50 text-sky-700 border-sky-200';
+        return `
+          <button data-jump-sys="${h.sysId}" data-jump-tag="${escapeHtml(h.tag)}" class="w-full text-left py-2.5 px-2 hover:bg-sky-50/70 rounded-lg flex items-center justify-between gap-3 transition">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="px-1.5 py-0.5 text-[10px] font-bold rounded border ${pill} shrink-0">${h.type}</span>
+              <span class="font-mono-tech font-bold text-xs text-slate-900 shrink-0">${escapeHtml(h.tag)}</span>
+              <span class="text-xs text-slate-600 truncate">${escapeHtml(h.desc)}</span>
+            </div>
+            <span class="text-xs font-mono-tech font-semibold text-sky-600 shrink-0">${h.sysId} →</span>
+          </button>
+        `;
+      }).join('');
+
+      resultsBox.querySelectorAll('[data-jump-sys]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const sysId = btn.getAttribute('data-jump-sys');
+          const tag = btn.getAttribute('data-jump-tag');
+          state.jumpHighlightTag = tag;
+          openSystem(sysId, 'MATRIX');
+        });
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // =========================================================================
+    // NAVIGATION FUNCTIONS
+    // =========================================================================
+    function openOverview() {
+      state.activeTab = 'OVERVIEW';
+      document.getElementById('view-overview').classList.remove('hidden');
+      document.getElementById('view-workspace').classList.add('hidden');
+      renderTopNav();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function openGroup(groupId) {
+      const list = getSystemsInGroup(groupId);
+      if (!list.length) return;
+      const keepCurrent = list.some(s => s.id === state.activeSystemId);
+      openSystem(keepCurrent ? state.activeSystemId : list[0].id, state.workspaceMode);
+    }
+
+    function openSystem(sysId, mode = 'MATRIX') {
+      const sys = getSystemById(sysId);
+      if (!sys) return;
+      state.activeSystemId = sys.id;
+      state.activeTab = sys.group;
+      state.workspaceMode = mode;
+      state.matrixSearch = '';
+      state.matrixCat = 'ALL';
+      state.matrixEffGroup = 'ALL';
+      state.simActiveCauses = new Set();
+      state.simPoEnabled = false;
+
+      document.getElementById('view-overview').classList.add('hidden');
+      document.getElementById('view-workspace').classList.remove('hidden');
+      renderTopNav();
+      renderWorkspace();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // =========================================================================
+    // RENDER WORKSPACE (HEADER, CHIPS, MODE SWITCH)
+    // =========================================================================
+    function renderWorkspace() {
+      const sys = getSystemById(state.activeSystemId);
+      const grp = getGroupById(sys.group);
+
+      document.getElementById('ws-group-badge').textContent = grp.name;
+      document.getElementById('ws-system-title').textContent = `${sys.id} — ${sys.name}`;
+
+      // Mode buttons
+      const mBtn = document.getElementById('mode-matrix-btn');
+      const sBtn = document.getElementById('mode-sim-btn');
+      if (state.workspaceMode === 'MATRIX') {
+        mBtn.className = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white shadow-sm transition';
+        sBtn.className = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
+        document.getElementById('subview-matrix').classList.remove('hidden');
+        document.getElementById('subview-simulator').classList.add('hidden');
+      } else {
+        mBtn.className = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
+        sBtn.className = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-sky-600 text-white shadow-sm transition';
+        document.getElementById('subview-matrix').classList.add('hidden');
+        document.getElementById('subview-simulator').classList.remove('hidden');
+      }
+
+      // Sibling system chips
+      const siblings = getSystemsInGroup(sys.group);
+      const chipsEl = document.getElementById('ws-system-chips');
+      chipsEl.innerHTML = siblings.map(s => {
+        const active = s.id === sys.id;
+        const cls = active
+          ? 'bg-sky-600 text-white border-sky-600 shadow-sm'
+          : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-sky-300 hover:bg-sky-50/60';
+        return `
+          <button data-sys-chip="${s.id}" class="px-2.5 py-1 rounded-lg text-xs font-semibold border transition flex items-center gap-1.5 ${cls}">
+            <span class="font-mono-tech">${s.id}</span>
+            <span class="hidden md:inline font-normal opacity-90 truncate max-w-[200px]">${escapeHtml(s.name)}</span>
+          </button>
+        `;
+      }).join('');
+
+      chipsEl.querySelectorAll('[data-sys-chip]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          openSystem(btn.getAttribute('data-sys-chip'), state.workspaceMode);
+        });
+      });
+
+      if (state.workspaceMode === 'MATRIX') {
+        populateMatrixFilters(sys);
+        renderMatrix(sys);
+      } else {
+        renderSimulator(sys);
+      }
+    }
+
+    // =========================================================================
+    // RENDER MATRIX VIEW
+    // =========================================================================
+    function populateMatrixFilters(sys) {
+      const searchEl = document.getElementById('matrix-search');
+      searchEl.value = state.matrixSearch;
+
+      const catSelect = document.getElementById('matrix-cat-filter');
+      const cats = Array.from(new Set(sys.causes.map(c => c.category)));
+      catSelect.innerHTML = '<option value="ALL">ทุกประเภท Cause</option>' +
+        cats.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+      catSelect.value = state.matrixCat;
+
+      const effSelect = document.getElementById('matrix-eff-filter');
+      const eGroups = Array.from(new Set(sys.effects.map(e => e.group)));
+      effSelect.innerHTML = '<option value="ALL">ทุกกลุ่ม Effect</option>' +
+        eGroups.map(g => `<option value="${escapeHtml(g)}">${escapeHtml(g)}</option>`).join('');
+      effSelect.value = state.matrixEffGroup;
+    }
+
+    function renderMatrix(sys) {
+      const q = state.matrixSearch.trim().toLowerCase();
+      const filteredCauses = sys.causes.filter(c => {
+        const matchCat = state.matrixCat === 'ALL' || c.category === state.matrixCat;
+        const matchQ = !q || c.tag.toLowerCase().includes(q) || c.service.toLowerCase().includes(q) || (c.logic && c.logic.toLowerCase().includes(q));
+        return matchCat && matchQ;
+      });
+
+      const filteredEffects = sys.effects.filter(e => {
+        return state.matrixEffGroup === 'ALL' || e.group === state.matrixEffGroup;
+      });
+
+      const table = document.getElementById('matrix-table');
+      const headerRow = `
+        <thead class="sticky-thead">
+          <tr class="bg-slate-900 text-white">
+            <th class="sticky-col-0 sticky-corner bg-slate-900 px-2.5 py-3 text-center border-r border-slate-700 w-[40px] min-w-[40px]">#</th>
+            <th class="sticky-col-1 sticky-corner bg-slate-900 px-3 py-3 text-left border-r border-slate-700 w-[128px] min-w-[128px]">Cause Tag</th>
+            <th class="sticky-col-2 sticky-corner bg-slate-900 px-3 py-3 text-left border-r border-slate-700 min-w-[230px]">Service / Description</th>
+            <th class="bg-slate-900 px-3 py-3 text-left border-r border-slate-700 whitespace-nowrap">Logic / Note</th>
+            ${filteredEffects.map((e, idx) => `
+              <th data-col-idx="${idx}" class="bg-slate-800 hover:bg-slate-700 px-1.5 py-2.5 border-r border-slate-700 align-bottom transition min-w-[46px] max-w-[54px] cursor-pointer" title="${escapeHtml(e.tag)} — ${escapeHtml(e.service)}">
+                <div class="th-vertical mx-auto h-[168px] flex flex-col justify-between gap-1 text-[11px]">
+                  <span class="font-mono-tech font-bold text-sky-300">${escapeHtml(e.tag)}</span>
+                  <span class="text-slate-300 font-normal truncate max-h-[112px]">${escapeHtml(e.service)}</span>
+                </div>
+              </th>
+            `).join('')}
+          </tr>
+        </thead>
+      `;
+
+      const bodyRows = filteredCauses.length === 0
+        ? `<tbody><tr><td colspan="${4 + filteredEffects.length}" class="py-10 text-center text-slate-400">ไม่พบข้อมูลที่ตรงกับตัวกรอง</td></tr></tbody>`
+        : `<tbody class="divide-y divide-slate-200">
+            ${filteredCauses.map((c, rIdx) => {
+              const isJumpRow = state.jumpHighlightTag && c.tag.toLowerCase() === state.jumpHighlightTag.toLowerCase();
+              const poPill = c.po ? '<span class="ml-1 px-1 py-0.5 text-[9px] font-bold rounded bg-amber-100 text-amber-800 border border-amber-300">PO</span>' : '';
+              const andPill = c.andGroup ? '<span class="ml-1 px-1 py-0.5 text-[9px] font-bold rounded bg-indigo-100 text-indigo-800 border border-indigo-300">AND</span>' : '';
+              const linkBtn = c.linkSystem
+                ? `<button data-jump-sys-inline="${c.linkSystem}" class="ml-1 text-[10px] text-sky-600 hover:underline font-semibold">↗</button>`
+                : '';
+              return `
+                <tr data-row-idx="${rIdx}" class="hover:bg-sky-50/40 transition ${isJumpRow ? 'row-jump-flash' : ''}">
+                  <td class="sticky-col-0 bg-white px-2.5 py-2.5 text-center font-mono-tech text-slate-400 border-r border-slate-200">${rIdx + 1}</td>
+                  <td class="sticky-col-1 bg-white px-3 py-2.5 font-mono-tech font-bold text-slate-900 border-r border-slate-200 whitespace-nowrap">${escapeHtml(c.tag)}${linkBtn}</td>
+                  <td class="sticky-col-2 bg-white px-3 py-2.5 text-slate-700 border-r border-slate-200">${escapeHtml(c.service)}${poPill}${andPill}</td>
+                  <td class="px-3 py-2.5 text-slate-500 border-r border-slate-200 whitespace-nowrap text-[11px]">${escapeHtml(c.logic || '-')}</td>
+                  ${filteredEffects.map((e, cIdx) => {
+                    const code = c.actions[e.tag];
+                    const cellContent = code ? badgeHtml(code, 'xs') : '<span class="text-slate-200">·</span>';
+                    return `
+                      <td data-cell-r="${rIdx}" data-cell-c="${cIdx}" data-cause-tag="${escapeHtml(c.tag)}" data-cause-svc="${escapeHtml(c.service)}" data-cause-logic="${escapeHtml(c.logic || '')}" data-eff-tag="${escapeHtml(e.tag)}" data-eff-svc="${escapeHtml(e.service)}" data-code="${code || ''}" class="px-1 py-2 text-center border-r border-slate-100 cursor-pointer transition">
+                        ${cellContent}
+                      </td>
+                    `;
+                  }).join('')}
+                </tr>
+              `;
+            }).join('')}
+          </tbody>`;
+
+      table.innerHTML = headerRow + bodyRows;
+
+      // Crosshair hover & click inspector
+      const inspector = document.getElementById('matrix-inspector');
+      table.querySelectorAll('td[data-cell-r]').forEach(td => {
+        td.addEventListener('mouseenter', () => {
+          const r = td.getAttribute('data-cell-r');
+          const c = td.getAttribute('data-cell-c');
+          const cTag = td.getAttribute('data-cause-tag');
+          const cSvc = td.getAttribute('data-cause-svc');
+          const cLogic = td.getAttribute('data-cause-logic');
+          const eTag = td.getAttribute('data-eff-tag');
+          const eSvc = td.getAttribute('data-eff-svc');
+          const code = td.getAttribute('data-code');
+
+          table.querySelectorAll('.cell-crosshair').forEach(el => el.classList.remove('cell-crosshair'));
+          td.classList.add('cell-crosshair');
+
+          const meta = code ? ACTION_META[code] : null;
+          inspector.innerHTML = `
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="font-mono-tech font-bold text-slate-900">${escapeHtml(cTag)}</span>
+              <span class="text-slate-500">(${escapeHtml(cSvc)})</span>
+              <span class="text-slate-400 font-bold">→</span>
+              <span class="font-mono-tech font-bold text-sky-700">${escapeHtml(eTag)}</span>
+              <span class="text-slate-500">(${escapeHtml(eSvc)})</span>
+            </div>
+            <div class="flex items-center gap-2">
+              ${cLogic ? `<span class="px-2 py-0.5 rounded bg-slate-200/80 text-slate-700 font-mono-tech text-[11px]">${escapeHtml(cLogic)}</span>` : ''}
+              ${code ? `${badgeHtml(code, 'sm')} <span class="font-semibold text-slate-800">${meta ? meta.label : code}</span>` : '<span class="text-slate-400">ไม่มีการทำงาน (No Action)</span>'}
+            </div>
+          `;
+        });
+      });
+
+      // Inline cross-system link buttons
+      table.querySelectorAll('[data-jump-sys-inline]').forEach(btn => {
+        btn.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          openSystem(btn.getAttribute('data-jump-sys-inline'), 'MATRIX');
+        });
+      });
+
+      // Dynamic Legend
+      const usedCodes = getUniqueActionCodes(sys);
+      const legendEl = document.getElementById('matrix-legend');
+      legendEl.innerHTML = usedCodes.map(code => {
+        const m = ACTION_META[code] || { desc: code };
+        return `<div class="inline-flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs">${badgeHtml(code, 'xs')}<span class="text-slate-600">${escapeHtml(m.desc)}</span></div>`;
+      }).join('');
+
+      // Notes + Linked Systems
+      const notesEl = document.getElementById('matrix-notes');
+      const linkedTargets = Array.from(new Set(sys.effects.filter(e => e.linkSystem).map(e => e.linkSystem)));
+      const linksHtml = linkedTargets.length > 0
+        ? `<div class="pt-2 mt-2 border-t border-slate-100 flex flex-wrap items-center gap-1.5">
+            <span class="font-semibold text-slate-700">ระบบ Interlock ที่ถูกสั่งงานต่อ:</span>
+            ${linkedTargets.map(tid => `<button data-note-link="${tid}" class="px-2 py-0.5 rounded-md bg-violet-50 text-violet-700 border border-violet-200 hover:bg-violet-100 font-mono-tech font-bold text-[11px] transition">${tid} →</button>`).join('')}
+          </div>`
+        : '';
+
+      notesEl.innerHTML = sys.notes.map(n => `<p class="leading-relaxed">• ${escapeHtml(n)}</p>`).join('') + linksHtml;
+      notesEl.querySelectorAll('[data-note-link]').forEach(btn => {
+        btn.addEventListener('click', () => openSystem(btn.getAttribute('data-note-link'), 'MATRIX'));
+      });
+
+      state.jumpHighlightTag = null;
+    }
+
+    // =========================================================================
+    // SIMULATOR ENGINE & RENDERER
+    // =========================================================================
+    function evaluateSimulator(sys) {
+      const triggeredEffects = {}; // effectTag -> { actions: Set, byCauses: [] }
+      const effectiveCauses = [];
+      const bypassedCauses = [];
+
+      // Check AND groups
+      const andGroupCounts = {};
+      const andGroupActive = {};
+      sys.causes.forEach(c => {
+        if (c.andGroup) {
+          andGroupCounts[c.andGroup] = (andGroupCounts[c.andGroup] || 0) + 1;
+          if (state.simActiveCauses.has(c.id)) {
+            andGroupActive[c.andGroup] = (andGroupActive[c.andGroup] || 0) + 1;
+          }
+        }
+      });
+
+      sys.causes.forEach(c => {
+        if (!state.simActiveCauses.has(c.id)) return;
+        if (c.po && state.simPoEnabled) {
+          bypassedCauses.push(c);
+          return;
+        }
+        if (c.andGroup && andGroupActive[c.andGroup] < andGroupCounts[c.andGroup]) {
+          // Waiting for second input in AND gate
+          return;
+        }
+        effectiveCauses.push(c);
+        Object.entries(c.actions).forEach(([effTag, code]) => {
+          if (!triggeredEffects[effTag]) {
+            triggeredEffects[effTag] = { actions: new Set(), byCauses: [] };
+          }
+          triggeredEffects[effTag].actions.add(code);
+          triggeredEffects[effTag].byCauses.push(c.tag);
+        });
+      });
+
+      return { triggeredEffects, effectiveCauses, bypassedCauses, andGroupCounts, andGroupActive };
+    }
+
+    function renderSimulator(sys) {
+      const evalRes = evaluateSimulator(sys);
+      const trippedCount = Object.keys(evalRes.triggeredEffects).length;
+      const activeCount = state.simActiveCauses.size;
+
+      // Status Banner
+      const banner = document.getElementById('sim-status-banner');
+      if (trippedCount > 0) {
+        banner.className = 'rounded-2xl border border-rose-300 bg-rose-50 p-4 shadow-sm flex flex-wrap items-center justify-between gap-3 transition';
+        banner.innerHTML = `
+          <div class="flex items-center gap-3">
+            <div class="w-3 h-3 rounded-full bg-rose-600 animate-ping"></div>
+            <div>
+              <div class="text-sm font-bold text-rose-900">INTERLOCK TRIPPED — ${sys.id} (${sys.name})</div>
+              <div class="text-xs text-rose-700">สัญญาณทำงาน ${evalRes.effectiveCauses.length} รายการ → สั่งอุปกรณ์ปลายทางทำงาน ${trippedCount} / ${sys.effects.length} รายการ${evalRes.bypassedCauses.length ? ` (ถูก Override [PO] ${evalRes.bypassedCauses.length} รายการ)` : ''}</div>
+            </div>
+          </div>
+          <span class="px-3 py-1 rounded-full text-xs font-bold bg-rose-600 text-white font-mono-tech">SHUTDOWN ACTIVE</span>
+        `;
+      } else if (evalRes.bypassedCauses.length > 0) {
+        banner.className = 'rounded-2xl border border-amber-300 bg-amber-50 p-4 shadow-sm flex flex-wrap items-center justify-between gap-3 transition';
+        banner.innerHTML = `
+          <div class="flex items-center gap-3">
+            <div class="w-3 h-3 rounded-full bg-amber-500"></div>
+            <div>
+              <div class="text-sm font-bold text-amber-900">PROCESS OVERRIDE ACTIVE (PO)</div>
+              <div class="text-xs text-amber-800">สัญญาณ ${evalRes.bypassedCauses.map(c => c.tag).join(', ')} ถูกระงับชั่วคราวด้วยโหมด Start-Up Override [PO]</div>
+            </div>
+          </div>
+          <span class="px-3 py-1 rounded-full text-xs font-bold bg-amber-500 text-white font-mono-tech">BYPASSED</span>
+        `;
+      } else {
+        banner.className = 'rounded-2xl border border-emerald-200 bg-emerald-50/80 p-4 shadow-sm flex flex-wrap items-center justify-between gap-3 transition';
+        banner.innerHTML = `
+          <div class="flex items-center gap-3">
+            <div class="w-3 h-3 rounded-full bg-emerald-500"></div>
+            <div>
+              <div class="text-sm font-bold text-emerald-900">NORMAL OPERATION — ${sys.id}</div>
+              <div class="text-xs text-emerald-700">ระบบอยู่ในสภาวะปกติ ไม่มีสัญญาณ Trip ทำงาน (คลิก Cause ด้านซ้ายเพื่อทดสอบ)</div>
+            </div>
+          </div>
+          <span class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-600 text-white font-mono-tech">NORMAL</span>
+        `;
+      }
+
+      // Quick Presets
+      const presetsEl = document.getElementById('sim-presets');
+      const manualCause = sys.causes.find(c => c.category === 'Manual / ESD');
+      const firstCause = sys.causes[0];
+      const presets = [];
+      if (manualCause) presets.push({ label: `ทดสอบ Manual ESD (${manualCause.tag})`, ids: [manualCause.id] });
+      if (firstCause && (!manualCause || firstCause.id !== manualCause.id)) {
+        presets.push({ label: `ทดสอบ ${firstCause.tag}`, ids: [firstCause.id] });
+      }
+      const andCauses = sys.causes.filter(c => c.andGroup);
+      if (andCauses.length >= 2) {
+        presets.push({ label: `ทดสอบ Flame Failure (2oo2 AND)`, ids: andCauses.map(c => c.id) });
+      }
+
+      presetsEl.innerHTML = '<span class="text-xs font-semibold text-slate-500 mr-1">จำลองด่วน:</span>' +
+        presets.map((p, idx) => `<button data-preset-idx="${idx}" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-sky-50 text-sky-700 border border-sky-200 hover:bg-sky-100 transition">${escapeHtml(p.label)}</button>`).join('');
+
+      presetsEl.querySelectorAll('[data-preset-idx]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const p = presets[Number(btn.getAttribute('data-preset-idx'))];
+          state.simActiveCauses = new Set(p.ids);
+          renderSimulator(sys);
+        });
+      });
+
+      // PO Override Button (only shown if system has PO causes)
+      const hasPo = sys.causes.some(c => c.po);
+      const poBtn = document.getElementById('sim-toggle-po-btn');
+      if (hasPo) {
+        poBtn.classList.remove('hidden');
+        poBtn.textContent = state.simPoEnabled ? 'ปิดโหมด PO Override (กำลังเปิด)' : 'เปิดโหมด PO Override (Start-Up)';
+        poBtn.className = state.simPoEnabled
+          ? 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-500 text-white border border-amber-600 shadow-sm transition'
+          : 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-300 hover:bg-amber-100 transition';
+      } else {
+        poBtn.classList.add('hidden');
+      }
+
+      // Counters
+      document.getElementById('sim-active-cause-count').textContent = `${activeCount} Active`;
+      const effCountEl = document.getElementById('sim-tripped-effect-count');
+      effCountEl.textContent = `${trippedCount} Tripped`;
+      effCountEl.className = trippedCount > 0
+        ? 'px-2.5 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-700 font-mono-tech'
+        : 'px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 font-mono-tech';
+
+      // Causes List (grouped by category)
+      const cats = Array.from(new Set(sys.causes.map(c => c.category)));
+      const causesContainer = document.getElementById('sim-causes-list');
+      causesContainer.innerHTML = cats.map(cat => {
+        const list = sys.causes.filter(c => c.category === cat);
+        return `
+          <div class="space-y-1.5">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 px-1">${escapeHtml(cat)}</div>
+            ${list.map(c => {
+              const isOn = state.simActiveCauses.has(c.id);
+              const isBypassed = isOn && c.po && state.simPoEnabled;
+              const isWaitingAnd = isOn && c.andGroup && evalRes.andGroupActive[c.andGroup] < evalRes.andGroupCounts[c.andGroup];
+              let cardCls = 'bg-slate-50 border-slate-200 hover:border-sky-300';
+              let statusBadge = '<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-200 text-slate-600 font-mono-tech">NORMAL</span>';
+              if (isBypassed) {
+                cardCls = 'bg-amber-50 border-amber-300';
+                statusBadge = '<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500 text-white font-mono-tech">PO BYPASS</span>';
+              } else if (isWaitingAnd) {
+                cardCls = 'bg-indigo-50 border-indigo-300';
+                statusBadge = '<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-indigo-500 text-white font-mono-tech">1/2 AND</span>';
+              } else if (isOn) {
+                cardCls = 'bg-rose-50 border-rose-300 shadow-sm';
+                statusBadge = '<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-rose-600 text-white font-mono-tech">TRIP</span>';
+              }
+              return `
+                <button data-sim-cause="${c.id}" class="w-full text-left p-3 rounded-xl border transition flex items-start justify-between gap-2 ${cardCls}">
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <span class="font-mono-tech font-bold text-xs text-slate-900">${escapeHtml(c.tag)}</span>
+                      ${c.po ? '<span class="px-1.5 py-0.5 text-[9px] font-bold rounded bg-amber-100 text-amber-800 border border-amber-300">PO</span>' : ''}
+                      ${c.andGroup ? '<span class="px-1.5 py-0.5 text-[9px] font-bold rounded bg-indigo-100 text-indigo-800 border border-indigo-300">2oo2 AND</span>' : ''}
+                    </div>
+                    <div class="text-xs text-slate-600 mt-0.5">${escapeHtml(c.service)}</div>
+                  </div>
+                  <div class="shrink-0">${statusBadge}</div>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        `;
+      }).join('');
+
+      causesContainer.querySelectorAll('[data-sim-cause]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const cid = btn.getAttribute('data-sim-cause');
+          if (state.simActiveCauses.has(cid)) state.simActiveCauses.delete(cid);
+          else state.simActiveCauses.add(cid);
+          renderSimulator(sys);
+        });
+      });
+
+      // Effects / FCE Cards
+      const effGrid = document.getElementById('sim-effects-grid');
+      effGrid.innerHTML = sys.effects.map(e => {
+        const trig = evalRes.triggeredEffects[e.tag];
+        const isTripped = Boolean(trig);
+        const cardCls = isTripped
+          ? 'bg-rose-50 border-rose-300 fce-tripped-pulse'
+          : 'bg-slate-50 border-slate-200';
+        const codesHtml = isTripped
+          ? Array.from(trig.actions).map(code => badgeHtml(code, 'sm')).join(' ')
+          : '<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-700 font-mono-tech">NORMAL</span>';
+        const linkBtn = e.linkSystem
+          ? `<button data-sim-jump="${e.linkSystem}" class="mt-2 inline-flex items-center gap-1 text-[11px] font-semibold text-violet-700 hover:underline">เปิดระบบ ${e.linkSystem} →</button>`
+          : '';
+        return `
+          <div class="p-3 rounded-xl border transition flex flex-col justify-between ${cardCls}">
+            <div>
+              <div class="flex items-start justify-between gap-2">
+                <span class="font-mono-tech font-bold text-xs text-slate-900">${escapeHtml(e.tag)}</span>
+                <div class="flex items-center gap-1 shrink-0">${codesHtml}</div>
+              </div>
+              <div class="text-xs text-slate-600 mt-1">${escapeHtml(e.service)}</div>
+            </div>
+            <div class="mt-2 pt-2 border-t border-slate-200/70 flex items-center justify-between gap-1 text-[10px]">
+              <span class="text-slate-400">${escapeHtml(e.group)}</span>
+              ${isTripped ? `<span class="font-mono-tech text-rose-700 font-semibold truncate max-w-[160px]" title="${escapeHtml(trig.byCauses.join(', '))}">โดย: ${escapeHtml(trig.byCauses.join(', '))}</span>` : ''}
+            </div>
+            ${linkBtn}
+          </div>
+        `;
+      }).join('');
+
+      effGrid.querySelectorAll('[data-sim-jump]').forEach(btn => {
+        btn.addEventListener('click', () => openSystem(btn.getAttribute('data-sim-jump'), 'SIMULATOR'));
+      });
+    }
+
+    // =========================================================================
+    // CSV EXPORT (UTF-8 BOM)
+    // =========================================================================
+    function exportCurrentSystemCsv() {
+      const sys = getSystemById(state.activeSystemId);
+      if (!sys) return;
+      const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      const headers = ['No.', 'Cause Tag', 'Service', 'Category', 'Logic / Note', ...sys.effects.map(e => `${e.tag} (${e.service})`)];
+      const rows = sys.causes.map((c, idx) => [
+        idx + 1,
+        c.tag,
+        c.service,
+        c.category,
+        c.logic || '',
+        ...sys.effects.map(e => c.actions[e.tag] || '')
+      ]);
+      const csv = '\uFEFF' + [headers, ...rows].map(r => r.map(esc).join(',')).join('\r\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `SRU_Unit18_${sys.id.replace(/[^A-Za-z0-9_-]/g, '_')}_CE_Matrix.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    // =========================================================================
+    // EVENT LISTENERS & INIT
+    // =========================================================================
+    document.getElementById('brand-home-btn').addEventListener('click', openOverview);
+    document.getElementById('btn-back-overview').addEventListener('click', openOverview);
+    document.getElementById('global-search-input').addEventListener('input', handleGlobalSearch);
+    document.getElementById('global-search-clear').addEventListener('click', () => {
+      document.getElementById('global-search-input').value = '';
+      handleGlobalSearch();
+    });
+
+    document.getElementById('mode-matrix-btn').addEventListener('click', () => {
+      state.workspaceMode = 'MATRIX';
+      renderWorkspace();
+    });
+    document.getElementById('mode-sim-btn').addEventListener('click', () => {
+      state.workspaceMode = 'SIMULATOR';
+      renderWorkspace();
+    });
+    document.getElementById('btn-export-csv').addEventListener('click', exportCurrentSystemCsv);
+
+    document.getElementById('matrix-search').addEventListener('input', (e) => {
+      state.matrixSearch = e.target.value;
+      renderMatrix(getSystemById(state.activeSystemId));
+    });
+    document.getElementById('matrix-cat-filter').addEventListener('change', (e) => {
+      state.matrixCat = e.target.value;
+      renderMatrix(getSystemById(state.activeSystemId));
+    });
+    document.getElementById('matrix-eff-filter').addEventListener('change', (e) => {
+      state.matrixEffGroup = e.target.value;
+      renderMatrix(getSystemById(state.activeSystemId));
+    });
+    document.getElementById('matrix-reset-filter').addEventListener('click', () => {
+      state.matrixSearch = '';
+      state.matrixCat = 'ALL';
+      state.matrixEffGroup = 'ALL';
+      const sys = getSystemById(state.activeSystemId);
+      populateMatrixFilters(sys);
+      renderMatrix(sys);
+    });
+
+    document.getElementById('sim-reset-btn').addEventListener('click', () => {
+      state.simActiveCauses = new Set();
+      state.simPoEnabled = false;
+      renderSimulator(getSystemById(state.activeSystemId));
+    });
+    document.getElementById('sim-toggle-po-btn').addEventListener('click', () => {
+      state.simPoEnabled = !state.simPoEnabled;
+      renderSimulator(getSystemById(state.activeSystemId));
+    });
+
+    // Boot: Default Home Page = Overview (ภาพรวมทั้งหมด)
+    renderTopNav();
+    renderOverview();
+  </script>
+</body>
+</html>

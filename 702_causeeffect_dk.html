@@ -1,0 +1,1478 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cause &amp; Effect Interlock Matrix — Unit 15</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans Thai"', 'Inter', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Noto Sans Thai', 'Inter', system-ui, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .font-mono-tech {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    /* Matrix vertical headers */
+    .effect-header-cell {
+      vertical-align: bottom;
+      padding: 0 !important;
+      min-width: 44px;
+      max-width: 52px;
+      width: 46px;
+    }
+    .effect-header-inner {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      height: 215px;
+      padding: 6px 2px 8px 2px;
+      gap: 6px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .vertical-text {
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-height: 165px;
+      line-height: 1.15;
+    }
+    /* Sticky matrix columns */
+    .matrix-scroll {
+      overflow-x: auto;
+      overflow-y: auto;
+      max-height: 68vh;
+    }
+    .sticky-col-idx {
+      position: sticky;
+      left: 0;
+      z-index: 20;
+    }
+    .sticky-col-tag {
+      position: sticky;
+      left: 38px;
+      z-index: 20;
+    }
+    .sticky-col-service {
+      position: sticky;
+      left: 174px;
+      z-index: 20;
+      box-shadow: 2px 0 6px -2px rgba(15, 23, 42, 0.12);
+    }
+    thead th {
+      position: sticky;
+      top: 0;
+      z-index: 25;
+    }
+    thead th.sticky-col-idx,
+    thead th.sticky-col-tag,
+    thead th.sticky-col-service {
+      z-index: 35;
+    }
+    /* Crosshair dimming */
+    .dimmed-row {
+      opacity: 0.28;
+      transition: opacity 0.15s ease;
+    }
+    .dimmed-col {
+      opacity: 0.25;
+      transition: opacity 0.15s ease;
+    }
+    .highlighted-row td {
+      background-color: #eff6ff !important;
+    }
+    .highlighted-col {
+      background-color: #eff6ff !important;
+    }
+    .highlighted-intersection {
+      outline: 2px solid #2563eb;
+      outline-offset: -2px;
+    }
+    @media (max-width: 768px) {
+      .sticky-col-service {
+        position: static;
+        box-shadow: none;
+      }
+      .sticky-col-tag {
+        box-shadow: 2px 0 6px -2px rgba(15, 23, 42, 0.12);
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Header -->
+  <header class="bg-[#0b1120] text-white border-b border-slate-800/80 sticky top-0 z-40 shadow-md">
+    <div class="max-w-[1600px] mx-auto px-4 sm:px-6">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between py-3.5 gap-3">
+        <!-- Brand -->
+        <div class="flex items-center gap-3.5">
+          <div class="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center shrink-0 shadow-sm">
+            <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h10M4 18h6m5-2l2 2 4-4" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-lg font-bold tracking-tight text-white leading-snug">Cause &amp; Effect Interlock Matrix</h1>
+            <p class="text-xs text-slate-400">Unit 15 Shutdown &amp; Process Systems (8 Interlocks)</p>
+          </div>
+        </div>
+
+        <!-- Group Navigation Tabs (Segmented Dark Container) -->
+        <nav id="group-tabs" class="flex items-center gap-1 bg-slate-900/90 border border-slate-800 rounded-xl p-1 overflow-x-auto" aria-label="Unit Groups"></nav>
+      </div>
+    </div>
+  </header>
+
+  <!-- Sub-bar: System Pills + View Switcher (hidden on Overview) -->
+  <div id="system-subbar" class="bg-white border-b border-slate-200 shadow-xs">
+    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-2.5 flex flex-col md:flex-row md:items-center md:justify-between gap-2.5">
+      <div id="system-pills" class="flex items-center gap-1.5 flex-wrap"></div>
+      <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-lg self-start md:self-auto shrink-0 border border-slate-200">
+        <button id="btn-view-matrix" type="button" class="px-3 py-1.5 rounded-md text-xs font-semibold transition flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M3 14h18M10 3v18M14 3v18M5 3h14a2 2 0 012 2v14a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2z" />
+          </svg>
+          ตารางเมทริกซ์
+        </button>
+        <button id="btn-view-sim" type="button" class="px-3 py-1.5 rounded-md text-xs font-semibold transition flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+          </svg>
+          จำลองการทำงาน
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 py-6">
+    <!-- MATRIX VIEW -->
+    <section id="view-matrix" class="hidden space-y-4"></section>
+
+    <!-- SIMULATOR VIEW -->
+    <section id="view-sim" class="hidden space-y-4"></section>
+
+    <!-- OVERVIEW VIEW (DEFAULT HOME) -->
+    <section id="view-overview" class="space-y-5"></section>
+  </main>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden bg-slate-900 text-white text-xs font-medium px-4 py-2.5 rounded-lg shadow-lg border border-slate-700 flex items-center gap-2"></div>
+
+  <script>
+    // =========================================================================
+    // 1. VERBATIM ENGINEERING DATA (UNIT 15 — 8 INTERLOCK SYSTEMS)
+    // =========================================================================
+    const ACTION_META = {
+      C:  { code: 'C',  label: 'Close Valve',        th: 'ปิดวาล์ว',             bg: 'bg-rose-100',    text: 'text-rose-800',    border: 'border-rose-300',    simBadge: 'CLOSED (C)',      simColor: 'rose' },
+      O:  { code: 'O',  label: 'Open Valve / Louver', th: 'เปิดวาล์ว / Louvers', bg: 'bg-emerald-100', text: 'text-emerald-800', border: 'border-emerald-300', simBadge: 'OPENED (O)',      simColor: 'emerald' },
+      S:  { code: 'S',  label: 'Start Pump / Fan',   th: 'เดินเครื่องปั๊ม / พัดลม', bg: 'bg-sky-100',    text: 'text-sky-800',     border: 'border-sky-300',     simBadge: 'STARTED (S)',     simColor: 'sky' },
+      SP: { code: 'SP', label: 'Stop Pump',          th: 'หยุดการทำงานปั๊ม',      bg: 'bg-red-100',     text: 'text-red-800',     border: 'border-red-300',     simBadge: 'STOPPED (SP)',    simColor: 'rose' },
+      X:  { code: 'X',  label: 'Initiate Interlock', th: 'สั่งทำงาน Interlock',   bg: 'bg-purple-100',  text: 'text-purple-800',  border: 'border-purple-300',  simBadge: 'INITIATED (X)',   simColor: 'purple' },
+      BP: { code: 'BP', label: 'Bypass Interlock',   th: 'บายพาสสัญญาณ',          bg: 'bg-amber-100',   text: 'text-amber-800',   border: 'border-amber-300',   simBadge: 'BYPASSED (BP)',   simColor: 'amber' },
+    };
+
+    const GROUP_META = {
+      FG:        { label: 'FG',        bg: 'bg-orange-100 text-orange-800 border-orange-300' },
+      PI:        { label: 'PI',        bg: 'bg-amber-100 text-amber-800 border-amber-300' },
+      FO:        { label: 'FO',        bg: 'bg-yellow-100 text-yellow-800 border-yellow-300' },
+      FEED:      { label: 'FEED',      bg: 'bg-blue-100 text-blue-800 border-blue-300' },
+      BYPASS:    { label: 'BP',        bg: 'bg-slate-200 text-slate-700 border-slate-300' },
+      VALVE:     { label: 'VALVE',     bg: 'bg-indigo-100 text-indigo-800 border-indigo-300' },
+      EQUIP:     { label: 'EQUIP',     bg: 'bg-cyan-100 text-cyan-800 border-cyan-300' },
+      INTERLOCK: { label: 'INTLK',     bg: 'bg-purple-100 text-purple-800 border-purple-300' },
+      PUMP:      { label: 'PUMP',      bg: 'bg-teal-100 text-teal-800 border-teal-300' },
+      LPG:       { label: 'LPG',       bg: 'bg-pink-100 text-pink-800 border-pink-300' },
+    };
+
+    const UNIT_GROUPS = [
+      { id: 'U15_HEATER', label: 'Heater, Feed & Depressuring', shortLabel: 'Heater & Feed', badgeText: 'HEATER & FEED' },
+      { id: 'U15_AMINE',  label: 'Column & Drum',               shortLabel: 'Column & Drum', badgeText: 'COLUMN & DRUM' },
+      { id: 'U15_FLARE',  label: 'Flare & FG / LPG',            shortLabel: 'Flare & LPG',   badgeText: 'FLARE & LPG' },
+      { id: 'OVERVIEW',   label: 'ภาพรวมทั้งหมด',                shortLabel: 'ภาพรวมทั้งหมด',  badgeText: 'OVERVIEW' },
+    ];
+
+    const SYSTEMS = [
+      // -----------------------------------------------------------------------
+      // 1. I-01/02/03/06
+      // -----------------------------------------------------------------------
+      {
+        id: 'I-01-02-03-06',
+        unit: 'U15_HEATER',
+        interlockNo: 'I-01/02/03/06',
+        title: '15P001A/B, 15B001, FEED, RECYCLE GAS',
+        effects: [
+          { id: 'e1',  tag: 'NV-150401A',       group: 'FG',     service: 'SHUT OFF VALVE FUEL GAS',   pid: '69-P-1-15-004-3',       kind: 'SHUTOFF' },
+          { id: 'e2',  tag: 'NV-150401B',       group: 'FG',     service: 'SHUT OFF VALVE FUEL GAS',   pid: '69-P-1-15-004-3',       kind: 'SHUTOFF' },
+          { id: 'e3',  tag: 'NV-150401C',       group: 'FG',     service: 'VENT VALVE FUEL GAS',       pid: '69-P-1-15-004-3',       kind: 'VENT' },
+          { id: 'e4',  tag: 'NV-150402A',       group: 'PI',     service: 'SHUT OFF VALVE PILOT GAS',  pid: '69-P-1-15-004-3',       kind: 'SHUTOFF' },
+          { id: 'e5',  tag: 'NV-150402B',       group: 'PI',     service: 'SHUT OFF VALVE PILOT GAS',  pid: '69-P-1-15-004-3',       kind: 'SHUTOFF' },
+          { id: 'e6',  tag: 'NV-150401C',       group: 'PI',     service: 'VENT VALVE PILOT GAS',      pid: '69-P-1-15-004-3',       kind: 'VENT' },
+          { id: 'e7',  tag: 'NV-150403',        group: 'FO',     service: 'SHUT OFF VALVE FUEL OIL',   pid: '69-P-1-15-004-3',       kind: 'SHUTOFF' },
+          { id: 'e8',  tag: 'NV-150701',        group: 'FEED',   service: 'FEED SHUT OFF VALVE',       pid: '69-P-1-15-007-3',       kind: 'SHUTOFF' },
+          { id: 'e9',  tag: 'FV-150711 NOTE 1', group: 'FEED',   service: 'FEED VALVE',                pid: '69-P-1-15-007-3',       kind: 'CONTROL_VALVE' },
+          { id: 'e10', tag: 'FY-150711',        group: 'FEED',   service: 'FEED VALVE',                pid: '69-P-1-15-007-3',       kind: 'CONTROL_VALVE' },
+          { id: 'e11', tag: '15P001A/B',        group: 'FEED',   service: 'FEED PUMP',                 pid: '69-P-1-15-007-3',       kind: 'PUMP_FAN' },
+          { id: 'e12', tag: 'FT-150711',        group: 'BYPASS', service: 'FEED FLOW LOW LOW',         pid: '69-P-1-15-007-3',       kind: 'BP_TARGET' },
+          { id: 'e13', tag: 'FT-150712A',       group: 'BYPASS', service: 'FEED FLOW LOW LOW',         pid: '69-P-1-15-007-3',       kind: 'BP_TARGET' },
+          { id: 'e14', tag: 'FT-150712B',       group: 'BYPASS', service: 'FEED FLOW LOW LOW',         pid: '69-P-1-15-007-3',       kind: 'BP_TARGET' },
+          { id: 'e15', tag: 'FT-150712C',       group: 'BYPASS', service: 'FEED FLOW LOW LOW',         pid: '69-P-1-15-007-3',       kind: 'BP_TARGET' },
+          { id: 'e16', tag: 'FT-151318',        group: 'BYPASS', service: 'RECYCLE GAS FLOW LOW LOW',  pid: '69-P-1-15-013-3 (2-2)', kind: 'BP_TARGET' },
+        ],
+        causes: [
+          { row: 1,  id: 'c1',  tag: 'FT-150712A',     pid: '69-P-1-15-007-3',       type: 'AI', vote: '2oo3', setpoint: '74.52 M3/H',   service: 'FEED FLOW LOW LOW',                          category: 'TRIP',   voteGroup: 'VG_FEED_2OO3', bypassedBy: ['c22'], actions: { e1:'C', e2:'C', e3:'O', e7:'C', e8:'C', e9:'C', e10:'C' } },
+          { row: 2,  id: 'c2',  tag: 'FT-150712B',     pid: '69-P-1-15-007-3',       type: 'AI', vote: '2oo3', setpoint: '74.52 M3/H',   service: 'FEED FLOW LOW LOW',                          category: 'TRIP',   voteGroup: 'VG_FEED_2OO3', bypassedBy: ['c22'], actions: { e1:'C', e2:'C', e3:'O', e7:'C', e8:'C', e9:'C', e10:'C' } },
+          { row: 3,  id: 'c3',  tag: 'FT-150712C',     pid: '69-P-1-15-007-3',       type: 'AI', vote: '2oo3', setpoint: '74.52 M3/H',   service: 'FEED FLOW LOW LOW',                          category: 'TRIP',   voteGroup: 'VG_FEED_2OO3', bypassedBy: ['c22'], actions: { e1:'C', e2:'C', e3:'O', e7:'C', e8:'C', e9:'C', e10:'C' } },
+          { row: 4,  id: 'c4',  tag: 'FT-151318',      pid: '69-P-1-15-013-3 (2-2)', type: 'AI', vote: '1oo1', setpoint: '12,800 NM3/H', service: 'RECYCLE GAS FLOW LOW LOW',                   category: 'TRIP',   bypassedBy: ['c23'], actions: { e1:'C', e2:'C', e3:'O', e4:'C', e5:'C', e6:'O', e7:'C', e11:'SP' } },
+          { row: 5,  id: 'c5',  tag: 'TT-150315',      pid: '69-P-1-15-003-3',       type: 'AI', vote: '1oo1', setpoint: '385 °C',       service: 'STACK TEMPERATURE (LOWER DAMP) HIGH HIGH',   category: 'TRIP',   actions: { e1:'C', e2:'C', e3:'O', e4:'C', e5:'C', e6:'O', e7:'C' } },
+          { row: 6,  id: 'c6',  tag: 'PSLL-150401',    pid: '69-P-1-15-004-3',       type: 'DI', vote: '1oo2', setpoint: '0.115 barG',   service: 'FUEL GAS PRESSURE LOW LOW',                  category: 'TRIP',   actions: { e1:'C', e2:'C', e3:'O' } },
+          { row: 7,  id: 'c7',  tag: 'PT-150413',      pid: '69-P-1-15-004-3',       type: 'AI', vote: '1oo2', setpoint: '0.115 barG',   service: 'FUEL GAS PRESSURE LOW LOW',                  category: 'TRIP',   actions: { e1:'C', e2:'C', e3:'O' } },
+          { row: 8,  id: 'c8',  tag: 'PT150402',       pid: '69-P-1-15-004-3',       type: 'AI', vote: '1oo1', setpoint: '0.590 barG',   service: 'PILOT GAS PRESSURE LOW LOW',                 category: 'TRIP',   actions: { e1:'C', e2:'C', e3:'O', e4:'C', e5:'C', e6:'O', e7:'C' } },
+          { row: 9,  id: 'c9',  tag: 'PSLL-150403',    pid: '69-P-1-15-004-3',       type: 'DI', vote: '1oo2', setpoint: '1.89 barG',    service: 'FUEL OIL PRESSURE LOW LOW',                  category: 'TRIP',   actions: { e7:'C' } },
+          { row: 10, id: 'c10', tag: 'PT-150418',      pid: '69-P-1-15-004-3',       type: 'AI', vote: '1oo2', setpoint: '2.00 barG',    service: 'FUEL OIL PRESSURE LOW LOW',                  category: 'TRIP',   actions: { e7:'C' } },
+          { row: 11, id: 'c11', tag: 'PDT-150401',     pid: '69-P-1-15-004-3',       type: 'AI', vote: '1oo2', setpoint: '1.5 barG',     service: 'ATOMIZING DIFF. PRESSURE LOW LOW',           category: 'TRIP',   actions: { e7:'C' } },
+          { row: 12, id: 'c12', tag: 'PDSLL-150402',   pid: '69-P-1-15-004-3',       type: 'DI', vote: '1oo2', setpoint: '1.3 barG',     service: 'ATOMIZING DIFF. PRESSURE LOW LOW',           category: 'TRIP',   actions: { e7:'C' } },
+          { row: 13, id: 'c13', tag: 'LSH-150460',     pid: '69-P-1-15-004-3',       type: 'DI', vote: '1oo1', setpoint: '> 50%',        service: 'FUEL GAS MIX (15D018) LEVEL HIGH NOTE 2',    category: 'TRIP',   actions: { e1:'C', e2:'C', e3:'O', e4:'C', e5:'C', e6:'O' } },
+          { row: 14, id: 'c14', tag: 'INTERLOCK I-05', pid: '69-P-1-15-012-3',       type: '',   vote: '',     setpoint: '',             service: 'DEPRESSURING (HS-151211), (HS-151222)',      category: 'ESD',    actions: { e1:'C', e2:'C', e3:'O', e4:'C', e5:'C', e6:'O', e7:'C', e8:'C', e9:'C', e10:'C', e11:'SP' } },
+          { row: 16, id: 'c16', tag: 'HS-150305',      pid: '69-P-1-15-003-3',       type: '',   vote: '',     setpoint: '',             service: 'FUEL GAS BYPASS',                            category: 'BYPASS', actions: { e1:'O', e2:'O', e3:'C' } },
+          { row: 17, id: 'c17', tag: 'HS-150306',      pid: '69-P-1-15-006-3',       type: '',   vote: '',     setpoint: '',             service: 'PILOT GAS BYPASS',                           category: 'BYPASS', actions: { e4:'O', e5:'O', e6:'C' } },
+          { row: 18, id: 'c18', tag: 'HS-150307',      pid: '69-P-1-15-003-3',       type: '',   vote: '',     setpoint: '',             service: 'FUEL GAS BYPASS',                            category: 'BYPASS', actions: { e7:'O' } },
+          { row: 19, id: 'c19', tag: 'HS-150334',      pid: '69-P-1-15-003-3',       type: '',   vote: '',     setpoint: '',             service: 'EMERGENCY SHUTDOWN',                         category: 'ESD',    actions: { e1:'C', e2:'C', e3:'O', e4:'C', e5:'C', e6:'O', e7:'C' } },
+          { row: 20, id: 'c20', tag: 'HS-150202',      pid: '69-P-1-15-002-3',       type: '',   vote: '',     setpoint: '',             service: 'EMERGENCY STOP PUMP',                        category: 'ESD',    actions: { e11:'SP' } },
+          { row: 21, id: 'c21', tag: 'HS-150203',      pid: '69-P-1-15-003-3',       type: '',   vote: '',     setpoint: '',             service: 'EMERGENCY STOP PUMP',                        category: 'ESD',    actions: { e11:'SP' } },
+          { row: 22, id: 'c22', tag: 'HS-150708',      pid: '69-P-1-15-007-3',       type: '',   vote: '',     setpoint: '',             service: 'BYPASS FSLL-150711/12A-C',                   category: 'BYPASS', actions: { e8:'O', e9:'O', e12:'BP', e13:'BP', e14:'BP', e15:'BP' } },
+          { row: 23, id: 'c23', tag: 'HS-151318',      pid: '69-P-1-15-013-3 (2-2)', type: '',   vote: '',     setpoint: '',             service: 'BYPASS FSLL-151318',                         category: 'BYPASS', actions: { e16:'BP' } },
+        ],
+        presets: [
+          { label: 'Feed Flow LL (2oo3)', causes: ['c1', 'c2'] },
+          { label: 'Recycle Gas LL', causes: ['c4'] },
+          { label: 'Depressuring I-05', causes: ['c14'] },
+          { label: 'Bypass Feed Flow', causes: ['c1', 'c2', 'c22'] },
+        ],
+      },
+
+      // -----------------------------------------------------------------------
+      // 2. I-04
+      // -----------------------------------------------------------------------
+      {
+        id: 'I-04',
+        unit: 'U15_AMINE',
+        interlockNo: 'I-04',
+        title: 'LOW LOW LEVEL OF 15D002',
+        effects: [
+          { id: 'e1', tag: 'LV-150805', group: 'VALVE',  service: 'HOT SEPARATOR TO 15C001 VALVE',         pid: '69-P-1-15-008-3', kind: 'CONTROL_VALVE' },
+          { id: 'e2', tag: 'LT-150805', group: 'BYPASS', service: '15D002 HOT SEPARATOR DRUM LEVEL LOW LOW', pid: '69-P-1-15-008-3', kind: 'BP_TARGET' },
+        ],
+        causes: [
+          { row: 1, id: 'c1', tag: 'LT-150805', pid: '69-P-1-15-008-3', type: 'AI', vote: '1oo1', setpoint: '10%', service: '15D002 HOT SEPARATOR DRUM LEVEL LOW LOW', category: 'TRIP',   bypassedBy: ['c4'], actions: { e1:'C' } },
+          { row: 3, id: 'c3', tag: 'HS-150810', pid: '69-P-1-15-008-3', type: '',   vote: '',     setpoint: '',    service: 'EMERGENCY',                               category: 'ESD',    actions: { e1:'C' } },
+          { row: 4, id: 'c4', tag: 'HS-150809', pid: '69-P-1-15-008-3', type: '',   vote: '',     setpoint: '',    service: 'BYPASS LSLL-150805',                      category: 'BYPASS', actions: { e2:'BP' } },
+        ],
+        presets: [
+          { label: '15D002 Level LL', causes: ['c1'] },
+          { label: 'Emergency Close', causes: ['c3'] },
+          { label: 'Trip + Bypass Active', causes: ['c1', 'c4'] },
+        ],
+      },
+
+      // -----------------------------------------------------------------------
+      // 3. I-05
+      // -----------------------------------------------------------------------
+      {
+        id: 'I-05',
+        unit: 'U15_HEATER',
+        interlockNo: 'I-05',
+        title: 'DEPRESSURING',
+        effects: [
+          { id: 'e1', tag: '15E006 FAN',     group: 'EQUIP',     service: '',                             pid: '69-P-1-15-009-3', kind: 'PUMP_FAN' },
+          { id: 'e2', tag: '15E006 LOUVERS', group: 'EQUIP',     service: '',                             pid: '69-P-1-15-009-3', kind: 'CONTROL_VALVE' },
+          { id: 'e3', tag: 'PV-151232A',     group: 'VALVE',     service: '',                             pid: '69-P-1-15-012-3', kind: 'CONTROL_VALVE' },
+          { id: 'e4', tag: 'FV-152939',      group: 'VALVE',     service: '',                             pid: '69-P-1-15-009-3', kind: 'CONTROL_VALVE' },
+          { id: 'e5', tag: 'HV-151211',      group: 'VALVE',     service: '',                             pid: '69-P-1-15-012-3', kind: 'SHUTOFF' },
+          { id: 'e6', tag: 'I-01',           group: 'INTERLOCK', service: 'FEED PUMP 15P001A/B',          pid: '69-P-1-15-012-3', kind: 'INTERLOCK_SEQ' },
+          { id: 'e7', tag: 'I-02',           group: 'INTERLOCK', service: '15B001 REACTOR CHARGE HEATER', pid: '69-P-1-15-003-3', kind: 'INTERLOCK_SEQ' },
+          { id: 'e8', tag: 'I-03',           group: 'INTERLOCK', service: 'LOSS OF FEED',                 pid: '69-P-1-15-007-3', kind: 'INTERLOCK_SEQ' },
+        ],
+        causes: [
+          { row: 1, id: 'c1', tag: 'HS-151211', pid: '69-P-1-15-012-3', type: '', vote: '', setpoint: '', service: 'DEPRESSURING', category: 'ESD', actions: { e1:'S', e2:'O', e3:'C', e4:'C', e5:'O', e6:'X', e7:'X', e8:'X' } },
+          { row: 2, id: 'c2', tag: 'HS-151222', pid: '69-P-1-15-012-3', type: '', vote: '', setpoint: '', service: 'DEPRESSURING', category: 'ESD', actions: { e1:'S', e2:'O', e3:'C', e4:'C', e5:'O', e6:'X', e7:'X', e8:'X' } },
+        ],
+        presets: [
+          { label: 'Trigger HS-151211', causes: ['c1'] },
+          { label: 'Trigger HS-151222', causes: ['c2'] },
+        ],
+      },
+
+      // -----------------------------------------------------------------------
+      // 4. I-10
+      // -----------------------------------------------------------------------
+      {
+        id: 'I-10',
+        unit: 'U15_AMINE',
+        interlockNo: 'I-10',
+        title: '15C003 AMINE ABSORBER LEVEL',
+        effects: [
+          { id: 'e1', tag: 'LV-151115A', group: 'VALVE',  service: 'RICH AMINE TO ARU VALVE',             pid: '69-P-1-15-011-3', kind: 'CONTROL_VALVE' },
+          { id: 'e2', tag: 'LV-151115B', group: 'VALVE',  service: 'RICH AMINE TO ARU VALVE',             pid: '69-P-1-15-011-3', kind: 'CONTROL_VALVE' },
+          { id: 'e3', tag: 'LT-151115',  group: 'BYPASS', service: '15C003 AMINE ABSORBER LEVEL LOW LOW', pid: '69-P-1-15-011-3', kind: 'BP_TARGET' },
+        ],
+        causes: [
+          { row: 1, id: 'c1', tag: 'LT-151115', pid: '69-P-1-15-011-3', type: 'AI', vote: '1oo1', setpoint: '0.4%', service: '15C003 AMINE ABSORBER LEVEL LOW LOW', category: 'TRIP',   bypassedBy: ['c3'], actions: { e1:'C', e2:'C' } },
+          { row: 3, id: 'c3', tag: 'HS-151115', pid: '69-P-1-15-011-3', type: '',   vote: '',     setpoint: '',     service: 'BYPASS LSLL-151115',                  category: 'BYPASS', actions: { e3:'BP' } },
+        ],
+        presets: [
+          { label: 'Absorber Level LL', causes: ['c1'] },
+          { label: 'Bypass LSLL-151115', causes: ['c1', 'c3'] },
+        ],
+      },
+
+      // -----------------------------------------------------------------------
+      // 5. I-11
+      // -----------------------------------------------------------------------
+      {
+        id: 'I-11',
+        unit: 'U15_AMINE',
+        interlockNo: 'I-11',
+        title: '15D004 RECYCLE GAS COMP. K.O. DRUM',
+        effects: [
+          { id: 'e1', tag: 'LV-151218',   group: 'VALVE',  service: 'DRAIN TO 15C003 BTMS VALVE',     pid: '69-P-1-15-012-3', kind: 'CONTROL_VALVE' },
+          { id: 'e2', tag: 'LSLL-151218', group: 'BYPASS', service: '15D004 K.O. DRUM LEVEL LOW LOW', pid: '69-P-1-15-012-3', kind: 'BP_TARGET' },
+        ],
+        causes: [
+          { row: 1, id: 'c1', tag: 'LT-151218', pid: '69-P-1-15-012-3', type: 'AI', vote: '1oo1', setpoint: '20%', service: '15D004 K.O. DRUM LEVEL LOW LOW', category: 'TRIP',   bypassedBy: ['c3'], actions: { e1:'C' } },
+          { row: 3, id: 'c3', tag: 'HS-151218', pid: '69-P-1-15-012-3', type: '',   vote: '',     setpoint: '',    service: 'BYPASS LSLL-151218',             category: 'BYPASS', actions: { e2:'BP' } },
+        ],
+        presets: [
+          { label: 'K.O. Drum Level LL', causes: ['c1'] },
+          { label: 'Bypass LSLL-151218', causes: ['c1', 'c3'] },
+        ],
+      },
+
+      // -----------------------------------------------------------------------
+      // 6. I-19
+      // -----------------------------------------------------------------------
+      {
+        id: 'I-19',
+        unit: 'U15_AMINE',
+        interlockNo: 'I-19',
+        title: '15C003 LEAN AMINE FEED',
+        effects: [
+          { id: 'e1', tag: 'NV-151117B', group: 'VALVE', service: 'SHUT-OFF VALVE ON LEAN AMINE SUPPLY TO 15C003', pid: '69-P-1-15-011-3', kind: 'SHUTOFF' },
+        ],
+        causes: [
+          { row: 1, id: 'c1', tag: 'FT-151117C', pid: '69-P-1-15-011-3', type: 'AI', vote: '1oo1', setpoint: '0.6 M3/H', service: 'LEAN AMINE SUPPLY TO 15C003 FLOW LOW LOW', category: 'TRIP', actions: { e1:'C' } },
+        ],
+        presets: [
+          { label: 'Lean Amine Flow LL', causes: ['c1'] },
+        ],
+      },
+
+      // -----------------------------------------------------------------------
+      // 7. I-20 / 21
+      // -----------------------------------------------------------------------
+      {
+        id: 'I-20-21',
+        unit: 'U15_FLARE',
+        interlockNo: 'I-20 / 21',
+        title: '15D016 ON PLOT FLARE SYSTEM / 15P013A/B FLARE K.O. DRUM PUMP',
+        effects: [
+          { id: 'e1', tag: '15P013A', group: 'PUMP', service: 'ON-PLOT FLARE K.O. DRUM PUMP', pid: '69-P-1-15-045-3', kind: 'PUMP_FAN' },
+          { id: 'e2', tag: '15P013B', group: 'PUMP', service: 'ON-PLOT FLARE K.O. DRUM PUMP', pid: '69-P-1-15-045-3', kind: 'PUMP_FAN' },
+        ],
+        causes: [
+          { row: 1, id: 'c1', tag: 'LT-154503A/B/C', pid: '69-P-1-15-045-3', type: 'AI', vote: '2oo3', setpoint: '50% (500 mm)',   service: '15D016 FLARE K.O. DRUM LEVEL HIGH HIGH NOTE 1', category: 'TRIP', actions: { e1:'S',  e2:'S'  } },
+          { row: 2, id: 'c2', tag: 'LT-154503A/B/C', pid: '69-P-1-15-045-3', type: 'AI', vote: '2oo3', setpoint: '37.5% (400 mm)', service: '15D016 FLARE K.O. DRUM LEVEL HIGH NOTE 2',      category: 'TRIP', actions: { e1:'S',  e2:'S'  } },
+          { row: 4, id: 'c4', tag: 'LT-154503A/B/C', pid: '69-P-1-15-045-3', type: 'AI', vote: '2oo3', setpoint: '25% (300 mm)',   service: '15D016 FLARE K.O. DRUM LEVEL LOW NOTE 3',       category: 'TRIP', actions: { e1:'SP', e2:'SP' } },
+        ],
+        presets: [
+          { label: 'Level High High (Start)', causes: ['c1'] },
+          { label: 'Level High (Start)',      causes: ['c2'] },
+          { label: 'Level Low (Stop)',        causes: ['c4'] },
+        ],
+      },
+
+      // -----------------------------------------------------------------------
+      // 8. I-22 / I-23A / I-23B / I-24
+      // -----------------------------------------------------------------------
+      {
+        id: 'I-22-23-24',
+        unit: 'U15_FLARE',
+        interlockNo: 'I-22 / I-23A / I-23B / I-24',
+        title: '15D027 FG MIXING DRUM 2 / 15E024A/B LPG EVAPORATOR',
+        effects: [
+          { id: 'e1', tag: 'NV-154401',     group: 'FG',  service: 'SHUT OFF VALVE ON NEW FUEL GAS SUPPLY HEADER', pid: '69-P-1-15-044-3', kind: 'SHUTOFF' },
+          { id: 'e2', tag: 'NV-154067',     group: 'LPG', service: 'SHUT OFF VALVE ON LPG SUPPLY TO 15E024A',      pid: '69-P-1-15-040-3', kind: 'SHUTOFF' },
+          { id: 'e3', tag: 'NV-154068',     group: 'LPG', service: 'SHUT OFF VALVE ON LPG SUPPLY TO 15E024B',      pid: '69-P-1-15-040-3', kind: 'SHUTOFF' },
+          { id: 'e4', tag: 'NV-154004A/B',  group: 'LPG', service: 'SHUT OFF VALVE ON LPG SUPPLY TO 15E024A/B',    pid: '69-P-1-15-040-3', kind: 'SHUTOFF' },
+        ],
+        causes: [
+          { row: 1, id: 'c1', tag: 'LT-154402A/B/C', pid: '69-P-1-15-044-3', type: 'AI', vote: '2oo3', setpoint: '88.2%(1000 mm)', service: '15D027 FUEL GAS MIXING DRUM 2 LEVEL HIGH HIGH', category: 'TRIP', actions: { e1:'C' } },
+          { row: 3, id: 'c3', tag: 'LT-154067',      pid: '69-P-1-15-040-3', type: 'AI', vote: '1oo1', setpoint: '50%',            service: '15E024A LPG VAPORIZER LEVEL HIGH HIGH',         category: 'TRIP', actions: { e2:'C' } },
+          { row: 5, id: 'c5', tag: 'LT-154068',      pid: '69-P-1-15-040-3', type: 'AI', vote: '1oo1', setpoint: '50%',            service: '15E024B LPG VAPORIZER LEVEL HIGH HIGH',         category: 'TRIP', actions: { e3:'C' } },
+          { row: 7, id: 'c7', tag: 'PT-154004',      pid: '69-P-1-15-040-3', type: 'AI', vote: '1oo1', setpoint: '4 barg',         service: '15E024A/B LPG VAPORIZER OUTLET PRESSURE HIGH',  category: 'TRIP', actions: { e4:'C' } },
+          { row: 8, id: 'c8', tag: 'PT-154004',      pid: '69-P-1-15-040-3', type: 'AI', vote: '1oo1', setpoint: '2 barg',         service: '15E024A/B LPG VAPORIZER OUTLET PRESSURE HIGH',  category: 'TRIP', actions: { e4:'O' } },
+        ],
+        presets: [
+          { label: '15D027 Level HH',    causes: ['c1'] },
+          { label: '15E024A/B Level HH', causes: ['c3', 'c5'] },
+          { label: 'Outlet Press 4 barg (Close)', causes: ['c7'] },
+          { label: 'Outlet Press 2 barg (Open)',  causes: ['c8'] },
+        ],
+      },
+    ];
+
+    // =========================================================================
+    // 2. APPLICATION STATE (DEFAULT HOME = OVERVIEW)
+    // =========================================================================
+    const state = {
+      activeGroup: 'OVERVIEW',
+      activeSystemId: 'I-01-02-03-06',
+      activeView: 'matrix', // 'matrix' | 'sim'
+      searchQuery: '',
+      categoryFilter: 'ALL', // 'ALL' | 'TRIP' | 'ESD' | 'BYPASS'
+      effectGroupFilter: 'ALL',
+      selectedCauseId: null,
+      selectedEffectId: null,
+      overviewSearch: '',
+      simActive: {},
+    };
+
+    function getActiveSystem() {
+      return SYSTEMS.find((s) => s.id === state.activeSystemId) || SYSTEMS[0];
+    }
+
+    function getSimSet(sysId) {
+      if (!state.simActive[sysId]) {
+        state.simActive[sysId] = new Set();
+      }
+      return state.simActive[sysId];
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span><span>${escapeHtml(msg)}</span>`;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+
+    function getUsedCodes(sys) {
+      const set = new Set();
+      sys.causes.forEach((c) => {
+        Object.values(c.actions).forEach((code) => set.add(code));
+      });
+      return Array.from(set);
+    }
+
+    // =========================================================================
+    // 3. RENDER HEADER TABS & SUBBAR
+    // =========================================================================
+    function renderNavigation() {
+      const tabsEl = document.getElementById('group-tabs');
+      tabsEl.innerHTML = UNIT_GROUPS.map((g) => {
+        const isActive = state.activeGroup === g.id;
+        const isOverview = g.id === 'OVERVIEW';
+        const count = SYSTEMS.filter((s) => s.unit === g.id).length;
+        const cls = isActive
+          ? 'bg-blue-600 text-white shadow-sm'
+          : 'text-slate-200 hover:bg-slate-800/80 hover:text-white';
+        return `
+          <button type="button" data-group="${g.id}"
+            class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition flex items-center gap-1.5 ${cls}">
+            <span>${escapeHtml(g.shortLabel)}</span>
+            ${isOverview ? '' : `<span class="text-xs font-normal ${isActive ? 'text-blue-100' : 'text-slate-400'}">(${count})</span>`}
+          </button>
+        `;
+      }).join('');
+
+      tabsEl.querySelectorAll('button[data-group]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const gid = btn.dataset.group;
+          state.activeGroup = gid;
+          if (gid !== 'OVERVIEW') {
+            const groupSystems = SYSTEMS.filter((s) => s.unit === gid);
+            if (!groupSystems.some((s) => s.id === state.activeSystemId)) {
+              state.activeSystemId = groupSystems[0].id;
+            }
+            resetMatrixSelections();
+          }
+          renderAll();
+        });
+      });
+
+      const subbar = document.getElementById('system-subbar');
+      if (state.activeGroup === 'OVERVIEW') {
+        subbar.classList.add('hidden');
+      } else {
+        subbar.classList.remove('hidden');
+        const groupSystems = SYSTEMS.filter((s) => s.unit === state.activeGroup);
+        const pillsEl = document.getElementById('system-pills');
+        pillsEl.innerHTML = groupSystems.map((sys) => {
+          const active = sys.id === state.activeSystemId;
+          const cls = active
+            ? 'bg-[#0b1120] text-white border-[#0b1120] shadow-sm'
+            : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50 hover:border-slate-400';
+          return `
+            <button type="button" data-sys="${sys.id}"
+              class="px-3 py-1.5 rounded-full text-xs font-semibold border transition flex items-center gap-1.5 ${cls}">
+              <span class="font-mono-tech">${escapeHtml(sys.interlockNo)}</span>
+              <span class="hidden sm:inline font-normal opacity-80 truncate max-w-[200px]">${escapeHtml(sys.title)}</span>
+            </button>
+          `;
+        }).join('');
+
+        pillsEl.querySelectorAll('button[data-sys]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.activeSystemId = btn.dataset.sys;
+            resetMatrixSelections();
+            renderAll();
+          });
+        });
+
+        const btnMat = document.getElementById('btn-view-matrix');
+        const btnSim = document.getElementById('btn-view-sim');
+        if (state.activeView === 'matrix') {
+          btnMat.className = 'px-3 py-1.5 rounded-md text-xs font-semibold transition flex items-center gap-1.5 bg-white text-slate-900 shadow-sm';
+          btnSim.className = 'px-3 py-1.5 rounded-md text-xs font-semibold transition flex items-center gap-1.5 text-slate-600 hover:text-slate-900';
+        } else {
+          btnSim.className = 'px-3 py-1.5 rounded-md text-xs font-semibold transition flex items-center gap-1.5 bg-white text-slate-900 shadow-sm';
+          btnMat.className = 'px-3 py-1.5 rounded-md text-xs font-semibold transition flex items-center gap-1.5 text-slate-600 hover:text-slate-900';
+        }
+      }
+    }
+
+    function resetMatrixSelections() {
+      state.selectedCauseId = null;
+      state.selectedEffectId = null;
+      state.effectGroupFilter = 'ALL';
+      state.categoryFilter = 'ALL';
+      state.searchQuery = '';
+    }
+
+    // =========================================================================
+    // 4. VIEW 1: INTERACTIVE MATRIX VIEW
+    // =========================================================================
+    function renderMatrixView() {
+      const container = document.getElementById('view-matrix');
+      const sys = getActiveSystem();
+      const usedCodes = getUsedCodes(sys);
+      const effectGroups = Array.from(new Set(sys.effects.map((e) => e.group)));
+
+      const q = state.searchQuery.trim().toLowerCase();
+      const filteredCauses = sys.causes.filter((c) => {
+        if (state.categoryFilter !== 'ALL' && c.category !== state.categoryFilter) return false;
+        if (!q) return true;
+        return (
+          c.tag.toLowerCase().includes(q) ||
+          c.service.toLowerCase().includes(q) ||
+          c.pid.toLowerCase().includes(q) ||
+          c.setpoint.toLowerCase().includes(q)
+        );
+      });
+
+      const filteredEffects = sys.effects.filter((e) => {
+        if (state.effectGroupFilter !== 'ALL' && e.group !== state.effectGroupFilter) return false;
+        return true;
+      });
+
+      let inspectorHtml = '';
+      if (state.selectedCauseId) {
+        const cause = sys.causes.find((c) => c.id === state.selectedCauseId);
+        if (cause) {
+          const linkedEffects = sys.effects
+            .filter((e) => cause.actions[e.id])
+            .map((e) => ({ effect: e, code: cause.actions[e.id] }));
+          inspectorHtml = `
+            <div class="bg-blue-50 border border-blue-200 rounded-xl p-3.5 flex flex-col gap-2.5 shadow-xs">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="px-2 py-0.5 text-[11px] font-bold rounded bg-blue-600 text-white">CAUSE INSPECTOR</span>
+                  <span class="font-mono-tech font-bold text-sm text-slate-900">${escapeHtml(cause.tag)}</span>
+                  <span class="text-xs text-slate-600">${escapeHtml(cause.service)}</span>
+                  ${cause.setpoint ? `<span class="px-2 py-0.5 text-[11px] font-mono-tech rounded bg-white border border-blue-200 text-blue-900">SP: ${escapeHtml(cause.setpoint)}</span>` : ''}
+                  ${cause.vote ? `<span class="px-2 py-0.5 text-[11px] font-mono-tech rounded bg-white border border-slate-200 text-slate-700">${escapeHtml(cause.vote)}</span>` : ''}
+                </div>
+                <button type="button" id="btn-clear-inspector" class="text-xs font-semibold text-blue-700 hover:text-blue-900 px-2.5 py-1 rounded-md bg-white border border-blue-200 hover:bg-blue-100 transition">
+                  ล้างการเลือก ✕
+                </button>
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                ${linkedEffects.length ? linkedEffects.map(({ effect, code }) => {
+                  const m = ACTION_META[code] || { bg: 'bg-slate-100', text: 'text-slate-800', border: 'border-slate-300', th: code };
+                  return `
+                    <div class="flex items-center gap-1.5 bg-white border border-slate-200 rounded-lg px-2.5 py-1 text-xs shadow-xs">
+                      <span class="px-1.5 py-0.5 rounded font-mono-tech font-bold text-[11px] border ${m.bg} ${m.text} ${m.border}">${escapeHtml(code)}</span>
+                      <span class="font-mono-tech font-semibold text-slate-800">${escapeHtml(effect.tag)}</span>
+                      ${effect.service ? `<span class="text-slate-500 hidden sm:inline">— ${escapeHtml(effect.service)}</span>` : ''}
+                    </div>
+                  `;
+                }).join('') : '<span class="text-xs text-slate-500">ไม่มีอุปกรณ์ที่เชื่อมต่อ</span>'}
+              </div>
+            </div>
+          `;
+        }
+      } else if (state.selectedEffectId) {
+        const eff = sys.effects.find((e) => e.id === state.selectedEffectId);
+        if (eff) {
+          const linkedCauses = sys.causes
+            .filter((c) => c.actions[eff.id])
+            .map((c) => ({ cause: c, code: c.actions[eff.id] }));
+          inspectorHtml = `
+            <div class="bg-indigo-50 border border-indigo-200 rounded-xl p-3.5 flex flex-col gap-2.5 shadow-xs">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="px-2 py-0.5 text-[11px] font-bold rounded bg-indigo-600 text-white">EFFECT INSPECTOR</span>
+                  <span class="font-mono-tech font-bold text-sm text-slate-900">${escapeHtml(eff.tag)}</span>
+                  ${eff.service ? `<span class="text-xs text-slate-600">${escapeHtml(eff.service)}</span>` : ''}
+                  <span class="px-2 py-0.5 text-[11px] font-mono-tech rounded bg-white border border-indigo-200 text-indigo-900">P&amp;ID: ${escapeHtml(eff.pid)}</span>
+                </div>
+                <button type="button" id="btn-clear-inspector" class="text-xs font-semibold text-indigo-700 hover:text-indigo-900 px-2.5 py-1 rounded-md bg-white border border-indigo-200 hover:bg-indigo-100 transition">
+                  ล้างการเลือก ✕
+                </button>
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                ${linkedCauses.length ? linkedCauses.map(({ cause, code }) => {
+                  const m = ACTION_META[code] || { bg: 'bg-slate-100', text: 'text-slate-800', border: 'border-slate-300' };
+                  return `
+                    <div class="flex items-center gap-1.5 bg-white border border-slate-200 rounded-lg px-2.5 py-1 text-xs shadow-xs">
+                      <span class="px-1.5 py-0.5 rounded font-mono-tech font-bold text-[11px] border ${m.bg} ${m.text} ${m.border}">${escapeHtml(code)}</span>
+                      <span class="font-mono-tech font-semibold text-slate-800">${escapeHtml(cause.tag)}</span>
+                      <span class="text-slate-500 hidden sm:inline">— ${escapeHtml(cause.service)}</span>
+                    </div>
+                  `;
+                }).join('') : '<span class="text-xs text-slate-500">ไม่มี Cause ที่สั่งงานอุปกรณ์นี้</span>'}
+              </div>
+            </div>
+          `;
+        }
+      }
+
+      const uniquePids = Array.from(new Set([
+        ...sys.causes.map((c) => c.pid),
+        ...sys.effects.map((e) => e.pid),
+      ].filter(Boolean)));
+
+      container.innerHTML = `
+        <!-- System Info Card -->
+        <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+          <div class="space-y-1">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="px-2.5 py-0.5 rounded-md bg-[#0b1120] text-white font-mono-tech text-xs font-bold">INTERLOCK NO. ${escapeHtml(sys.interlockNo)}</span>
+              <h2 class="text-base sm:text-lg font-bold text-slate-900">${escapeHtml(sys.title)}</h2>
+            </div>
+            <div class="flex items-center gap-3 text-xs text-slate-500 flex-wrap">
+              <span>Initiating Devices (Causes): <strong class="text-slate-800">${sys.causes.length}</strong></span>
+              <span>•</span>
+              <span>Activated Devices (Effects): <strong class="text-slate-800">${sys.effects.length}</strong></span>
+              <span>•</span>
+              <span class="font-mono-tech text-[11px]">P&amp;IDs: ${escapeHtml(uniquePids.slice(0, 4).join(', '))}${uniquePids.length > 4 ? ` (+${uniquePids.length - 4})` : ''}</span>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <button type="button" id="btn-export-csv" class="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition flex items-center gap-1.5 shadow-xs">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3" />
+              </svg>
+              Export CSV
+            </button>
+          </div>
+        </div>
+
+        <!-- Toolbar: Search + Filters + Dynamic Legend -->
+        <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-4 space-y-3">
+          <div class="flex flex-col md:flex-row md:items-center gap-2.5">
+            <div class="relative flex-1 min-w-[220px]">
+              <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 1010.5 18a7.5 7.5 0 006.15-3.35z" />
+              </svg>
+              <input id="matrix-search" type="text" value="${escapeHtml(state.searchQuery)}"
+                placeholder="ค้นหา Tag, Service, Setpoint หรือ P&ID..."
+                class="w-full pl-9 pr-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
+            </div>
+
+            <div class="flex items-center gap-1 flex-wrap" id="cause-cat-filters">
+              ${[
+                { id: 'ALL', label: 'ทั้งหมด' },
+                { id: 'TRIP', label: 'Process Trip' },
+                { id: 'ESD', label: 'ESD' },
+                { id: 'BYPASS', label: 'Bypass / Manual' },
+              ].map((cat) => {
+                const active = state.categoryFilter === cat.id;
+                return `
+                  <button type="button" data-cat="${cat.id}"
+                    class="px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition ${
+                      active
+                        ? 'bg-blue-600 text-white border-blue-600'
+                        : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                    }">${cat.label}</button>
+                `;
+              }).join('')}
+            </div>
+
+            <div class="flex items-center gap-1.5 shrink-0">
+              <label for="effect-group-select" class="text-xs text-slate-500 font-medium">กลุ่ม Effect:</label>
+              <select id="effect-group-select" class="text-xs border border-slate-200 rounded-lg px-2.5 py-1.5 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <option value="ALL" ${state.effectGroupFilter === 'ALL' ? 'selected' : ''}>ทั้งหมด (${sys.effects.length})</option>
+                ${effectGroups.map((g) => `
+                  <option value="${escapeHtml(g)}" ${state.effectGroupFilter === g ? 'selected' : ''}>${escapeHtml(g)} (${sys.effects.filter((e) => e.group === g).length})</option>
+                `).join('')}
+              </select>
+            </div>
+          </div>
+
+          <!-- Dynamic Action Code Legend -->
+          <div class="flex items-center gap-2 flex-wrap pt-2.5 border-t border-slate-100">
+            <span class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">สัญลักษณ์ในตารางนี้:</span>
+            ${usedCodes.map((code) => {
+              const m = ACTION_META[code] || { bg: 'bg-slate-100', text: 'text-slate-800', border: 'border-slate-300', label: code, th: '' };
+              return `
+                <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border text-[11px] ${m.bg} ${m.text} ${m.border}">
+                  <strong class="font-mono-tech">${escapeHtml(code)}</strong>
+                  <span>${escapeHtml(m.label)} (${escapeHtml(m.th)})</span>
+                </span>
+              `;
+            }).join('')}
+            <span class="text-[11px] text-slate-400 ml-auto hidden xl:inline">คลิกแถว Cause หรือหัวคอลัมน์ Effect เพื่อดูความสัมพันธ์แบบ Crosshair</span>
+          </div>
+        </div>
+
+        ${inspectorHtml}
+
+        <!-- Matrix Table -->
+        <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden">
+          <div class="matrix-scroll">
+            <table class="w-full border-collapse text-xs">
+              <thead>
+                <tr class="bg-slate-100 border-b-2 border-slate-300 text-slate-700">
+                  <th class="sticky-col-idx bg-slate-100 border-r border-slate-200 px-2 py-2 text-center font-bold w-[38px]">#</th>
+                  <th class="sticky-col-tag bg-slate-100 border-r border-slate-200 px-2.5 py-2 text-left font-bold min-w-[136px]">TAG NUMBER</th>
+                  <th class="sticky-col-service bg-slate-100 border-r border-slate-300 px-2.5 py-2 text-left font-bold min-w-[215px]">SERVICE</th>
+                  <th class="bg-slate-100 border-r border-slate-200 px-2 py-2 text-left font-bold min-w-[125px]">P&amp;ID</th>
+                  <th class="bg-slate-100 border-r border-slate-200 px-1.5 py-2 text-center font-bold w-[44px]">TYPE</th>
+                  <th class="bg-slate-100 border-r border-slate-200 px-1.5 py-2 text-center font-bold w-[48px]">VOTE</th>
+                  <th class="bg-slate-100 border-r-2 border-slate-300 px-2 py-2 text-left font-bold min-w-[100px]">SETPOINT</th>
+                  ${filteredEffects.map((e) => {
+                    const gm = GROUP_META[e.group] || { label: e.group, bg: 'bg-slate-100 text-slate-700 border-slate-300' };
+                    const isSelectedCol = state.selectedEffectId === e.id;
+                    const isLinkedToCause = state.selectedCauseId && sys.causes.find((c) => c.id === state.selectedCauseId)?.actions[e.id];
+                    const dimCol = (state.selectedEffectId && !isSelectedCol) || (state.selectedCauseId && !isLinkedToCause);
+                    return `
+                      <th data-effect-col="${e.id}" title="${escapeHtml(e.tag)}${e.service ? ' — ' + e.service : ''} (${escapeHtml(e.pid)})"
+                        class="effect-header-cell border-r border-slate-200 bg-slate-50 hover:bg-blue-50 transition ${isSelectedCol ? 'highlighted-col' : ''} ${dimCol ? 'dimmed-col' : ''}">
+                        <div class="effect-header-inner">
+                          <span class="px-1 py-0.5 rounded text-[9px] font-mono-tech font-bold border ${gm.bg}">${escapeHtml(gm.label)}</span>
+                          <div class="vertical-text font-mono-tech font-bold text-[11px] text-slate-900">${escapeHtml(e.tag)}</div>
+                          ${e.service ? `<div class="vertical-text text-[9px] text-slate-500 max-h-[80px] hidden sm:block">${escapeHtml(e.service)}</div>` : ''}
+                        </div>
+                      </th>
+                    `;
+                  }).join('')}
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-200">
+                ${filteredCauses.length === 0 ? `
+                  <tr>
+                    <td colspan="${7 + filteredEffects.length}" class="py-10 text-center text-slate-500">
+                      ไม่พบรายการ Cause ที่ตรงกับเงื่อนไขการค้นหา
+                    </td>
+                  </tr>
+                ` : filteredCauses.map((c) => {
+                  const isSelectedRow = state.selectedCauseId === c.id;
+                  const isLinkedToEff = state.selectedEffectId && c.actions[state.selectedEffectId];
+                  const dimRow = (state.selectedCauseId && !isSelectedRow) || (state.selectedEffectId && !isLinkedToEff);
+                  const catDot = c.category === 'ESD'
+                    ? 'bg-rose-500'
+                    : c.category === 'BYPASS'
+                      ? 'bg-amber-500'
+                      : 'bg-blue-500';
+                  return `
+                    <tr data-cause-row="${c.id}" class="hover:bg-slate-50 cursor-pointer transition ${isSelectedRow ? 'highlighted-row' : ''} ${dimRow ? 'dimmed-row' : ''}">
+                      <td class="sticky-col-idx bg-white border-r border-slate-200 px-2 py-2 text-center font-mono-tech text-[11px] text-slate-500">${c.row}</td>
+                      <td class="sticky-col-tag bg-white border-r border-slate-200 px-2.5 py-2 font-mono-tech font-semibold text-slate-900 whitespace-nowrap">
+                        <span class="inline-block w-1.5 h-1.5 rounded-full ${catDot} mr-1.5 align-middle"></span>${escapeHtml(c.tag)}
+                      </td>
+                      <td class="sticky-col-service bg-white border-r border-slate-300 px-2.5 py-2 text-slate-700">${escapeHtml(c.service)}</td>
+                      <td class="border-r border-slate-200 px-2 py-2 font-mono-tech text-[11px] text-slate-500 whitespace-nowrap">${escapeHtml(c.pid)}</td>
+                      <td class="border-r border-slate-200 px-1.5 py-2 text-center font-mono-tech text-[11px] text-slate-600">${escapeHtml(c.type || '—')}</td>
+                      <td class="border-r border-slate-200 px-1.5 py-2 text-center font-mono-tech text-[11px] text-slate-600">${escapeHtml(c.vote || '—')}</td>
+                      <td class="border-r-2 border-slate-300 px-2 py-2 font-mono-tech text-[11px] text-slate-800 whitespace-nowrap">${escapeHtml(c.setpoint || '—')}</td>
+                      ${filteredEffects.map((e) => {
+                        const code = c.actions[e.id];
+                        const isSelectedCol = state.selectedEffectId === e.id;
+                        const dimCell = state.selectedEffectId && !isSelectedCol;
+                        const isIntersection = (isSelectedRow && code) || (isSelectedCol && code);
+                        if (!code) {
+                          return `<td class="border-r border-slate-200 text-center ${isSelectedCol ? 'highlighted-col' : ''} ${dimCell ? 'dimmed-col' : ''}"></td>`;
+                        }
+                        const m = ACTION_META[code] || { bg: 'bg-slate-100', text: 'text-slate-800', border: 'border-slate-300' };
+                        return `
+                          <td class="border-r border-slate-200 text-center p-1 ${isSelectedCol ? 'highlighted-col' : ''} ${dimCell ? 'dimmed-col' : ''} ${isIntersection ? 'highlighted-intersection' : ''}">
+                            <span class="inline-flex items-center justify-center min-w-[28px] h-6 px-1 rounded font-mono-tech font-bold text-[11px] border ${m.bg} ${m.text} ${m.border}">${escapeHtml(code)}</span>
+                          </td>
+                        `;
+                      }).join('')}
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+
+      const searchInput = document.getElementById('matrix-search');
+      searchInput.addEventListener('input', (ev) => {
+        const pos = ev.target.selectionStart;
+        state.searchQuery = ev.target.value;
+        renderMatrixView();
+        const refreshed = document.getElementById('matrix-search');
+        refreshed.focus();
+        refreshed.setSelectionRange(pos, pos);
+      });
+
+      container.querySelectorAll('#cause-cat-filters button[data-cat]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.categoryFilter = btn.dataset.cat;
+          renderMatrixView();
+        });
+      });
+
+      document.getElementById('effect-group-select').addEventListener('change', (ev) => {
+        state.effectGroupFilter = ev.target.value;
+        renderMatrixView();
+      });
+
+      document.getElementById('btn-export-csv').addEventListener('click', () => exportSystemCSV(sys));
+
+      const clearBtn = document.getElementById('btn-clear-inspector');
+      if (clearBtn) {
+        clearBtn.addEventListener('click', () => {
+          state.selectedCauseId = null;
+          state.selectedEffectId = null;
+          renderMatrixView();
+        });
+      }
+
+      container.querySelectorAll('tr[data-cause-row]').forEach((tr) => {
+        tr.addEventListener('click', () => {
+          const cid = tr.dataset.causeRow;
+          state.selectedEffectId = null;
+          state.selectedCauseId = state.selectedCauseId === cid ? null : cid;
+          renderMatrixView();
+        });
+      });
+
+      container.querySelectorAll('th[data-effect-col]').forEach((th) => {
+        th.addEventListener('click', () => {
+          const eid = th.dataset.effectCol;
+          state.selectedCauseId = null;
+          state.selectedEffectId = state.selectedEffectId === eid ? null : eid;
+          renderMatrixView();
+        });
+      });
+    }
+
+    function exportSystemCSV(sys) {
+      const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      const headers = ['ROW', 'TAG NUMBER', 'P&ID', 'TYPE', 'VOTE', 'SETPOINT', 'SERVICE', ...sys.effects.map((e) => `${e.tag}${e.group ? ' [' + e.group + ']' : ''}`)];
+      const serviceRow = ['', 'EFFECT SERVICE', '', '', '', '', '', ...sys.effects.map((e) => e.service)];
+      const pidRow = ['', 'EFFECT P&ID', '', '', '', '', '', ...sys.effects.map((e) => e.pid)];
+      const rows = sys.causes.map((c) => [
+        c.row,
+        c.tag,
+        c.pid,
+        c.type,
+        c.vote,
+        c.setpoint,
+        c.service,
+        ...sys.effects.map((e) => c.actions[e.id] || ''),
+      ]);
+      const csvLines = [headers, serviceRow, pidRow, ...rows].map((r) => r.map(esc).join(','));
+      const blob = new Blob(['\uFEFF' + csvLines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Unit15_${sys.id}_CauseEffect.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast(`ดาวน์โหลดไฟล์ Unit15_${sys.id}_CauseEffect.csv เรียบร้อยแล้ว`);
+    }
+
+    // =========================================================================
+    // 5. VIEW 2: INTERLOCK LOGIC SIMULATOR VIEW
+    // =========================================================================
+    function evaluateSimulation(sys) {
+      const activeSet = getSimSet(sys.id);
+
+      const bypassedCauseIds = new Set();
+      sys.causes.forEach((c) => {
+        if (c.bypassedBy && c.bypassedBy.some((bpId) => activeSet.has(bpId))) {
+          bypassedCauseIds.add(c.id);
+        }
+      });
+
+      const voteGroupCounts = {};
+      sys.causes.forEach((c) => {
+        if (c.voteGroup && activeSet.has(c.id) && !bypassedCauseIds.has(c.id)) {
+          voteGroupCounts[c.voteGroup] = (voteGroupCounts[c.voteGroup] || 0) + 1;
+        }
+      });
+
+      const effectiveCauses = [];
+      const preAlarmGroups = [];
+      Object.entries(voteGroupCounts).forEach(([vg, count]) => {
+        if (count === 1) preAlarmGroups.push({ vg, count, required: 2 });
+      });
+
+      sys.causes.forEach((c) => {
+        if (!activeSet.has(c.id)) return;
+        if (bypassedCauseIds.has(c.id)) return;
+        if (c.voteGroup && (voteGroupCounts[c.voteGroup] || 0) < 2) return;
+        effectiveCauses.push(c);
+      });
+
+      const effectStates = {};
+      sys.effects.forEach((e) => {
+        effectStates[e.id] = { effect: e, triggers: [] };
+      });
+
+      effectiveCauses.forEach((c) => {
+        Object.entries(c.actions).forEach(([eid, code]) => {
+          if (effectStates[eid]) {
+            effectStates[eid].triggers.push({ cause: c, code });
+          }
+        });
+      });
+
+      const hasTripOrEsd = effectiveCauses.some((c) => c.category === 'TRIP' || c.category === 'ESD');
+      const hasBypassOrManual = activeSet.size > 0 && Array.from(activeSet).some((cid) => {
+        const c = sys.causes.find((x) => x.id === cid);
+        return c && c.category === 'BYPASS';
+      });
+
+      let status = 'NORMAL';
+      if (hasTripOrEsd) status = 'TRIPPED';
+      else if (hasBypassOrManual || preAlarmGroups.length > 0) status = 'BYPASS';
+
+      return { activeSet, bypassedCauseIds, voteGroupCounts, preAlarmGroups, effectiveCauses, effectStates, status };
+    }
+
+    function renderSimulatorView() {
+      const container = document.getElementById('view-sim');
+      const sys = getActiveSystem();
+      const sim = evaluateSimulation(sys);
+
+      const tripCauses = sys.causes.filter((c) => c.category === 'TRIP');
+      const esdCauses = sys.causes.filter((c) => c.category === 'ESD');
+      const bypassCauses = sys.causes.filter((c) => c.category === 'BYPASS');
+
+      const fceEffects = sys.effects.filter((e) => e.kind !== 'BP_TARGET');
+      const bpEffects = sys.effects.filter((e) => e.kind === 'BP_TARGET');
+
+      const bannerCfg = sim.status === 'TRIPPED'
+        ? { bg: 'bg-rose-600 text-white border-rose-700', title: 'INTERLOCK ACTIVATED', sub: `มีสัญญาณทริปทำงาน ${sim.effectiveCauses.filter((c) => c.category !== 'BYPASS').length} รายการ — อุปกรณ์ปลายทางเปลี่ยนสถานะตามเมทริกซ์` }
+        : sim.status === 'BYPASS'
+          ? { bg: 'bg-amber-500 text-slate-950 border-amber-600', title: sim.preAlarmGroups.length > 0 ? 'PRE-ALARM (2oo3 VOTING: 1/3) / BYPASS ACTIVE' : 'BYPASS / MANUAL ACTIVE', sub: 'มีการเปิดสวิตช์ Bypass / Manual หรือสัญญาณ Pre-Alarm ทำงานอยู่' }
+          : { bg: 'bg-emerald-600 text-white border-emerald-700', title: 'NORMAL OPERATION', sub: 'ระบบอยู่ในสภาวะการทำงานปกติ — กดเลือก Cause ด้านซ้ายเพื่อจำลองการทำงาน' };
+
+      function renderCauseToggleGroup(title, badgeCls, list) {
+        if (!list.length) return '';
+        return `
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <h4 class="text-xs font-bold uppercase tracking-wider text-slate-600">${title}</h4>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${badgeCls}">${list.length}</span>
+            </div>
+            <div class="space-y-1.5">
+              ${list.map((c) => {
+                const isOn = sim.activeSet.has(c.id);
+                const isBypassed = sim.bypassedCauseIds.has(c.id);
+                const isPreAlarm = c.voteGroup && isOn && !isBypassed && (sim.voteGroupCounts[c.voteGroup] || 0) < 2;
+                let btnCls = 'bg-white border-slate-200 hover:border-slate-300 text-slate-800';
+                let stateLabel = 'NORMAL';
+                let statePill = 'bg-slate-100 text-slate-500';
+                if (isOn && isBypassed) {
+                  btnCls = 'bg-amber-50 border-amber-400 text-amber-950 ring-1 ring-amber-300';
+                  stateLabel = 'BYPASSED';
+                  statePill = 'bg-amber-200 text-amber-900';
+                } else if (isPreAlarm) {
+                  btnCls = 'bg-amber-50 border-amber-400 text-amber-950 ring-1 ring-amber-300';
+                  stateLabel = '1/3 (2oo3)';
+                  statePill = 'bg-amber-500 text-white';
+                } else if (isOn && c.category === 'BYPASS') {
+                  btnCls = 'bg-amber-50 border-amber-500 text-amber-950 ring-1 ring-amber-400';
+                  stateLabel = 'ON';
+                  statePill = 'bg-amber-500 text-white';
+                } else if (isOn) {
+                  btnCls = 'bg-rose-50 border-rose-500 text-rose-950 ring-1 ring-rose-400';
+                  stateLabel = c.category === 'ESD' ? 'ACTIVE' : 'TRIP';
+                  statePill = 'bg-rose-600 text-white';
+                }
+                return `
+                  <button type="button" data-sim-toggle="${c.id}"
+                    class="w-full text-left p-2.5 rounded-xl border transition flex items-start justify-between gap-2 ${btnCls}">
+                    <div class="min-w-0">
+                      <div class="flex items-center gap-1.5 flex-wrap">
+                        <span class="font-mono-tech font-bold text-xs">${escapeHtml(c.tag)}</span>
+                        ${c.vote ? `<span class="px-1.5 py-0.2 rounded text-[10px] font-mono-tech bg-slate-100 text-slate-600 border border-slate-200">${escapeHtml(c.vote)}</span>` : ''}
+                        ${c.setpoint ? `<span class="text-[10px] font-mono-tech text-slate-500">${escapeHtml(c.setpoint)}</span>` : ''}
+                      </div>
+                      <div class="text-[11px] opacity-80 truncate mt-0.5">${escapeHtml(c.service)}</div>
+                    </div>
+                    <span class="px-2 py-0.5 rounded text-[10px] font-mono-tech font-bold shrink-0 ${statePill}">${stateLabel}</span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      container.innerHTML = `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <!-- Left Panel: Controls -->
+          <div class="lg:col-span-5 xl:col-span-4 space-y-4">
+            <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-4 space-y-4">
+              <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                <div>
+                  <h3 class="text-sm font-bold text-slate-900">จำลองสัญญาณเข้า (Causes)</h3>
+                  <p class="text-[11px] text-slate-500 font-mono-tech">${escapeHtml(sys.interlockNo)} — ${escapeHtml(sys.title)}</p>
+                </div>
+                <button type="button" id="btn-sim-reset" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition shrink-0">
+                  Reset All
+                </button>
+              </div>
+
+              ${sys.presets && sys.presets.length ? `
+                <div class="space-y-1.5">
+                  <div class="text-[11px] font-semibold text-slate-500">สถานการณ์จำลองด่วน (Quick Presets):</div>
+                  <div class="flex flex-wrap gap-1.5">
+                    ${sys.presets.map((p, idx) => `
+                      <button type="button" data-preset="${idx}"
+                        class="px-2.5 py-1 rounded-md text-[11px] font-medium bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 transition">
+                        ⚡ ${escapeHtml(p.label)}
+                      </button>
+                    `).join('')}
+                  </div>
+                </div>
+              ` : ''}
+
+              <div class="space-y-4 max-h-[62vh] overflow-y-auto pr-1">
+                ${renderCauseToggleGroup('Process Trips / Status', 'bg-blue-100 text-blue-800', tripCauses)}
+                ${renderCauseToggleGroup('Emergency Shutdown (ESD)', 'bg-rose-100 text-rose-800', esdCauses)}
+                ${renderCauseToggleGroup('Bypass / Manual Switches', 'bg-amber-100 text-amber-800', bypassCauses)}
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Panel: Live Status + Final Control Elements -->
+          <div class="lg:col-span-7 xl:col-span-8 space-y-4">
+            <div class="rounded-2xl border p-4 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 ${bannerCfg.bg}">
+              <div>
+                <div class="text-base font-bold tracking-wide font-mono-tech">${bannerCfg.title}</div>
+                <div class="text-xs opacity-90 mt-0.5">${bannerCfg.sub}</div>
+              </div>
+              <div class="text-xs font-mono-tech font-semibold px-3 py-1.5 rounded-lg bg-black/15 self-start sm:self-auto">
+                Active Inputs: ${sim.activeSet.size} / ${sys.causes.length}
+              </div>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-4 space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="text-sm font-bold text-slate-900">อุปกรณ์ปลายทาง (Final Control Elements — ${fceEffects.length})</h3>
+                <span class="text-xs text-slate-500">สถานะตอบสนองแบบเรียลไทม์</span>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
+                ${fceEffects.map((e) => {
+                  const st = sim.effectStates[e.id];
+                  const triggers = st.triggers;
+                  const isActive = triggers.length > 0;
+                  const gm = GROUP_META[e.group] || { label: e.group, bg: 'bg-slate-100 text-slate-700 border-slate-300' };
+
+                  const primaryCode = isActive ? triggers[0].code : null;
+                  const m = primaryCode ? ACTION_META[primaryCode] : null;
+                  let cardBorder = 'border-slate-200 bg-slate-50/60';
+                  let badgeHtml = '<span class="px-2 py-0.5 rounded font-mono-tech text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">NORMAL</span>';
+
+                  if (isActive && m) {
+                    const colorMap = {
+                      rose:    { card: 'border-rose-400 bg-rose-50/70 ring-1 ring-rose-200',       badge: 'bg-rose-600 text-white' },
+                      emerald: { card: 'border-emerald-400 bg-emerald-50/70 ring-1 ring-emerald-200', badge: 'bg-emerald-600 text-white' },
+                      sky:     { card: 'border-sky-400 bg-sky-50/70 ring-1 ring-sky-200',          badge: 'bg-sky-600 text-white' },
+                      purple:  { card: 'border-purple-400 bg-purple-50/70 ring-1 ring-purple-200', badge: 'bg-purple-600 text-white' },
+                      amber:   { card: 'border-amber-400 bg-amber-50/70 ring-1 ring-amber-200',    badge: 'bg-amber-500 text-slate-950' },
+                    };
+                    const cm = colorMap[m.simColor] || colorMap.rose;
+                    cardBorder = cm.card;
+                    const uniqueCodes = Array.from(new Set(triggers.map((t) => t.code)));
+                    badgeHtml = uniqueCodes.map((cd) => {
+                      const am = ACTION_META[cd] || { simBadge: cd };
+                      return `<span class="px-2 py-0.5 rounded font-mono-tech text-[11px] font-bold ${cm.badge}">${escapeHtml(am.simBadge)}</span>`;
+                    }).join(' ');
+                  }
+
+                  return `
+                    <div class="rounded-xl border p-3 transition flex flex-col justify-between gap-2 ${cardBorder}">
+                      <div class="space-y-1">
+                        <div class="flex items-start justify-between gap-1.5">
+                          <span class="font-mono-tech font-bold text-sm text-slate-900 leading-tight">${escapeHtml(e.tag)}</span>
+                          <span class="px-1.5 py-0.5 rounded text-[10px] font-mono-tech font-bold border shrink-0 ${gm.bg}">${escapeHtml(gm.label)}</span>
+                        </div>
+                        ${e.service ? `<div class="text-[11px] text-slate-600 leading-snug">${escapeHtml(e.service)}</div>` : ''}
+                        <div class="text-[10px] font-mono-tech text-slate-400">P&amp;ID: ${escapeHtml(e.pid)}</div>
+                      </div>
+                      <div class="pt-2 border-t border-slate-200/70 space-y-1.5">
+                        <div class="flex flex-wrap gap-1">${badgeHtml}</div>
+                        ${isActive ? `
+                          <div class="text-[11px] text-slate-700 leading-snug">
+                            <span class="font-semibold">สั่งงานโดย:</span>
+                            ${triggers.map((t) => `<span class="font-mono-tech font-semibold">${escapeHtml(t.cause.tag)}</span> (${escapeHtml(t.code)})`).join(', ')}
+                          </div>
+                        ` : ''}
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+
+            ${bpEffects.length ? `
+              <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-4 space-y-3">
+                <div class="flex items-center justify-between">
+                  <h3 class="text-sm font-bold text-slate-900">เป้าหมายการ Bypass (Bypass Targets — ${bpEffects.length})</h3>
+                  <span class="text-xs text-slate-500">สัญญาณที่ถูกระงับเมื่อเปิดสวิตช์ Bypass</span>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2.5">
+                  ${bpEffects.map((e) => {
+                    const st = sim.effectStates[e.id];
+                    const isBp = st.triggers.length > 0;
+                    return `
+                      <div class="rounded-xl border p-2.5 flex items-center justify-between gap-2 ${isBp ? 'bg-amber-50 border-amber-400' : 'bg-slate-50 border-slate-200'}">
+                        <div class="min-w-0">
+                          <div class="font-mono-tech font-bold text-xs text-slate-900">${escapeHtml(e.tag)}</div>
+                          <div class="text-[11px] text-slate-500 truncate">${escapeHtml(e.service)}</div>
+                        </div>
+                        <span class="px-2 py-0.5 rounded font-mono-tech text-[10px] font-bold shrink-0 ${isBp ? 'bg-amber-500 text-slate-950' : 'bg-slate-200 text-slate-600'}">
+                          ${isBp ? 'BYPASSED (BP)' : 'ARMED'}
+                        </span>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+            ` : ''}
+          </div>
+        </div>
+      `;
+
+      document.getElementById('btn-sim-reset').addEventListener('click', () => {
+        getSimSet(sys.id).clear();
+        renderSimulatorView();
+      });
+
+      container.querySelectorAll('button[data-sim-toggle]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const cid = btn.dataset.simToggle;
+          const set = getSimSet(sys.id);
+          if (set.has(cid)) set.delete(cid);
+          else set.add(cid);
+          renderSimulatorView();
+        });
+      });
+
+      container.querySelectorAll('button[data-preset]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const preset = sys.presets[Number(btn.dataset.preset)];
+          const set = getSimSet(sys.id);
+          set.clear();
+          preset.causes.forEach((cid) => set.add(cid));
+          renderSimulatorView();
+        });
+      });
+    }
+
+    // =========================================================================
+    // 6. VIEW 3: MASTER OVERVIEW & GLOBAL SEARCH VIEW (REFERENCE STYLE)
+    // =========================================================================
+    function renderOverviewView() {
+      const container = document.getElementById('view-overview');
+      const unitAreaGroups = UNIT_GROUPS.filter((g) => g.id !== 'OVERVIEW');
+
+      const q = state.overviewSearch.trim().toLowerCase();
+      const matches = [];
+      if (q) {
+        SYSTEMS.forEach((sys) => {
+          if (sys.interlockNo.toLowerCase().includes(q) || sys.title.toLowerCase().includes(q)) {
+            matches.push({ kind: 'SYSTEM', sys, tag: sys.interlockNo, service: sys.title, pid: '', targetId: null });
+          }
+          sys.causes.forEach((c) => {
+            if (
+              c.tag.toLowerCase().includes(q) ||
+              c.service.toLowerCase().includes(q) ||
+              c.pid.toLowerCase().includes(q) ||
+              c.setpoint.toLowerCase().includes(q)
+            ) {
+              matches.push({ kind: 'CAUSE', sys, tag: c.tag, service: c.service, pid: c.pid, targetId: c.id });
+            }
+          });
+          sys.effects.forEach((e) => {
+            if (
+              e.tag.toLowerCase().includes(q) ||
+              e.service.toLowerCase().includes(q) ||
+              e.pid.toLowerCase().includes(q)
+            ) {
+              matches.push({ kind: 'EFFECT', sys, tag: e.tag, service: e.service, pid: e.pid, targetId: e.id });
+            }
+          });
+        });
+      }
+
+      container.innerHTML = `
+        <!-- Top Row: Area Summary Cards (Reference Layout) -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          ${unitAreaGroups.map((g) => {
+            const list = SYSTEMS.filter((s) => s.unit === g.id);
+            const cCount = list.reduce((a, s) => a + s.causes.length, 0);
+            const eCount = list.reduce((a, s) => a + s.effects.length, 0);
+            const interlockListStr = list.map((s) => s.interlockNo).join(', ');
+            return `
+              <button type="button" data-jump-group="${g.id}"
+                class="bg-white hover:border-blue-400 hover:shadow-md border border-slate-200/90 rounded-2xl p-5 shadow-xs text-left transition group flex flex-col justify-between">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="px-2.5 py-1 rounded-md bg-[#0b1120] text-white font-mono-tech text-xs font-bold tracking-wide uppercase">${escapeHtml(g.badgeText)}</span>
+                  <span class="text-2xl font-bold text-blue-600 font-mono-tech group-hover:scale-105 transition-transform">${list.length}</span>
+                </div>
+                <div class="mt-4 text-sm font-medium text-slate-700">${cCount} Causes • ${eCount} Effects</div>
+                <div class="mt-1.5 text-xs text-slate-400 font-mono-tech truncate">${escapeHtml(interlockListStr)}</div>
+              </button>
+            `;
+          }).join('')}
+        </div>
+
+        <!-- Middle Card: Horizontal Global Search Bar (Reference Layout) -->
+        <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-5 space-y-4">
+          <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">ค้นหา Tag / Equipment / Service ข้ามทุกระบบ (${SYSTEMS.length} Interlocks)</h2>
+              <p class="text-xs text-slate-500 mt-1">พิมพ์ชื่อ Tag เช่น NV-150401A, 15P013A, DEPRESSURING หรือ 69-P-1-15-012-3 เพื่อกระโดดไปยังตารางที่เกี่ยวข้อง</p>
+            </div>
+            <div class="relative w-full md:w-80 lg:w-96 shrink-0">
+              <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 1010.5 18a7.5 7.5 0 006.15-3.35z" />
+              </svg>
+              <input id="overview-search" type="text" value="${escapeHtml(state.overviewSearch)}"
+                placeholder="ค้นหาข้ามทุก Interlock..."
+                class="w-full pl-10 pr-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition" />
+            </div>
+          </div>
+
+          ${q ? `
+            <div class="space-y-1.5 max-h-72 overflow-y-auto pt-2 border-t border-slate-100">
+              <div class="text-xs font-semibold text-slate-500">พบผลลัพธ์ ${matches.length} รายการ</div>
+              ${matches.length === 0 ? `
+                <div class="text-xs text-slate-400 py-4 text-center">ไม่พบรายการที่ตรงกับ "${escapeHtml(state.overviewSearch)}"</div>
+              ` : matches.map((m, idx) => {
+                const badgeCls = m.kind === 'CAUSE'
+                  ? 'bg-blue-100 text-blue-800 border-blue-200'
+                  : m.kind === 'EFFECT'
+                    ? 'bg-indigo-100 text-indigo-800 border-indigo-200'
+                    : 'bg-[#0b1120] text-white border-[#0b1120]';
+                return `
+                  <button type="button" data-match-idx="${idx}"
+                    class="w-full text-left px-3 py-2 rounded-xl border border-slate-200 hover:border-blue-400 hover:bg-blue-50/50 transition flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2 flex-wrap min-w-0">
+                      <span class="px-1.5 py-0.5 rounded text-[10px] font-mono-tech font-bold border ${badgeCls}">${m.kind}</span>
+                      <span class="font-mono-tech font-bold text-xs text-slate-900">${escapeHtml(m.tag)}</span>
+                      ${m.service ? `<span class="text-xs text-slate-600 truncate max-w-[360px]">${escapeHtml(m.service)}</span>` : ''}
+                    </div>
+                    <div class="flex items-center gap-2 text-[11px] font-mono-tech text-slate-500">
+                      ${m.pid ? `<span>${escapeHtml(m.pid)}</span>` : ''}
+                      <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-800 font-semibold">${escapeHtml(m.sys.interlockNo)}</span>
+                    </div>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          ` : ''}
+        </div>
+
+        <!-- Bottom Card: Complete Directory Table -->
+        <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden">
+          <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
+            <h3 class="text-sm font-bold text-slate-900">สารบัญระบบ Interlock ทั้งหมด (Unit 15)</h3>
+            <span class="text-xs text-slate-500">${SYSTEMS.length} ระบบ</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs border-collapse">
+              <thead>
+                <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 text-left">
+                  <th class="px-5 py-2.5 font-bold">Interlock No.</th>
+                  <th class="px-4 py-2.5 font-bold">ชื่อระบบ / อุปกรณ์</th>
+                  <th class="px-4 py-2.5 font-bold">กลุ่มพื้นที่</th>
+                  <th class="px-4 py-2.5 font-bold text-center">Causes</th>
+                  <th class="px-4 py-2.5 font-bold text-center">Effects</th>
+                  <th class="px-4 py-2.5 font-bold">Action Codes</th>
+                  <th class="px-5 py-2.5 font-bold text-right">ดำเนินการ</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                ${SYSTEMS.map((sys) => {
+                  const g = UNIT_GROUPS.find((x) => x.id === sys.unit);
+                  const codes = getUsedCodes(sys);
+                  return `
+                    <tr class="hover:bg-slate-50/80 transition">
+                      <td class="px-5 py-3 font-mono-tech font-bold text-slate-900 whitespace-nowrap">${escapeHtml(sys.interlockNo)}</td>
+                      <td class="px-4 py-3 font-medium text-slate-800">${escapeHtml(sys.title)}</td>
+                      <td class="px-4 py-3 text-slate-600 whitespace-nowrap">${escapeHtml(g ? g.shortLabel : sys.unit)}</td>
+                      <td class="px-4 py-3 text-center font-mono-tech font-semibold text-slate-800">${sys.causes.length}</td>
+                      <td class="px-4 py-3 text-center font-mono-tech font-semibold text-slate-800">${sys.effects.length}</td>
+                      <td class="px-4 py-3">
+                        <div class="flex flex-wrap gap-1">
+                          ${codes.map((cd) => {
+                            const m = ACTION_META[cd] || { bg: 'bg-slate-100', text: 'text-slate-700', border: 'border-slate-300' };
+                            return `<span class="px-1.5 py-0.5 rounded font-mono-tech font-bold text-[10px] border ${m.bg} ${m.text} ${m.border}">${escapeHtml(cd)}</span>`;
+                          }).join('')}
+                        </div>
+                      </td>
+                      <td class="px-5 py-3 text-right whitespace-nowrap space-x-1.5">
+                        <button type="button" data-open-matrix="${sys.id}" class="px-2.5 py-1 rounded-lg bg-[#0b1120] hover:bg-slate-800 text-white font-semibold transition">เมทริกซ์</button>
+                        <button type="button" data-open-sim="${sys.id}" class="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 font-semibold transition">จำลอง</button>
+                      </td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+
+      container.querySelectorAll('button[data-jump-group]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const gid = btn.dataset.jumpGroup;
+          state.activeGroup = gid;
+          state.activeSystemId = SYSTEMS.find((s) => s.unit === gid).id;
+          state.activeView = 'matrix';
+          resetMatrixSelections();
+          renderAll();
+        });
+      });
+
+      const ovSearch = document.getElementById('overview-search');
+      ovSearch.addEventListener('input', (ev) => {
+        const pos = ev.target.selectionStart;
+        state.overviewSearch = ev.target.value;
+        renderOverviewView();
+        const refreshed = document.getElementById('overview-search');
+        refreshed.focus();
+        refreshed.setSelectionRange(pos, pos);
+      });
+
+      container.querySelectorAll('button[data-match-idx]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const m = matches[Number(btn.dataset.matchIdx)];
+          state.activeGroup = m.sys.unit;
+          state.activeSystemId = m.sys.id;
+          state.activeView = 'matrix';
+          resetMatrixSelections();
+          if (m.kind === 'CAUSE') state.selectedCauseId = m.targetId;
+          if (m.kind === 'EFFECT') state.selectedEffectId = m.targetId;
+          renderAll();
+        });
+      });
+
+      container.querySelectorAll('button[data-open-matrix]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const sys = SYSTEMS.find((s) => s.id === btn.dataset.openMatrix);
+          state.activeGroup = sys.unit;
+          state.activeSystemId = sys.id;
+          state.activeView = 'matrix';
+          resetMatrixSelections();
+          renderAll();
+        });
+      });
+
+      container.querySelectorAll('button[data-open-sim]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const sys = SYSTEMS.find((s) => s.id === btn.dataset.openSim);
+          state.activeGroup = sys.unit;
+          state.activeSystemId = sys.id;
+          state.activeView = 'sim';
+          resetMatrixSelections();
+          renderAll();
+        });
+      });
+    }
+
+    // =========================================================================
+    // 7. MASTER RENDER & INIT
+    // =========================================================================
+    function renderAll() {
+      renderNavigation();
+      const vMat = document.getElementById('view-matrix');
+      const vSim = document.getElementById('view-sim');
+      const vOv = document.getElementById('view-overview');
+
+      vMat.classList.add('hidden');
+      vSim.classList.add('hidden');
+      vOv.classList.add('hidden');
+
+      if (state.activeGroup === 'OVERVIEW') {
+        vOv.classList.remove('hidden');
+        renderOverviewView();
+      } else if (state.activeView === 'sim') {
+        vSim.classList.remove('hidden');
+        renderSimulatorView();
+      } else {
+        vMat.classList.remove('hidden');
+        renderMatrixView();
+      }
+    }
+
+    document.getElementById('btn-view-matrix').addEventListener('click', () => {
+      state.activeView = 'matrix';
+      renderAll();
+    });
+
+    document.getElementById('btn-view-sim').addEventListener('click', () => {
+      state.activeView = 'sim';
+      renderAll();
+    });
+
+    renderAll();
+  </script>
+</body>
+</html>

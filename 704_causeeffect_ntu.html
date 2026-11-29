@@ -1,0 +1,1308 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cause &amp; Effect Interlock Matrix — Units 10–13 (25 Interlocks)</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Noto Sans Thai', 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .font-mono-tech {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+    .th-vertical {
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+      white-space: nowrap;
+      text-align: left;
+      vertical-align: bottom;
+    }
+    .matrix-scroll {
+      max-height: 68vh;
+      overflow: auto;
+    }
+    .sticky-col-0 { position: sticky; left: 0; z-index: 20; }
+    .sticky-col-1 { position: sticky; left: 38px; z-index: 20; }
+    .sticky-col-2 { position: sticky; left: 162px; z-index: 20; }
+    .sticky-corner { z-index: 35 !important; }
+    .sticky-thead th { position: sticky; top: 0; z-index: 25; }
+    .sticky-thead-sub th { position: sticky; top: 172px; z-index: 25; }
+    .row-dimmed { opacity: 0.32; }
+    .col-dimmed { opacity: 0.32; }
+    .cell-active-crosshair {
+      box-shadow: inset 0 0 0 2px #2563eb;
+    }
+    @keyframes pulse-border {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.45); }
+      50% { box-shadow: 0 0 0 6px rgba(239, 68, 68, 0); }
+    }
+    .valve-tripped-pulse {
+      animation: pulse-border 1.6s infinite;
+    }
+  </style>
+</head>
+<body class="bg-[#f8fafc] text-slate-900 antialiased min-h-screen flex flex-col">
+
+  <!-- Top Navigation Header -->
+  <header class="bg-[#0b1120] text-white border-b border-slate-800/80 sticky top-0 z-40 shadow-md">
+    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-3.5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+      <div class="flex items-center gap-3.5 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center shrink-0 shadow-sm">
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h10M4 18h6m5-2l2 2 4-4" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-lg font-bold tracking-tight text-white leading-snug truncate">Cause &amp; Effect Interlock Matrix</h1>
+          <p class="text-xs text-slate-400 truncate">Units 10–13 Shutdown &amp; Fireproof Systems (25 Interlocks)</p>
+        </div>
+      </div>
+
+      <!-- Unit Switcher Tabs (Segmented Dark Container) -->
+      <nav class="flex items-center gap-1 bg-slate-900/90 p-1 rounded-xl border border-slate-800 overflow-x-auto max-w-full" role="tablist" aria-label="เลือก Unit">
+        <button data-unit="UNIT 10" class="unit-tab px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all whitespace-nowrap">Unit 10 <span class="tab-count text-xs font-normal">(5)</span></button>
+        <button data-unit="UNIT 11" class="unit-tab px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all whitespace-nowrap">Unit 11 <span class="tab-count text-xs font-normal">(2)</span></button>
+        <button data-unit="UNIT 12" class="unit-tab px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all whitespace-nowrap">Unit 12 <span class="tab-count text-xs font-normal">(6)</span></button>
+        <button data-unit="UNIT 13" class="unit-tab px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all whitespace-nowrap">Unit 13 <span class="tab-count text-xs font-normal">(6)</span></button>
+        <button data-unit="FIREPROOF VALVE" class="unit-tab px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all whitespace-nowrap">Fireproof Valve <span class="tab-count text-xs font-normal">(6)</span></button>
+        <button data-unit="OVERVIEW" class="unit-tab px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all whitespace-nowrap">ภาพรวมทั้งหมด</button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 py-6 space-y-5">
+
+    <!-- System Banner + Interlock Pill Selector + Mode Switcher -->
+    <section id="system-toolbar" class="hidden bg-white rounded-2xl border border-slate-200/90 p-4 shadow-xs space-y-3.5">
+      <!-- Interlock Pills within active Unit -->
+      <div class="flex items-center gap-1.5 flex-wrap pb-3 border-b border-slate-100" id="interlock-pills"></div>
+
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <span id="badge-unit" class="font-mono-tech text-[11px] font-bold px-2.5 py-0.5 rounded-md bg-[#0b1120] text-white">UNIT 10</span>
+            <span id="badge-interlock" class="font-mono-tech text-xs font-bold px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">INTERLOCK NO. UC-1051</span>
+            <h2 id="title-equipment" class="text-lg sm:text-xl font-bold text-slate-900">10B001 SHUTDOWN</h2>
+          </div>
+          <p id="subtitle-stats" class="text-xs sm:text-sm text-slate-500 mt-0.5"></p>
+        </div>
+
+        <div class="flex items-center gap-2 flex-wrap">
+          <div class="inline-flex bg-slate-100 p-1 rounded-lg border border-slate-200">
+            <button id="mode-MATRIX" data-mode="MATRIX" class="mode-btn px-3 py-1.5 rounded-md text-xs sm:text-sm font-semibold transition-all flex items-center gap-1.5">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M3 14h18M10 3v18M14 3v18M5 3h14a2 2 0 012 2v14a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2z"/></svg>
+              ตารางเมทริกซ์ (Matrix)
+            </button>
+            <button id="mode-SIMULATOR" data-mode="SIMULATOR" class="mode-btn px-3 py-1.5 rounded-md text-xs sm:text-sm font-semibold transition-all flex items-center gap-1.5">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+              จำลองการทำงาน (Simulator)
+            </button>
+          </div>
+          <button id="btn-export-csv" class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition-colors flex items-center gap-1.5 shadow-xs">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+            Export CSV
+          </button>
+        </div>
+      </div>
+
+      <!-- Legend & Matrix Filters -->
+      <div id="matrix-controls" class="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2 flex-1 min-w-[240px]">
+          <div class="relative flex-1 max-w-xs">
+            <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/></svg>
+            <input id="search-input" type="text" placeholder="ค้นหา Tag, Service, P&ID..." class="w-full pl-9 pr-3 py-1.5 text-sm rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-slate-50 focus:bg-white" />
+          </div>
+
+          <div class="flex items-center gap-1 flex-wrap" id="cause-filter-group">
+            <button data-cfilter="ALL" class="cfilter-btn px-2.5 py-1 rounded-lg text-xs font-medium border transition-colors">ทั้งหมด</button>
+            <button data-cfilter="TRIP" class="cfilter-btn px-2.5 py-1 rounded-lg text-xs font-medium border transition-colors">Process Trip</button>
+            <button data-cfilter="ESD" class="cfilter-btn px-2.5 py-1 rounded-lg text-xs font-medium border transition-colors">ESD</button>
+            <button data-cfilter="BYPASS" class="cfilter-btn px-2.5 py-1 rounded-lg text-xs font-medium border transition-colors">Bypass / Manual</button>
+          </div>
+
+          <select id="effect-filter-select" aria-label="กรองกลุ่ม Effect" class="text-xs font-medium rounded-lg border border-slate-200 px-2.5 py-1.5 bg-slate-50 text-slate-700 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"></select>
+        </div>
+
+        <!-- Compact Legend -->
+        <div id="matrix-legend" class="flex items-center gap-2 text-[11px] text-slate-600 flex-wrap"></div>
+      </div>
+    </section>
+
+    <!-- Selected Entity Inspector Bar -->
+    <section id="inspector-panel" class="hidden bg-blue-50/90 border border-blue-200 rounded-2xl p-4 shadow-xs">
+      <div class="flex items-start justify-between gap-3">
+        <div id="inspector-content" class="flex-1 min-w-0"></div>
+        <button id="btn-close-inspector" class="text-xs font-semibold text-blue-700 hover:text-blue-900 bg-white hover:bg-blue-100 border border-blue-200 px-2.5 py-1 rounded-lg shrink-0 transition-colors">
+          ล้างการเลือก ✕
+        </button>
+      </div>
+    </section>
+
+    <!-- VIEW 1: INTERACTIVE C&E MATRIX -->
+    <section id="view-matrix" class="hidden bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden">
+      <div class="matrix-scroll">
+        <table id="ce-table" class="w-full border-collapse text-xs">
+          <thead id="ce-thead"></thead>
+          <tbody id="ce-tbody"></tbody>
+        </table>
+      </div>
+      <div class="px-4 py-2.5 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+        <span>คลิกที่แถว <strong>Cause</strong> หรือหัวคอลัมน์ <strong>Effect</strong> เพื่อดูรายละเอียดความสัมพันธ์แบบเจาะลึก</span>
+        <span id="matrix-row-count" class="font-medium text-slate-700"></span>
+      </div>
+    </section>
+
+    <!-- VIEW 2: INTERLOCK LOGIC SIMULATOR -->
+    <section id="view-simulator" class="hidden space-y-4">
+      <!-- Quick Scenario Presets -->
+      <div class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-xs flex flex-wrap items-center justify-between gap-3">
+        <div id="sim-presets-bar" class="flex flex-wrap items-center gap-2"></div>
+        <button id="btn-sim-reset" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#0b1120] hover:bg-slate-800 text-white transition-colors shrink-0">
+          รีเซ็ตสถานะปกติ (Reset All)
+        </button>
+      </div>
+
+      <!-- Simulator Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden">
+          <div class="px-4 py-3 bg-slate-50 border-b border-slate-100 flex items-center justify-between">
+            <h3 class="text-sm font-bold text-slate-900">1. จำลองสัญญาณขาเข้า (Causes &amp; Bypasses)</h3>
+            <span id="sim-active-badge" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700">Active: 0</span>
+          </div>
+          <div id="sim-causes-list" class="divide-y divide-slate-100 max-h-[65vh] overflow-y-auto p-2 space-y-1"></div>
+        </div>
+
+        <div class="lg:col-span-7 space-y-4">
+          <div id="sim-status-banner" class="rounded-2xl border p-4 flex flex-wrap items-center justify-between gap-3 transition-colors"></div>
+
+          <div class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-xs">
+            <div class="flex items-center justify-between mb-3 flex-wrap gap-2">
+              <h3 class="text-sm font-bold text-slate-900">2. สถานะอุปกรณ์ปลายทาง (Final Control Elements / Outputs)</h3>
+              <span class="text-[11px] text-slate-500">ปกติ: Shut-off = OPEN, Vent = CLOSED, Pump/Fan = RUNNING</span>
+            </div>
+            <div id="sim-effects-grid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3"></div>
+          </div>
+
+          <div id="sim-bypass-card" class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-xs hidden">
+            <h3 class="text-sm font-bold text-slate-900 mb-2">3. สถานะ Bypass Targets</h3>
+            <div id="sim-bypass-grid" class="flex flex-wrap gap-1.5"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: MASTER OVERVIEW & GLOBAL SEARCH (DEFAULT HOME) -->
+    <section id="view-overview" class="space-y-5">
+      <!-- Unit Summary Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4" id="overview-unit-cards"></div>
+
+      <!-- Global Search across all 25 interlocks -->
+      <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs space-y-4">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">ค้นหา Tag / Equipment / Service ข้ามทุกระบบ (25 Interlocks)</h2>
+            <p class="text-xs text-slate-500 mt-1">พิมพ์ชื่อ Tag เช่น <span class="font-mono-tech">LSHH-121124</span>, <span class="font-mono-tech">10P007</span>, <span class="font-mono-tech">FIREPROOF</span> หรือ <span class="font-mono-tech">13R001</span> เพื่อกระโดดไปยังตารางที่เกี่ยวข้อง</p>
+          </div>
+          <div class="relative w-full md:w-80 lg:w-96 shrink-0">
+            <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/></svg>
+            <input id="global-search-input" type="text" placeholder="ค้นหาข้ามทุก Interlock..." class="w-full pl-10 pr-4 py-2.5 text-sm rounded-xl border border-slate-200 bg-slate-50 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition" />
+          </div>
+        </div>
+        <div id="global-search-results" class="hidden max-h-64 overflow-y-auto pt-2 border-t border-slate-100 space-y-1.5"></div>
+      </div>
+
+      <!-- Complete 25-Interlock Directory Table -->
+      <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden">
+        <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
+          <h3 class="text-sm font-bold text-slate-900">สารบัญระบบ Interlock ทั้งหมด (Units 10–13)</h3>
+          <span class="text-xs text-slate-500">25 ระบบ</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full border-collapse text-xs">
+            <thead>
+              <tr class="bg-slate-50 text-slate-600 border-b border-slate-200 text-left">
+                <th class="px-5 py-2.5 font-bold">Interlock No.</th>
+                <th class="px-4 py-2.5 font-bold">ชื่อระบบ / อุปกรณ์</th>
+                <th class="px-4 py-2.5 font-bold">กลุ่มพื้นที่</th>
+                <th class="px-4 py-2.5 font-bold text-center">Causes</th>
+                <th class="px-4 py-2.5 font-bold text-center">Effects</th>
+                <th class="px-4 py-2.5 font-bold">Action Codes</th>
+                <th class="px-5 py-2.5 font-bold text-right">ดำเนินการ</th>
+              </tr>
+            </thead>
+            <tbody id="overview-tbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 space-y-2 pointer-events-none"></div>
+
+  <script>
+    // =========================================================================
+    // 1. VERIFIED DATA FOR ALL 25 INTERLOCKS (UNITS 10-13)
+    // =========================================================================
+    const INTERLOCKS = [{"id": "UC-1051", "unit": "UNIT 10", "interlockNo": "INTERLOCK NO. UC-1051", "title": "10B001 SHUTDOWN", "effects": [{"tag": "UV-100651H", "group": "FG", "service": "SHUT OFF VALVE FUEL GAS", "pid": "69-P-1-10-006-3 (1-5)", "kind": "SHUTOFF", "delay": 0}, {"tag": "UV-100651B", "group": "FG", "service": "SHUT OFF VALVE FUEL GAS", "pid": "69-P-1-10-006-3 (1-5)", "kind": "SHUTOFF", "delay": 0}, {"tag": "UV-100651A", "group": "FG", "service": "VENT VALVE FUEL GAS (DT 6 sec)", "pid": "69-P-1-10-006-3 (1-5)", "kind": "VENT", "delay": 6}, {"tag": "UV-100651C", "group": "PI", "service": "SHUT OFF VALVE PILOT GAS", "pid": "69-P-1-10-006-3 (1-5)", "kind": "SHUTOFF", "delay": 0}, {"tag": "UV-100651E", "group": "PI", "service": "SHUT OFF VALVE PILOT GAS", "pid": "69-P-1-10-006-3 (1-5)", "kind": "SHUTOFF", "delay": 0}, {"tag": "UV-100651D", "group": "PI", "service": "VENT VALVE PILOT GAS (DT 3 sec)", "pid": "69-P-1-10-006-3 (1-5)", "kind": "VENT", "delay": 3}, {"tag": "UV-100651F", "group": "FO", "service": "SHUT OFF VALVE FUEL OIL", "pid": "69-P-1-10-006-3 (1-5)", "kind": "SHUTOFF", "delay": 0}, {"tag": "FSLL-100106", "group": "", "service": "REGEN STM FLOW", "pid": "69-P-1-10-001-3", "kind": "BP_TARGET", "delay": 0}, {"tag": "FSLL-100208", "group": "", "service": "RECYC. GAS FLOW", "pid": "69-P-1-10-002-3", "kind": "BP_TARGET", "delay": 0}], "causes": [{"no": 1, "cat": "TRIP", "tag": "FT-100106", "pid": "69-P-1-10-001-3", "type": "AI", "vote": "1oo1", "sp": "5,920 KG/H", "service": "FEED FLOW LOW LOW (REGEN STM)", "actions": {"0": "C", "1": "C", "2": "O", "6": "C"}, "struck": false}, {"no": 2, "cat": "TRIP", "tag": "FT-100208", "pid": "69-P-1-10-002-3", "type": "AI", "vote": "1oo1", "sp": "3,105 NM3/H", "service": "FEED FLOW LOW LOW (RECYC. GAS)", "actions": {"0": "C", "1": "C", "2": "O", "6": "C"}, "struck": false}, {"no": 4, "cat": "TRIP", "tag": "TT-100651", "pid": "69-P-1-10-006-3 (5-5)", "type": "AI", "vote": "1oo1", "sp": "950 °C", "service": "BRIDGE WALL TEMP HIGH HIGH", "actions": {"0": "C", "1": "C", "2": "O", "6": "C"}, "struck": false}, {"no": 5, "cat": "TRIP", "tag": "TT-100652", "pid": "69-P-1-10-006-3 (5-5)", "type": "AI", "vote": "1oo1", "sp": "400 °C", "service": "STACK TEMP HIGH HIGH", "actions": {"0": "C", "1": "C", "2": "O", "6": "C"}, "struck": false}, {"no": 6, "cat": "TRIP", "tag": "LSHH-121124", "pid": "69-P-1-10-011-3", "type": "DI", "vote": "1oo1", "sp": "TL+1200 mm", "service": "12D008 FUEL GAS MIX LEVEL HIGH HIGH", "actions": {"0": "C", "1": "C", "2": "O", "6": "C"}, "struck": false}, {"no": 7, "cat": "TRIP", "tag": "PSLL-100683", "pid": "69-P-1-10-006-3 (1-5)", "type": "DI", "vote": "1oo2", "sp": "0.055 barG", "service": "FUEL GAS PRESSURE LOW LOW (DT 3 sec)", "actions": {"0": "C", "1": "C", "2": "O"}, "struck": false}, {"no": 8, "cat": "TRIP", "tag": "PT-100684", "pid": "69-P-1-10-006-3 (1-5)", "type": "AI", "vote": "1oo2", "sp": "0.055 barG", "service": "FUEL GAS PRESSURE LOW LOW (DT 3 sec)", "actions": {"0": "C", "1": "C", "2": "O"}, "struck": false}, {"no": 9, "cat": "TRIP", "tag": "PT-100687", "pid": "69-P-1-10-006-3 (1-5)", "type": "AI", "vote": "1oo1", "sp": "0.34 barG", "service": "PILOT GAS PRESSURE LOW LOW (DT 3 sec)", "actions": {"0": "C", "1": "C", "2": "O", "3": "C", "4": "C", "5": "O", "6": "C"}, "struck": false}, {"no": 10, "cat": "TRIP", "tag": "PSLL-100689", "pid": "69-P-1-10-006-3 (1-5)", "type": "DI", "vote": "1oo2", "sp": "1.96 barG", "service": "FUEL OIL LOW PRESSURE LOW LOW (DT 3 sec)", "actions": {"6": "C"}, "struck": false}, {"no": 11, "cat": "TRIP", "tag": "PT-100690", "pid": "69-P-1-10-006-3 (1-5)", "type": "AI", "vote": "1oo2", "sp": "1.96 barG", "service": "FUEL OIL LOW PRESSURE LOW LOW (DT 3 sec)", "actions": {"6": "C"}, "struck": false}, {"no": 12, "cat": "TRIP", "tag": "PDT-100692", "pid": "69-P-1-10-006-3 (1-5)", "type": "AI", "vote": "1oo2", "sp": "1.3 barG", "service": "ATOMIZING D.P. LOW LOW (DT 3 sec)", "actions": {"6": "C"}, "struck": false}, {"no": 13, "cat": "TRIP", "tag": "PDSLL-100693", "pid": "69-P-1-10-006-3 (1-5)", "type": "DI", "vote": "1oo2", "sp": "1.3 barG", "service": "ATOMIZING D.P. LOW LOW (DT 3 sec)", "actions": {"6": "C"}, "struck": false}, {"no": 14, "cat": "BYPASS", "tag": "HS-100651A", "pid": "69-P-1-10-006-3 (1-5)", "type": "", "vote": "", "sp": "", "service": "FUEL GAS BYPASS", "actions": {"0": "O", "1": "O", "2": "C"}, "struck": false}, {"no": 15, "cat": "BYPASS", "tag": "HS-100651B", "pid": "69-P-1-10-006-3 (1-5)", "type": "", "vote": "", "sp": "", "service": "PILOT GAS BYPASS", "actions": {"3": "O", "4": "O", "5": "C"}, "struck": false}, {"no": 16, "cat": "BYPASS", "tag": "HS-100651C", "pid": "69-P-1-10-006-3 (1-5)", "type": "", "vote": "", "sp": "", "service": "FUEL OIL BYPASS", "actions": {"6": "O"}, "struck": false}, {"no": 17, "cat": "ESD", "tag": "HS-100661", "pid": "69-P-1-10-006-3 (5-5)", "type": "", "vote": "", "sp": "", "service": "EMERGENCY SHUTDOWN", "actions": {"0": "C", "1": "C", "2": "O", "3": "C", "4": "C", "5": "O", "6": "C"}, "struck": false}, {"no": 18, "cat": "BYPASS", "tag": "HS-100601", "pid": "69-P-1-10-006-3 (1-5)", "type": "", "vote": "", "sp": "", "service": "SELEC REGEN STM", "actions": {"8": "BP"}, "struck": false}, {"no": 19, "cat": "BYPASS", "tag": "HS-100601", "pid": "69-P-1-10-006-3 (1-5)", "type": "", "vote": "", "sp": "", "service": "SELEC RECYC. GAS", "actions": {"7": "BP"}, "struck": false}]}, {"id": "UC-1052", "unit": "UNIT 10", "interlockNo": "INTERLOCK NO. UC-1052", "title": "10B002 SHUTDOWN", "effects": [{"tag": "UV-100652H", "group": "FG", "service": "SHUT OFF VALVE FUEL GAS", "pid": "69-P-1-10-006-3 (3-5)", "kind": "SHUTOFF", "delay": 0}, {"tag": "UV-100652B", "group": "FG", "service": "SHUT OFF VALVE FUEL GAS", "pid": "69-P-1-10-006-3 (3-5)", "kind": "SHUTOFF", "delay": 0}, {"tag": "UV-100652A", "group": "FG", "service": "VENT VALVE FUEL GAS (DT 6 sec)", "pid": "69-P-1-10-006-3 (3-5)", "kind": "VENT", "delay": 6}, {"tag": "UV-100652C", "group": "PI", "service": "SHUT OFF VALVE PILOT GAS", "pid": "69-P-1-10-006-3 (3-5)", "kind": "SHUTOFF", "delay": 0}, {"tag": "UV-100652E", "group": "PI", "service": "SHUT OFF VALVE PILOT GAS", "pid": "69-P-1-10-006-3 (3-5)", "kind": "SHUTOFF", "delay": 0}, {"tag": "UV-100652D", "group": "PI", "service": "VENT VALVE PILOT GAS (DT 3 sec)", "pid": "69-P-1-10-006-3 (3-5)", "kind": "VENT", "delay": 3}, {"tag": "UV-100652F", "group": "FO", "service": "SHUT OFF VALVE FUEL OIL", "pid": "69-P-1-10-006-3 (3-5)", "kind": "SHUTOFF", "delay": 0}], "causes": [{"no": 1, "cat": "TRIP", "tag": "FT-100421A", "pid": "69-P-1-10-004-3", "type": "AI", "vote": "1oo1", "sp": "31 M3/H", "service": "10B002 INLET FLOW LOW LOW", "actions": {"0": "C", "1": "C", "2": "O", "6": "C"}, "struck": false}, {"no": 2, "cat": "TRIP", "tag": "FT-100421B", "pid": "69-P-1-10-004-3", "type": "AI", "vote": "1oo1", "sp": "31 M3/H", "service": "10B002 INLET FLOW LOW LOW", "actions": {"0": "C", "1": "C", "2": "O", "6": "C"}, "struck": false}, {"no": 3, "cat": "TRIP", "tag": "FT-100421C", "pid": "69-P-1-10-004-3", "type": "AI", "vote": "1oo1", "sp": "31 M3/H", "service": "10B002 INLET FLOW LOW LOW", "actions": {"0": "C", "1": "C", "2": "O", "6": "C"}, "struck": false}, {"no": 4, "cat": "TRIP", "tag": "FT-100421D", "pid": "69-P-1-10-004-3", "type": "AI", "vote": "1oo1", "sp": "31 M3/H", "service": "10B002 INLET FLOW LOW LOW", "actions": {"0": "C", "1": "C", "2": "O", "6": "C"}, "struck": false}, {"no": 5, "cat": "TRIP", "tag": "TT-100655", "pid": "69-P-1-10-006-3 (5-5)", "type": "AI", "vote": "1oo1", "sp": "400 °C", "service": "STACK TEMP HIGH HIGH", "actions": {"0": "C", "1": "C", "2": "O", "6": "C"}, "struck": false}, {"no": 6, "cat": "TRIP", "tag": "TT-100656", "pid": "69-P-1-10-006-3 (5-5)", "type": "AI", "vote": "1oo1", "sp": "950 °C", "service": "BRIDGE WALL TEMP HIGH HIGH", "actions": {"0": "C", "1": "C", "2": "O", "6": "C"}, "struck": false}, {"no": 7, "cat": "TRIP", "tag": "LSHH-121124", "pid": "69-P-1-10-011-3", "type": "DI", "vote": "1oo1", "sp": "TL+1200 mm", "service": "12D008 FUEL GAS MIX LEVEL HIGH HIGH", "actions": {"0": "C", "1": "C", "2": "O", "6": "C"}, "struck": false}, {"no": 8, "cat": "TRIP", "tag": "PSLL-100685", "pid": "69-P-1-10-006-3 (3-5)", "type": "DI", "vote": "1oo2", "sp": "0.055 barG", "service": "FUEL GAS PRESSURE LOW LOW (DT 3 sec)", "actions": {"0": "C", "1": "C", "2": "O"}, "struck": false}, {"no": 9, "cat": "TRIP", "tag": "PT-100686", "pid": "69-P-1-10-006-3 (3-5)", "type": "AI", "vote": "1oo2", "sp": "0.055 barG", "service": "FUEL GAS PRESSURE LOW LOW (DT 3 sec)", "actions": {"0": "C", "1": "C", "2": "O"}, "struck": false}, {"no": 10, "cat": "TRIP", "tag": "PT-100688", "pid": "69-P-1-10-006-3 (3-5)", "type": "AI", "vote": "1oo1", "sp": "0.34 barG", "service": "PILOT GAS PRESSURE LOW LOW (DT 3 sec)", "actions": {"0": "C", "1": "C", "2": "O", "3": "C", "4": "C", "5": "O", "6": "C"}, "struck": false}, {"no": 11, "cat": "TRIP", "tag": "PSLL-100689A", "pid": "69-P-1-10-006-3 (3-5)", "type": "DI", "vote": "1oo2", "sp": "1.96 barG", "service": "FUEL OIL LOW PRESSURE LOW LOW (DT 3 sec)", "actions": {"6": "C"}, "struck": false}, {"no": 12, "cat": "TRIP", "tag": "PT-100690A", "pid": "69-P-1-10-006-3 (3-5)", "type": "AI", "vote": "1oo2", "sp": "1.96 barG", "service": "FUEL OIL LOW PRESSURE LOW LOW (DT 3 sec)", "actions": {"6": "C"}, "struck": false}, {"no": 13, "cat": "TRIP", "tag": "PDT-100695", "pid": "69-P-1-10-006-3 (3-5)", "type": "AI", "vote": "1oo2", "sp": "1.3 barG", "service": "ATOMIZING D.P. LOW LOW (DT 3 sec)", "actions": {"6": "C"}, "struck": false}, {"no": 14, "cat": "TRIP", "tag": "PDSLL-100696", "pid": "69-P-1-10-006-3 (3-5)", "type": "DI", "vote": "1oo2", "sp": "1.3 barG", "service": "ATOMIZING D.P. LOW LOW (DT 3 sec)", "actions": {"6": "C"}, "struck": false}, {"no": 15, "cat": "BYPASS", "tag": "HS-100652A", "pid": "69-P-1-10-006-3 (3-5)", "type": "", "vote": "", "sp": "", "service": "FUEL GAS VALVE BYPASS", "actions": {"0": "O", "1": "O", "2": "C"}, "struck": false}, {"no": 16, "cat": "BYPASS", "tag": "HS-100652B", "pid": "69-P-1-10-006-3 (3-5)", "type": "", "vote": "", "sp": "", "service": "PILOT GAS VALVE BYPASS", "actions": {"3": "O", "4": "O", "5": "C"}, "struck": false}, {"no": 17, "cat": "BYPASS", "tag": "HS-100653A", "pid": "69-P-1-10-006-3 (3-5)", "type": "", "vote": "", "sp": "", "service": "FUEL OIL VALVE BYPASS", "actions": {"6": "O"}, "struck": false}, {"no": 18, "cat": "ESD", "tag": "HS-100662", "pid": "69-P-1-10-006-3 (5-5)", "type": "", "vote": "", "sp": "", "service": "EMERGENCY SHUTDOWN", "actions": {"0": "C", "1": "C", "2": "O", "3": "C", "4": "C", "5": "O", "6": "C"}, "struck": false}]}, {"id": "UC-1021", "unit": "UNIT 10", "interlockNo": "INTERLOCK NO. UC-1021", "title": "10P006A/B", "effects": [{"tag": "10P006A/B", "group": "PUMP", "service": "LN FEED PUMP", "pid": "69-P-1-10-005-3", "kind": "PUMP_FAN", "delay": 0}, {"tag": "FT-110102", "group": "BP", "service": "11R001 LN FEED FLOW", "pid": "69-P-1-11-001-3", "kind": "BP_TARGET", "delay": 0}], "causes": [{"no": 1, "cat": "TRIP", "tag": "FT-110102", "pid": "69-P-1-11-001-3", "type": "AI", "vote": "1oo1", "sp": "7.2 M3/H", "service": "11R001 LN FEED FLOW LOW LOW", "actions": {"0": "SP"}}, {"no": 3, "cat": "BYPASS", "tag": "HS-100521", "pid": "69-P-1-10-005-3", "type": "", "vote": "", "sp": "", "service": "11R001 LN FEED FLOW BYPASS", "actions": {"1": "BP"}}, {"no": 4, "cat": "ESD", "tag": "HS-100506A", "pid": "69-P-1-10-005-3", "type": "", "vote": "", "sp": "", "service": "EMERGENCY STOP (CCR)", "actions": {"0": "SP"}}, {"no": 5, "cat": "ESD", "tag": "HS-100506B", "pid": "69-P-1-10-005-3", "type": "", "vote": "", "sp": "", "service": "EMERGENCY STOP (LOCAL)", "actions": {"0": "SP"}}]}, {"id": "UC-1022", "unit": "UNIT 10", "interlockNo": "INTERLOCK NO. UC-1022", "title": "10P007A/B", "effects": [{"tag": "10P007A/B", "group": "PUMP", "service": "RECYCLE GAS PUMP", "pid": "69-P-1-10-005-3", "kind": "PUMP_FAN", "delay": 0}, {"tag": "FT-120204", "group": "BP", "service": "12K001 RECYCLE GAS FLOW", "pid": "69-P-1-12-002-3", "kind": "BP_TARGET", "delay": 0}, {"tag": "FV-120201", "group": "CV", "service": "CV FEED U.12", "pid": "69-P-1-12-002-3", "kind": "CONTROL_VALVE", "delay": 0}, {"tag": "FV-120202", "group": "CV", "service": "CV FEED U.12", "pid": "69-P-1-12-002-3", "kind": "CONTROL_VALVE", "delay": 0}], "causes": [{"no": 1, "cat": "TRIP", "tag": "FT-120204", "pid": "69-P-1-12-002-3", "type": "AI", "vote": "1oo1", "sp": "16,000 NM3/H", "service": "12K001 RECYCLE GAS FLOW LOW LOW", "actions": {"0": "SP", "2": "C", "3": "C"}}, {"no": 3, "cat": "BYPASS", "tag": "HS-100522", "pid": "69-P-1-10-005-3", "type": "", "vote": "", "sp": "", "service": "RECYCLE GAS FLOW BYPASS", "actions": {"1": "BP", "2": "BP", "3": "BP"}}, {"no": 4, "cat": "ESD", "tag": "HS-100507A", "pid": "69-P-1-10-005-3", "type": "", "vote": "", "sp": "", "service": "EMERGENCY STOP (CCR)", "actions": {"0": "SP"}}, {"no": 5, "cat": "ESD", "tag": "HS-100507B", "pid": "69-P-1-10-005-3", "type": "", "vote": "", "sp": "", "service": "EMERGENCY STOP (LOCAL)", "actions": {"0": "SP"}}]}, {"id": "UC-1023", "unit": "UNIT 10", "interlockNo": "INTERLOCK NO. UC-1023", "title": "LN FEED SHUTDOWN", "effects": [{"tag": "FV-110101", "group": "CV", "service": "FEED INLET UNIT 11 CONTROL VALVE", "pid": "69-P-1-11-001-3", "kind": "CONTROL_VALVE", "delay": 0}], "causes": [{"no": 1, "cat": "TRIP", "tag": "FT-110102", "pid": "69-P-1-11-001-3", "type": "AI", "vote": "1oo1", "sp": "7.2 M3/H", "service": "11R001 LN FEED FLOW LOW LOW", "actions": {"0": "C"}}, {"no": 2, "cat": "ESD", "tag": "UC-1", "pid": "69-P-1-11-001-3", "type": "", "vote": "", "sp": "", "service": "EMERGENCY SHUTDOWN FOR UNIT 11", "actions": {"0": "C"}}]}, {"id": "UC-1", "interlockNo": "INTERLOCK NO. UC-1", "title": "SHUTDOWN UNIT 11", "unit": "UNIT 11", "effects": [{"tag": "UC-1023", "group": "", "service": "LN FEED SHUTDOWN", "pid": "xxx", "kind": "INTERLOCK_SEQ", "delay": 0}, {"tag": "FV-110438", "group": "", "service": "SH 11C001 CONTROL VALVE", "pid": "69-P-1-11-004-3", "kind": "CONTROL_VALVE", "delay": 0}, {"tag": "HV-110201", "group": "", "service": "11A002 INLET CONTROL VALVE", "pid": "69-P-1-11-002-3", "kind": "CONTROL_VALVE", "delay": 0}, {"tag": "HV-110502", "group": "", "service": "FG VALVE", "pid": "69-P-1-11-005-3", "kind": "SHUTOFF", "delay": 0}, {"tag": "HV-110503", "group": "", "service": "FA VALVE", "pid": "69-P-1-11-005-3", "kind": "SHUTOFF", "delay": 0}, {"tag": "FIC-110203", "group": "", "service": "FIC110203\"0\",PIC120343\"1\"", "pid": "69-P-1-11-002-3", "kind": "CONTROL_VALVE", "delay": 0}, {"tag": "PIC-110336", "group": "", "service": "", "pid": "69-P-1-11-003-3", "kind": "CONTROL_VALVE", "delay": 0}, {"tag": "PIC-130431", "group": "", "service": "", "pid": "69-P-1-11-004-3", "kind": "CONTROL_VALVE", "delay": 0}], "causes": [{"no": 1, "cat": "TRIP", "tag": "TEMPRISE", "pid": "69-P-1-11-003-3", "type": "DCS", "vote": "", "sp": "2 °C/MIN", "service": "11R001 INLET TEMP TIC-110304", "actions": {"0": "SP", "1": "C", "2": "C", "3": "C", "4": "O", "5": "X", "6": "I", "7": "I"}, "struck": false}, {"no": 2, "cat": "TRIP", "tag": "TEMPRISE", "pid": "69-P-1-11-003-3", "type": "DCS", "vote": "", "sp": "2 °C/MIN", "service": "11R001A BED TEMP TI-110305A", "actions": {"0": "SP", "1": "C", "2": "C", "3": "C", "4": "O", "5": "X", "6": "I", "7": "I"}, "struck": false}, {"no": 3, "cat": "TRIP", "tag": "TEMPRISE", "pid": "69-P-1-11-003-3", "type": "DCS", "vote": "", "sp": "2 °C/MIN", "service": "11R001A BED TEMP TI-110305B", "actions": {"0": "SP", "1": "C", "2": "C", "3": "C", "4": "O", "5": "X", "6": "I", "7": "I"}, "struck": false}, {"no": 4, "cat": "TRIP", "tag": "TEMPRISE", "pid": "69-P-1-11-003-3", "type": "DCS", "vote": "", "sp": "2 °C/MIN", "service": "11R001A BED TEMP TI-110305C", "actions": {"0": "SP", "1": "C", "2": "C", "3": "C", "4": "O", "5": "X", "6": "I", "7": "I"}, "struck": false}, {"no": 5, "cat": "TRIP", "tag": "TEMPRISE", "pid": "69-P-1-11-003-3", "type": "DCS", "vote": "", "sp": "2 °C/MIN", "service": "11R001A BED TEMP TI-110305D", "actions": {"0": "SP", "1": "C", "2": "C", "3": "C", "4": "O", "5": "X", "6": "I", "7": "I"}, "struck": false}, {"no": 6, "cat": "TRIP", "tag": "TEMPRISE", "pid": "69-P-1-11-003-3", "type": "DCS", "vote": "", "sp": "2 °C/MIN", "service": "11R001A BED TEMP TI-110305E", "actions": {"0": "SP", "1": "C", "2": "C", "3": "C", "4": "O", "5": "X", "6": "I", "7": "I"}, "struck": false}, {"no": 7, "cat": "TRIP", "tag": "TEMPRISE", "pid": "69-P-1-11-003-3", "type": "DCS", "vote": "", "sp": "2 °C/MIN", "service": "11R001A BED TEMP TI-110305F", "actions": {"0": "SP", "1": "C", "2": "C", "3": "C", "4": "O", "5": "X", "6": "I", "7": "I"}, "struck": false}, {"no": 8, "cat": "TRIP", "tag": "TEMPRISE", "pid": "69-P-1-11-003-3", "type": "DCS", "vote": "", "sp": "2 °C/MIN", "service": "11R001B BED TEMP TI-110306A", "actions": {"0": "SP", "1": "C", "2": "C", "3": "C", "4": "O", "5": "X", "6": "I", "7": "I"}, "struck": false}, {"no": 9, "cat": "TRIP", "tag": "TEMPRISE", "pid": "69-P-1-11-003-3", "type": "DCS", "vote": "", "sp": "2 °C/MIN", "service": "11R001B BED TEMP TI-110306B", "actions": {"0": "SP", "1": "C", "2": "C", "3": "C", "4": "O", "5": "X", "6": "I", "7": "I"}, "struck": false}, {"no": 10, "cat": "TRIP", "tag": "TEMPRISE", "pid": "69-P-1-11-003-3", "type": "DCS", "vote": "", "sp": "2 °C/MIN", "service": "11R001B BED TEMP TI-110306C", "actions": {"0": "SP", "1": "C", "2": "C", "3": "C", "4": "O", "5": "X", "6": "I", "7": "I"}, "struck": false}, {"no": 11, "cat": "TRIP", "tag": "TEMPRISE", "pid": "69-P-1-11-003-3", "type": "DCS", "vote": "", "sp": "2 °C/MIN", "service": "11R001B BED TEMP TI-110306D", "actions": {"0": "SP", "1": "C", "2": "C", "3": "C", "4": "O", "5": "X", "6": "I", "7": "I"}, "struck": false}, {"no": 12, "cat": "TRIP", "tag": "TEMPRISE", "pid": "69-P-1-11-003-3", "type": "DCS", "vote": "", "sp": "2 °C/MIN", "service": "11R001B BED TEMP TI-110306E", "actions": {"0": "SP", "1": "C", "2": "C", "3": "C", "4": "O", "5": "X", "6": "I", "7": "I"}, "struck": false}, {"no": 13, "cat": "TRIP", "tag": "TEMPRISE", "pid": "69-P-1-11-003-3", "type": "DCS", "vote": "", "sp": "2 °C/MIN", "service": "11R001B BED TEMP TI-110306F", "actions": {"0": "SP", "1": "C", "2": "C", "3": "C", "4": "O", "5": "X", "6": "I", "7": "I"}, "struck": false}, {"no": 14, "cat": "TRIP", "tag": "TEMPRISE", "pid": "69-P-1-11-003-3", "type": "DCS", "vote": "", "sp": "2 °C/MIN", "service": "11R001A OUTLET TEMP TI110307", "actions": {"0": "SP", "1": "C", "2": "C", "3": "C", "4": "O", "5": "X", "6": "I", "7": "I"}, "struck": false}, {"no": 15, "cat": "TRIP", "tag": "TEMPRISE", "pid": "69-P-1-11-003-3", "type": "DCS", "vote": "", "sp": "2 °C/MIN", "service": "11R001B OUTLET TEMP TI110308", "actions": {"0": "SP", "1": "C", "2": "C", "3": "C", "4": "O", "5": "X", "6": "I", "7": "I"}, "struck": false}, {"no": 18, "cat": "BYPASS", "tag": "HS-110502", "pid": "69-P-1-11-005-3", "type": "", "vote": "", "sp": "", "service": "SELECT FG", "actions": {"3": "O", "4": "C"}, "struck": false}, {"no": 19, "cat": "BYPASS", "tag": "HS-110502", "pid": "69-P-1-11-005-3", "type": "", "vote": "", "sp": "", "service": "SELECT FA", "actions": {"3": "C", "4": "O"}, "struck": false}, {"no": 20, "cat": "ESD", "tag": "HS-110201", "pid": "69-P-1-11-002-3", "type": "", "vote": "", "sp": "", "service": "EMERGENCY SHUTDOWN FOR UNIT 11", "actions": {"0": "SP", "1": "C", "2": "C", "3": "C", "4": "O"}, "struck": false}]}, {"id": "UC-1101", "interlockNo": "INTERLOCK NO. UC-1101", "title": "11B001 SHUTDOWN", "unit": "UNIT 11", "effects": [{"tag": "11B001", "group": "", "service": "11B001 SHUTDOWN", "pid": "69-P-1-11-006-3", "kind": "INTERLOCK_SEQ", "delay": 0}], "causes": [{"no": 1, "cat": "TRIP", "tag": "FT-110614", "pid": "69-P-1-11-006-3", "type": "AI", "vote": "1oo1", "sp": "2.42 M3/H", "service": "11E009 INLET FLOW LOW LOW", "actions": {"0": "SP"}, "struck": false}, {"no": 2, "cat": "TRIP", "tag": "LSHH-110609", "pid": "69-P-1-11-006-3", "type": "DI", "vote": "1oo1", "sp": "1650 mm", "service": "11E009 LEVEL SW HIGH HIGH", "actions": {"0": "SP"}, "struck": false}, {"no": 3, "cat": "TRIP", "tag": "TSHH-110637", "pid": "69-P-1-11-006-3", "type": "DI", "vote": "1oo1", "sp": "330 °C", "service": "11B001 TEMP HIGH HIGH", "actions": {"0": "SP"}, "struck": false}, {"no": 5, "cat": "ESD", "tag": "HS-110603", "pid": "69-P-1-11-006-3", "type": "", "vote": "", "sp": "", "service": "11B001 SHUTDOWN", "actions": {"0": "SP"}, "struck": false}]}, {"id": "UC-1251", "unit": "UNIT 12", "interlockNo": "INTERLOCK NO. UC-1251", "title": "12B001 TO 12B004, 10P007A/B", "effects": [{"tag": "UC-1251A", "group": "", "service": "12B001 SHUTDOWN", "pid": "xxx", "kind": "INTERLOCK_SEQ", "delay": 0}, {"tag": "UC-1251B", "group": "", "service": "12B002 SHUTDOWN", "pid": "xxx", "kind": "INTERLOCK_SEQ", "delay": 0}, {"tag": "UC-1251C", "group": "", "service": "12B003 SHUTDOWN", "pid": "xxx", "kind": "INTERLOCK_SEQ", "delay": 0}, {"tag": "UC-1251D", "group": "", "service": "12B004 SHUTDOWN", "pid": "xxx", "kind": "INTERLOCK_SEQ", "delay": 0}, {"tag": "FV-120201", "group": "", "service": "CV FEED U.12", "pid": "69-P-1-12-002-3", "kind": "CONTROL_VALVE", "delay": 0}, {"tag": "FV-120202", "group": "", "service": "CV FEED U.12", "pid": "69-P-1-12-002-3", "kind": "CONTROL_VALVE", "delay": 0}, {"tag": "LSLL-120951", "group": "BP", "service": "12D006 STEAM DRUM LEVEL", "pid": "69-P-1-12-009-3", "kind": "BP_TARGET", "delay": 0}, {"tag": "FSLL-120204", "group": "BP", "service": "12K001 RECYCLE GAS FLOW", "pid": "69-P-1-12-002-3", "kind": "BP_TARGET", "delay": 0}, {"tag": "HIC-120701", "group": "", "service": "STACK DAMPER 12B001-4 (PV-1201)", "pid": "69-P-1-12-007-3 (5-5)", "kind": "CONTROL_VALVE", "delay": 0}, {"tag": "12K004", "group": "", "service": "INDUCED DRAFT FAN STATUS", "pid": "69-P-1-12-007-3 (5-5)", "kind": "PUMP_FAN", "delay": 0}, {"tag": "PIC-120789,PV-120791", "group": "", "service": "PV FLUE GAS SUCTION 12K004", "pid": "69-P-1-12-007-3 (5-5)", "kind": "CONTROL_VALVE", "delay": 0}, {"tag": "12K005A", "group": "", "service": "FORCED DRAFT FAN", "pid": "69-P-1-12-007-3 (5-5)", "kind": "PUMP_FAN", "delay": 0}, {"tag": "12K005B", "group": "", "service": "FORCED DRAFT FAN", "pid": "69-P-1-12-007-3 (5-5)", "kind": "PUMP_FAN", "delay": 0}, {"tag": "XYV-120796A1", "group": "", "service": "12B001 AIR DROP OFF DOOR SOLENOID", "pid": "69-P-1-12-007-3 (5-5)", "kind": "SHUTOFF", "delay": 0}, {"tag": "XYV-120796A2", "group": "", "service": "12B001 AIR DROP OFF DOOR SOLENOID", "pid": "69-P-1-12-007-3 (5-5)", "kind": "SHUTOFF", "delay": 0}, {"tag": "XYV-120796B1", "group": "", "service": "12B002 AIR DROP OFF DOOR SOLENOID", "pid": "69-P-1-12-007-3 (5-5)", "kind": "SHUTOFF", "delay": 0}, {"tag": "XYV-120796B2", "group": "", "service": "12B002 AIR DROP OFF DOOR SOLENOID", "pid": "69-P-1-12-007-3 (5-5)", "kind": "SHUTOFF", "delay": 0}, {"tag": "XYV-120796C1", "group": "", "service": "12B003 AIR DROP OFF DOOR SOLENOID", "pid": "69-P-1-12-007-3 (5-5)", "kind": "SHUTOFF", "delay": 0}, {"tag": "XYV-120796C2", "group": "", "service": "12B003 AIR DROP OFF DOOR SOLENOID", "pid": "69-P-1-12-007-3 (5-5)", "kind": "SHUTOFF", "delay": 0}, {"tag": "XYV-120796D1", "group": "", "service": "12B004 AIR DROP OFF DOOR SOLENOID", "pid": "69-P-1-12-007-3 (5-5)", "kind": "SHUTOFF", "delay": 0}, {"tag": "XYV-120796D2", "group": "", "service": "12B004 AIR DROP OFF DOOR SOLENOID", "pid": "69-P-1-12-007-3 (5-5)", "kind": "SHUTOFF", "delay": 0}, {"tag": "HIC-120701", "group": "BP", "service": "12B001-4 STACK DAMPER (LIMIT 10-100%) (PV-1201)", "pid": "69-P-1-12-007-3 (5-5)", "kind": "BP_TARGET", "delay": 0}, {"tag": "PSLL-120793", "group": "BP", "service": "12K005A/B DISCHARGE PRESSURE P LOW LOW", "pid": "69-P-1-12-007-3 (5-5)", "kind": "BP_TARGET", "delay": 0}, {"tag": "FV-120651A", "group": "", "service": "FUEL GAS CONTROL VALVE:12B001 (LOW FIRING OP 40%)", "pid": "69-P-1-12-006-3 (1-4)", "kind": "CONTROL_VALVE", "delay": 0}, {"tag": "FV-120651B", "group": "", "service": "FUEL GAS CONTROL VALVE:12B002 (LOW FIRING OP 40%)", "pid": "69-P-1-12-006-3 (3-4)", "kind": "CONTROL_VALVE", "delay": 0}, {"tag": "FV-120751C", "group": "", "service": "FUEL GAS CONTROL VALVE:12B003 (LOW FIRING OP 40%)", "pid": "69-P-1-12-007-3 (1-5)", "kind": "CONTROL_VALVE", "delay": 0}, {"tag": "FV-120751D", "group": "", "service": "FUEL GAS CONTROL VALVE:12B004 (LOW FIRING OP 40%)", "pid": "69-P-1-12-007-3 (3-5)", "kind": "CONTROL_VALVE", "delay": 0}, {"tag": "UC-1022", "group": "BP", "service": "10P007A/B", "pid": "69-P-1-10-001-3", "kind": "INTERLOCK_SEQ", "delay": 0}], "causes": [{"no": 1, "cat": "TRIP", "tag": "TT-120761A", "pid": "69-P-1-12-007-3 (5-5)", "type": "AI", "vote": "1oo1", "sp": "395 °C", "service": "12B001-B004 STACK TEMP HIGH HIGH", "actions": {"0": "SP", "1": "SP", "2": "SP", "3": "SP", "8": "O", "9": "SP", "10": "C", "11": "SP", "12": "SP", "13": "O", "14": "O", "15": "O", "16": "O", "17": "O", "18": "O", "19": "O", "20": "O"}, "struck": false}, {"no": 6, "cat": "TRIP", "tag": "LSLL-120951", "pid": "69-P-1-12-009-3", "type": "DI", "vote": "1oo1", "sp": "558 mm", "service": "12D006 STEAM DRUM LEVEL LOW LOW", "actions": {"0": "SP", "1": "SP", "2": "SP", "3": "SP"}, "struck": false}, {"no": 7, "cat": "TRIP", "tag": "TT-120768A", "pid": "69-P-1-12-007-3 (5-5)", "type": "AI", "vote": "1oo1", "sp": "1,010 °C", "service": "12B001 BRIDGE WALL TEMP HIGH HIGH", "actions": {"0": "SP", "1": "SP", "2": "SP", "3": "SP"}, "struck": false}, {"no": 8, "cat": "TRIP", "tag": "TT-120768B", "pid": "69-P-1-12-007-3 (5-5)", "type": "AI", "vote": "1oo1", "sp": "1,010 °C", "service": "12B002 BRIDGE WALL TEMP HIGH HIGH", "actions": {"0": "SP", "1": "SP", "2": "SP", "3": "SP"}, "struck": false}, {"no": 9, "cat": "TRIP", "tag": "TT-120768C", "pid": "69-P-1-12-007-3 (5-5)", "type": "AI", "vote": "1oo1", "sp": "1,010 °C", "service": "12B003 BRIDGE WALL TEMP HIGH HIGH", "actions": {"0": "SP", "1": "SP", "2": "SP", "3": "SP"}, "struck": false}, {"no": 10, "cat": "TRIP", "tag": "TT-120768D", "pid": "69-P-1-12-007-3 (5-5)", "type": "AI", "vote": "1oo1", "sp": "1,010 °C", "service": "12B004 BRIDGE WALL TEMP HIGH HIGH", "actions": {"0": "SP", "1": "SP", "2": "SP", "3": "SP"}, "struck": false}, {"no": 11, "cat": "TRIP", "tag": "FT-120204", "pid": "69-P-1-12-002-3", "type": "AI", "vote": "1oo1", "sp": "18,000 NM3/H", "service": "12K001 RECYCLE GAS FLOW LOW LOW", "actions": {"0": "SP", "1": "SP", "2": "SP", "3": "SP", "4": "C", "5": "C"}, "struck": false}, {"no": 12, "cat": "TRIP", "tag": "LSHH-121124", "pid": "69-P-1-12-011-3", "type": "DI", "vote": "1oo1", "sp": "TL+1,200 mm", "service": "12D008 FUEL GAS MIX LEVEL HIGH HIGH", "actions": {"0": "SP", "1": "SP", "2": "SP", "3": "SP"}, "struck": false}, {"no": 14, "cat": "BYPASS", "tag": "HS-120951", "pid": "69-P-1-12-009-3", "type": "", "vote": "", "sp": "", "service": "STEAM DRUM LEVEL LOW LOW BYPASS", "actions": {"6": "BP"}, "struck": false}, {"no": 15, "cat": "BYPASS", "tag": "HS-120204", "pid": "69-P-1-12-002-3", "type": "", "vote": "", "sp": "", "service": "RECYCLE GAS FLOW BYPASS", "actions": {"7": "BP"}, "struck": false}, {"no": 16, "cat": "BYPASS", "tag": "HS-100522", "pid": "69-P-1-10-005-3", "type": "", "vote": "", "sp": "", "service": "RECYCLE GAS FLOW BYPASS", "actions": {"4": "BP", "5": "BP", "7": "BP", "27": "BP"}, "struck": false}, {"no": 17, "cat": "TRIP", "tag": "PT-120793", "pid": "69-P-1-12-007-3 (5-5)", "type": "AI", "vote": "1oo1", "sp": "", "service": "12K005A/B DISCHARGE PRESSURE LOW LOW", "actions": {"8": "O", "9": "SP", "10": "C", "11": "SP", "12": "SP", "13": "O", "14": "O", "15": "O", "16": "O", "17": "O", "18": "O", "19": "O", "20": "O", "23": "X", "24": "X", "25": "X", "26": "X"}, "struck": false}, {"no": 18, "cat": "TRIP", "tag": "XL-120792A/B", "pid": "69-P-1-12-007-3 (5-5)", "type": "DI", "vote": "2oo2", "sp": "", "service": "12K005A/B FORCED DRAFT FAN STOP (BOTH)", "actions": {"8": "O", "9": "SP", "10": "C", "13": "O", "14": "O", "15": "O", "16": "O", "17": "O", "18": "O", "19": "O", "20": "O", "23": "X", "24": "X", "25": "X", "26": "X"}, "struck": false}, {"no": 19, "cat": "TRIP", "tag": "XL-120791", "pid": "69-P-1-12-007-3 (5-5)", "type": "DI", "vote": "1oo1", "sp": "", "service": "12K004 INDUCED DRAFT FAN STOP", "actions": {"8": "O", "10": "C", "23": "X", "24": "X", "25": "X", "26": "X"}, "struck": false}, {"no": 21, "cat": "BYPASS", "tag": "HS-120701", "pid": "69-P-1-12-007-3 (5-5)", "type": "", "vote": "", "sp": "", "service": "STACK DAMPER BYPASS", "actions": {"21": "BP"}, "struck": false}, {"no": 22, "cat": "BYPASS", "tag": "HS-120793", "pid": "69-P-1-12-007-3 (5-5)", "type": "", "vote": "", "sp": "", "service": "FORCED DRAFT DISCHARGE PRESSURE LOW LOW BYPASS", "actions": {"22": "BP"}, "struck": false}, {"no": 23, "cat": "ESD", "tag": "HS-120761", "pid": "69-P-1-12-007-3 (5-5)", "type": "", "vote": "", "sp": "", "service": "EMERGENCY S/D 12B001-4", "actions": {"0": "SP", "1": "SP", "2": "SP", "3": "SP", "4": "C", "5": "C", "8": "O", "9": "SP", "10": "C", "11": "SP", "12": "SP", "13": "O", "14": "O", "15": "O", "16": "O", "17": "O", "18": "O", "19": "O", "20": "O"}, "struck": false}]}, {"id": "UC-1251A", "unit": "UNIT 12", "interlockNo": "INTERLOCK NO. UC-1251A", "title": "12B001 SHUTDOWN", "effects": [{"tag": "UV-120658A", "group": "FG", "service": "SHUT OFF VALVE FUEL GAS", "pid": "69-P-1-12-006-3 (1-4)", "kind": "SHUTOFF", "delay": 0}, {"tag": "UV-120652A", "group": "FG", "service": "SHUT OFF VALVE FUEL GAS", "pid": "69-P-1-12-006-3 (1-4)", "kind": "SHUTOFF", "delay": 0}, {"tag": "UV-120651A", "group": "FG", "service": "VENT VALVE FUEL GAS (DT 6 sec)", "pid": "69-P-1-12-006-3 (1-4)", "kind": "VENT", "delay": 6}, {"tag": "UV-120653A", "group": "PI", "service": "SHUT OFF VALVE PILOT GAS", "pid": "69-P-1-12-006-3 (1-4)", "kind": "SHUTOFF", "delay": 0}, {"tag": "UV-120655A", "group": "PI", "service": "SHUT OFF VALVE PILOT GAS", "pid": "69-P-1-12-006-3 (1-4)", "kind": "SHUTOFF", "delay": 0}, {"tag": "UV-120654A", "group": "PI", "service": "VENT VALVE FUEL GAS (DT 3 sec)", "pid": "69-P-1-12-006-3 (1-4)", "kind": "VENT", "delay": 3}], "causes": [{"no": 1, "cat": "TRIP", "tag": "PSLL-120672A", "pid": "69-P-1-12-006-3 (1-4)", "type": "DI", "vote": "1oo2", "sp": "0.055 barG", "service": "FUEL GAS PRESSURE LOW LOW (DT 3 sec)", "actions": {"0": "C", "1": "C", "2": "O"}, "struck": false}, {"no": 2, "cat": "TRIP", "tag": "PT-120673A", "pid": "69-P-1-12-006-3 (1-4)", "type": "AI", "vote": "1oo2", "sp": "0.055 barG", "service": "FUEL GAS PRESSURE LOW LOW (DT 3 sec)", "actions": {"0": "C", "1": "C", "2": "O"}, "struck": false}, {"no": 3, "cat": "TRIP", "tag": "PT-120676A", "pid": "69-P-1-12-006-3 (1-4)", "type": "AI", "vote": "1oo1", "sp": "0.34 barG", "service": "PILOT GAS PRESSURE LOW LOW (DT 3 sec)", "actions": {"0": "C", "1": "C", "2": "O", "3": "C", "4": "C", "5": "O"}, "struck": false}, {"no": 4, "cat": "TRIP", "tag": "UC-1251", "pid": "69-P-1-12-007-3 (5-5)", "type": "", "vote": "", "sp": "", "service": "", "actions": {"0": "C", "1": "C", "2": "O"}, "struck": false}, {"no": 6, "cat": "BYPASS", "tag": "HS-120654A", "pid": "69-P-1-12-006-3 (1-4)", "type": "", "vote": "", "sp": "", "service": "FUEL GAS BYPASS", "actions": {"0": "O", "1": "O", "2": "C"}, "struck": false}, {"no": 7, "cat": "BYPASS", "tag": "HS-120655A", "pid": "69-P-1-12-006-3 (1-4)", "type": "", "vote": "", "sp": "", "service": "PILOT GAS BYPASS", "actions": {"3": "O", "4": "O", "5": "C"}, "struck": false}, {"no": 8, "cat": "ESD", "tag": "HS-120761", "pid": "69-P-1-12-007-3 (5-5)", "type": "", "vote": "", "sp": "", "service": "EMERGENCY SHUTDOWN", "actions": {"0": "C", "1": "C", "2": "O", "3": "C", "4": "C", "5": "O"}, "struck": false}]}, {"id": "UC-1251B", "unit": "UNIT 12", "interlockNo": "INTERLOCK NO. UC-1251B", "title": "12B002 SHUTDOWN", "effects": [{"tag": "UV-120658B", "group": "FG", "service": "SHUT OFF VALVE FUEL GAS", "pid": "69-P-1-12-006-3 (3-4)", "kind": "SHUTOFF", "delay": 0}, {"tag": "UV-120652B", "group": "FG", "service": "SHUT OFF VALVE FUEL GAS", "pid": "69-P-1-12-006-3 (3-4)", "kind": "SHUTOFF", "delay": 0}, {"tag": "UV-120651B", "group": "FG", "service": "VENT VALVE FUEL GAS (DT 6 sec)", "pid": "69-P-1-12-006-3 (3-4)", "kind": "VENT", "delay": 6}, {"tag": "UV-120653B", "group": "PI", "service": "SHUT OFF VALVE PILOT GAS", "pid": "69-P-1-12-006-3 (3-4)", "kind": "SHUTOFF", "delay": 0}, {"tag": "UV-120655B", "group": "PI", "service": "SHUT OFF VALVE PILOT GAS", "pid": "69-P-1-12-006-3 (3-4)", "kind": "SHUTOFF", "delay": 0}, {"tag": "UV-120654B", "group": "PI", "service": "VENT VALVE FUEL GAS (DT 3 sec)", "pid": "69-P-1-12-006-3 (3-4)", "kind": "VENT", "delay": 3}], "causes": [{"no": 1, "cat": "TRIP", "tag": "PSLL-120672B", "pid": "69-P-1-12-006-3 (3-4)", "type": "DI", "vote": "1oo2", "sp": "0.055 barG", "service": "FUEL GAS PRESSURE LOW LOW (DT 3 sec)", "actions": {"0": "C", "1": "C", "2": "O"}, "struck": false}, {"no": 2, "cat": "TRIP", "tag": "PT-120673B", "pid": "69-P-1-12-006-3 (3-4)", "type": "AI", "vote": "1oo2", "sp": "0.055 barG", "service": "FUEL GAS PRESSURE LOW LOW (DT 3 sec)", "actions": {"0": "C", "1": "C", "2": "O"}, "struck": false}, {"no": 3, "cat": "TRIP", "tag": "PT-120676B", "pid": "69-P-1-12-006-3 (3-4)", "type": "AI", "vote": "1oo1", "sp": "0.34 barG", "service": "PILOT GAS PRESSURE LOW LOW (DT 3 sec)", "actions": {"0": "C", "1": "C", "2": "O", "3": "C", "4": "C", "5": "O"}, "struck": false}, {"no": 4, "cat": "TRIP", "tag": "UC-1251", "pid": "69-P-1-12-007-3 (5-5)", "type": "", "vote": "", "sp": "", "service": "", "actions": {"0": "C", "1": "C", "2": "O"}, "struck": false}, {"no": 6, "cat": "BYPASS", "tag": "HS-120654B", "pid": "69-P-1-12-006-3 (3-4)", "type": "", "vote": "", "sp": "", "service": "FUEL GAS BYPASS", "actions": {"0": "O", "1": "O", "2": "C"}, "struck": false}, {"no": 7, "cat": "BYPASS", "tag": "HS-120655B", "pid": "69-P-1-12-006-3 (3-4)", "type": "", "vote": "", "sp": "", "service": "PILOT GAS BYPASS", "actions": {"3": "O", "4": "O", "5": "C"}, "struck": false}, {"no": 8, "cat": "ESD", "tag": "HS-120761", "pid": "69-P-1-12-007-3 (5-5)", "type": "", "vote": "", "sp": "", "service": "EMERGENCY SHUTDOWN", "actions": {"0": "C", "1": "C", "2": "O", "3": "C", "4": "C", "5": "O"}, "struck": false}]}, {"id": "UC-1251C", "unit": "UNIT 12", "interlockNo": "INTERLOCK NO. UC-1251C", "title": "12B003 SHUTDOWN", "effects": [{"tag": "UV-120758C", "group": "FG", "service": "SHUT OFF VALVE FUEL GAS", "pid": "69-P-1-12-007-3 (1-5)", "kind": "SHUTOFF", "delay": 0}, {"tag": "UV-120752C", "group": "FG", "service": "SHUT OFF VALVE FUEL GAS", "pid": "69-P-1-12-007-3 (1-5)", "kind": "SHUTOFF", "delay": 0}, {"tag": "UV-120751C", "group": "FG", "service": "VENT VALVE FUEL GAS (DT 6 sec)", "pid": "69-P-1-12-007-3 (1-5)", "kind": "VENT", "delay": 6}, {"tag": "UV-120753C", "group": "PI", "service": "SHUT OFF VALVE PILOT GAS", "pid": "69-P-1-12-007-3 (1-5)", "kind": "SHUTOFF", "delay": 0}, {"tag": "UV-120755C", "group": "PI", "service": "SHUT OFF VALVE PILOT GAS", "pid": "69-P-1-12-007-3 (1-5)", "kind": "SHUTOFF", "delay": 0}, {"tag": "UV-120754C", "group": "PI", "service": "VENT VALVE FUEL GAS (DT 3 sec)", "pid": "69-P-1-12-007-3 (1-5)", "kind": "VENT", "delay": 3}], "causes": [{"no": 1, "cat": "TRIP", "tag": "PSLL-120772C", "pid": "69-P-1-12-007-3 (1-5)", "type": "DI", "vote": "1oo2", "sp": "0.055 barG", "service": "FUEL GAS PRESSURE LOW LOW (DT 3 sec)", "actions": {"0": "C", "1": "C", "2": "O"}, "struck": false}, {"no": 2, "cat": "TRIP", "tag": "PT-120773C", "pid": "69-P-1-12-007-3 (1-5)", "type": "AI", "vote": "1oo2", "sp": "0.055 barG", "service": "FUEL GAS PRESSURE LOW LOW (DT 3 sec)", "actions": {"0": "C", "1": "C", "2": "O"}, "struck": false}, {"no": 3, "cat": "TRIP", "tag": "PT-120776C", "pid": "69-P-1-12-007-3 (1-5)", "type": "AI", "vote": "1oo1", "sp": "0.34 barG", "service": "PILOT GAS PRESSURE LOW LOW (DT 3 sec)", "actions": {"0": "C", "1": "C", "2": "O", "3": "C", "4": "C", "5": "O"}, "struck": false}, {"no": 4, "cat": "TRIP", "tag": "UC-1251", "pid": "69-P-1-12-007-3 (5-5)", "type": "", "vote": "", "sp": "", "service": "", "actions": {"0": "C", "1": "C", "2": "O"}, "struck": false}, {"no": 6, "cat": "BYPASS", "tag": "HS-120754C", "pid": "69-P-1-12-007-3 (1-5)", "type": "", "vote": "", "sp": "", "service": "FUEL GAS BYPASS", "actions": {"0": "O", "1": "O", "2": "C"}, "struck": false}, {"no": 7, "cat": "BYPASS", "tag": "HS-120755C", "pid": "69-P-1-12-007-3 (1-5)", "type": "", "vote": "", "sp": "", "service": "PILOT GAS BYPASS", "actions": {"3": "O", "4": "O", "5": "C"}, "struck": false}, {"no": 8, "cat": "ESD", "tag": "HS-120761", "pid": "69-P-1-12-007-3 (5-5)", "type": "", "vote": "", "sp": "", "service": "EMERGENCY SHUTDOWN", "actions": {"0": "C", "1": "C", "2": "O", "3": "C", "4": "C", "5": "O"}, "struck": false}]}, {"id": "UC-1251D", "unit": "UNIT 12", "interlockNo": "INTERLOCK NO. UC-1251D", "title": "12B004 SHUTDOWN", "effects": [{"tag": "UV-120758D", "group": "FG", "service": "SHUT OFF VALVE FUEL GAS", "pid": "69-P-1-12-007-3 (3-5)", "kind": "SHUTOFF", "delay": 0}, {"tag": "UV-120752D", "group": "FG", "service": "SHUT OFF VALVE FUEL GAS", "pid": "69-P-1-12-007-3 (3-5)", "kind": "SHUTOFF", "delay": 0}, {"tag": "UV-120751D", "group": "FG", "service": "VENT VALVE FUEL GAS (DT 6 sec)", "pid": "69-P-1-12-007-3 (3-5)", "kind": "VENT", "delay": 6}, {"tag": "UV-120753D", "group": "PI", "service": "SHUT OFF VALVE PILOT GAS", "pid": "69-P-1-12-007-3 (3-5)", "kind": "SHUTOFF", "delay": 0}, {"tag": "UV-120755D", "group": "PI", "service": "SHUT OFF VALVE PILOT GAS", "pid": "69-P-1-12-007-3 (3-5)", "kind": "SHUTOFF", "delay": 0}, {"tag": "UV-120754D", "group": "PI", "service": "VENT VALVE FUEL GAS (DT 3 sec)", "pid": "69-P-1-12-007-3 (3-5)", "kind": "VENT", "delay": 3}], "causes": [{"no": 1, "cat": "TRIP", "tag": "PSLL-120772D", "pid": "69-P-1-12-007-3 (3-5)", "type": "DI", "vote": "1oo2", "sp": "0.055 barG", "service": "FUEL GAS PRESSURE LOW LOW (DT 3 sec)", "actions": {"0": "C", "1": "C", "2": "O"}, "struck": false}, {"no": 2, "cat": "TRIP", "tag": "PT-120773D", "pid": "69-P-1-12-007-3 (3-5)", "type": "AI", "vote": "1oo2", "sp": "0.055 barG", "service": "FUEL GAS PRESSURE LOW LOW (DT 3 sec)", "actions": {"0": "C", "1": "C", "2": "O"}, "struck": false}, {"no": 3, "cat": "TRIP", "tag": "PT-120776D", "pid": "69-P-1-12-007-3 (3-5)", "type": "AI", "vote": "1oo1", "sp": "0.34 barG", "service": "PILOT GAS PRESSURE LOW LOW (DT 3 sec)", "actions": {"0": "C", "1": "C", "2": "O", "3": "C", "4": "C", "5": "O"}, "struck": false}, {"no": 4, "cat": "TRIP", "tag": "UC-1251", "pid": "69-P-1-12-007-3 (5-5)", "type": "", "vote": "", "sp": "", "service": "", "actions": {"0": "C", "1": "C", "2": "O"}, "struck": false}, {"no": 6, "cat": "BYPASS", "tag": "HS-120754D", "pid": "69-P-1-12-007-3 (3-5)", "type": "", "vote": "", "sp": "", "service": "FUEL GAS BYPASS", "actions": {"0": "O", "1": "O", "2": "C"}, "struck": false}, {"no": 7, "cat": "BYPASS", "tag": "HS-120755D", "pid": "69-P-1-12-007-3 (3-5)", "type": "", "vote": "", "sp": "", "service": "PILOT GAS BYPASS", "actions": {"3": "O", "4": "O", "5": "C"}, "struck": false}, {"no": 8, "cat": "ESD", "tag": "HS-120761", "pid": "69-P-1-12-007-3 (5-5)", "type": "", "vote": "", "sp": "", "service": "EMERGENCY SHUTDOWN", "actions": {"0": "C", "1": "C", "2": "O", "3": "C", "4": "C", "5": "O"}, "struck": false}]}, {"id": "UC-1251E", "unit": "UNIT 12", "interlockNo": "INTERLOCK NO. UC-1251E", "title": "12B005 SHUTDOWN", "effects": [{"tag": "UV-120858E", "group": "FG", "service": "SHUT OFF VALVE FUEL GAS", "pid": "69-P-1-12-008-3 (1-3)", "kind": "SHUTOFF", "delay": 0}, {"tag": "UV-120852E", "group": "FG", "service": "SHUT OFF VALVE FUEL GAS", "pid": "69-P-1-12-008-3 (1-3)", "kind": "SHUTOFF", "delay": 0}, {"tag": "UV-120851E", "group": "FG", "service": "VENT VALVE FUEL GAS (DT 6 sec)", "pid": "69-P-1-12-008-3 (1-3)", "kind": "VENT", "delay": 6}, {"tag": "UV-120853E", "group": "PI", "service": "SHUT OFF VALVE PILOT GAS", "pid": "69-P-1-12-008-3 (1-3)", "kind": "SHUTOFF", "delay": 0}, {"tag": "UV-120855E", "group": "PI", "service": "SHUT OFF VALVE PILOT GAS", "pid": "69-P-1-12-008-3 (1-3)", "kind": "SHUTOFF", "delay": 0}, {"tag": "UV-120854E", "group": "PI", "service": "VENT VALVE PILOT GAS (DT 3 sec)", "pid": "69-P-1-12-008-3 (1-3)", "kind": "VENT", "delay": 3}, {"tag": "UV-120856E", "group": "FO", "service": "SHUT OFF VALVE FUEL OIL", "pid": "69-P-1-12-008-3 (1-3)", "kind": "SHUTOFF", "delay": 0}], "causes": [{"no": 1, "cat": "TRIP", "tag": "FT-120517", "pid": "69-P-1-12-005-3", "type": "AI", "vote": "1oo2", "sp": "34.8 M3/H", "service": "FEED FLOW LOW LOW", "actions": {"0": "C", "1": "C", "2": "O", "6": "C"}, "struck": false}, {"no": 2, "cat": "TRIP", "tag": "FT-120518", "pid": "69-P-1-12-005-3", "type": "AI", "vote": "1oo2", "sp": "34.8 M3/H", "service": "FEED FLOW LOW LOW", "actions": {"0": "C", "1": "C", "2": "O", "6": "C"}, "struck": false}, {"no": 3, "cat": "TRIP", "tag": "TT-120861B", "pid": "69-P-1-12-008-3 (3-3)", "type": "AI", "vote": "1oo1", "sp": "400 °C", "service": "STACK TEMP HIGH HIGH", "actions": {"0": "C", "1": "C", "2": "O", "6": "C"}, "struck": false}, {"no": 4, "cat": "TRIP", "tag": "TT-120862B", "pid": "69-P-1-12-008-3 (3-3)", "type": "AI", "vote": "1oo1", "sp": "950 °C", "service": "FURNACE TEMP HIGH HIGH", "actions": {"0": "C", "1": "C", "2": "O", "6": "C"}, "struck": false}, {"no": 5, "cat": "TRIP", "tag": "LSHH-121124", "pid": "69-P-1-12-011-3", "type": "DI", "vote": "1oo1", "sp": "TL+1200 mm", "service": "12D008 FUEL GAS MIX LEVEL HIGH HIGH", "actions": {"0": "C", "1": "C", "2": "O", "6": "C"}, "struck": false}, {"no": 6, "cat": "TRIP", "tag": "PSLL-120872E", "pid": "69-P-1-12-008-3 (1-3)", "type": "DI", "vote": "1oo2", "sp": "0.055 barG", "service": "FUEL GAS PRESSURE LOW LOW (DT 3 sec)", "actions": {"0": "C", "1": "C", "2": "O"}, "struck": false}, {"no": 7, "cat": "TRIP", "tag": "PT-120873E", "pid": "69-P-1-12-008-3 (1-3)", "type": "AI", "vote": "1oo2", "sp": "0.055 barG", "service": "FUEL GAS PRESSURE LOW LOW (DT 3 sec)", "actions": {"0": "C", "1": "C", "2": "O"}, "struck": false}, {"no": 8, "cat": "TRIP", "tag": "PT-120876E", "pid": "69-P-1-12-008-3 (1-3)", "type": "AI", "vote": "1oo1", "sp": "0.34 barG", "service": "PILOT GAS PRESSURE LOW LOW (DT 3 sec)", "actions": {"0": "C", "1": "C", "2": "O", "3": "C", "4": "C", "5": "O", "6": "C"}, "struck": false}, {"no": 9, "cat": "TRIP", "tag": "PSLL-120879E", "pid": "69-P-1-12-008-3 (1-3)", "type": "DI", "vote": "1oo2", "sp": "1.96 barG", "service": "FUEL OIL LOW PRESSURE LOW LOW (DT 3 sec)", "actions": {"6": "C"}, "struck": false}, {"no": 10, "cat": "TRIP", "tag": "PT-120880E", "pid": "69-P-1-12-008-3 (1-3)", "type": "AI", "vote": "1oo2", "sp": "1.96 barG", "service": "FUEL OIL LOW PRESSURE LOW LOW (DT 3 sec)", "actions": {"6": "C"}, "struck": false}, {"no": 11, "cat": "TRIP", "tag": "PDT-120882E", "pid": "69-P-1-12-008-3 (1-3)", "type": "AI", "vote": "1oo2", "sp": "1.3 barG", "service": "ATOMIZING D/P LOW LOW (DT 3 sec)", "actions": {"6": "C"}, "struck": false}, {"no": 12, "cat": "TRIP", "tag": "PDSLL-120883E", "pid": "69-P-1-12-008-3 (1-3)", "type": "DI", "vote": "1oo2", "sp": "1.3 barG", "service": "ATOMIZING D/P LOW LOW (DT 3 sec)", "actions": {"6": "C"}, "struck": false}, {"no": 14, "cat": "BYPASS", "tag": "HS-120854E", "pid": "69-P-1-12-008-3 (1-3)", "type": "", "vote": "", "sp": "", "service": "FUEL GAS BYPASS", "actions": {"0": "O", "1": "O", "2": "C"}, "struck": false}, {"no": 15, "cat": "BYPASS", "tag": "HS-120855E", "pid": "69-P-1-12-008-3 (1-3)", "type": "", "vote": "", "sp": "", "service": "PILOT GAS BYPASS", "actions": {"3": "O", "4": "O", "5": "C"}, "struck": false}, {"no": 16, "cat": "BYPASS", "tag": "HS-120852E", "pid": "69-P-1-12-008-3 (1-3)", "type": "", "vote": "", "sp": "", "service": "FUEL OIL BYPASS", "actions": {"6": "O"}, "struck": false}, {"no": 17, "cat": "ESD", "tag": "HS-120862", "pid": "69-P-1-12-008-3 (3-3)", "type": "", "vote": "", "sp": "", "service": "EMERGENCY SHUTDOWN", "actions": {"0": "C", "1": "C", "2": "O", "3": "C", "4": "C", "5": "O", "6": "C"}, "struck": false}]}, {"id": "UC-1301", "interlockNo": "INTERLOCK NO. UC-1301", "title": "FIRST REACTOR (12R001) FEED STOP", "unit": "UNIT 13", "effects": [{"tag": "UV-130305", "group": "", "service": "SHUT OFF VALVE BOTTOM 13D010", "pid": "69-P-1-13-003-3", "kind": "SHUTOFF", "delay": 0}, {"tag": "PDIC-130312", "group": "", "service": "SEQUENCE 1312", "pid": "69-P-1-13-003-3", "kind": "INTERLOCK_SEQ", "delay": 0}], "causes": [{"no": 1, "cat": "TRIP", "tag": "PDT-130330", "pid": "69-P-1-13-003-3", "type": "AI", "vote": "1oo1", "sp": "29.42 mBAR", "service": "UPPER HOPPER SEALING D/P LOW LOW", "actions": {"0": "C", "1": "C"}, "struck": false}, {"no": 2, "cat": "TRIP", "tag": "FT-130332", "pid": "69-P-1-13-003-3", "type": "AI", "vote": "1oo1", "sp": "1.6 NM3/H", "service": "FIRST REACTOR N2 SEAL FLOW LOW LOW", "actions": {"0": "C", "1": "C"}, "struck": false}, {"no": 3, "cat": "TRIP", "tag": "PSLL-130651", "pid": "69-P-1-13-006-3", "type": "DI", "vote": "1oo1", "sp": "6.87 barG", "service": "NITROGEN DRUM PRESSURE LOW LOW", "actions": {"0": "C", "1": "C"}, "struck": false}, {"no": 4, "cat": "TRIP", "tag": "AT-130504", "pid": "69-P-1-13-005-3", "type": "AI", "vote": "1oo1", "sp": "0.8 %", "service": "LIFT GAS O2 CONTENT HIGH HIGH", "actions": {"0": "C", "1": "C"}, "struck": false}, {"no": 5, "cat": "TRIP", "tag": "AT-130505", "pid": "69-P-1-13-005-3", "type": "AI", "vote": "1oo1", "sp": "0.8 %", "service": "LIFT GAS H2 CONTENT HIGH HIGH", "actions": {"0": "C", "1": "C"}, "struck": false}, {"no": 7, "cat": "BYPASS", "tag": "HS-130305", "pid": "69-P-1-13-003-3", "type": "", "vote": "", "sp": "", "service": "OPEN / CLOSE AND AUTO / MAN", "actions": {"0": "O"}, "struck": false}, {"no": 8, "cat": "BYPASS", "tag": "HS-130355", "pid": "69-P-1-13-003-3", "type": "", "vote": "", "sp": "", "service": "RESET", "actions": {"0": "R", "1": "R"}, "struck": false}, {"no": 9, "cat": "ESD", "tag": "HS-130301", "pid": "69-P-1-13-003-3", "type": "", "vote": "", "sp": "", "service": "EMERGENCY SHUTDOWN", "actions": {"0": "C", "1": "C"}, "struck": false}]}, {"id": "UC-1302", "interlockNo": "INTERLOCK NO. UC-1302", "title": "LAST REACTOR (12R004) STOP", "unit": "UNIT 13", "effects": [{"tag": "UV-130406", "group": "", "service": "SHUT OFF VALVE BOTTOM 13D024", "pid": "69-P-1-13-004-3", "kind": "SHUTOFF", "delay": 0}, {"tag": "PDIC-130415", "group": "", "service": "SEQUENCE 1315", "pid": "69-P-1-13-004-3", "kind": "INTERLOCK_SEQ", "delay": 0}], "causes": [{"no": 1, "cat": "TRIP", "tag": "PDT-130431", "pid": "69-P-1-13-004-3", "type": "AI", "vote": "1oo1", "sp": "19.6 mBAR", "service": "LAST REACTOR SEAL PRESSURE LOW LOW", "actions": {"0": "C", "1": "C"}, "struck": false}, {"no": 2, "cat": "TRIP", "tag": "FT-130433", "pid": "69-P-1-13-004-3", "type": "AI", "vote": "1oo1", "sp": "8 NM3/H", "service": "LAST REACTOR SEAL FLOW LOW LOW", "actions": {"0": "C", "1": "C"}, "struck": false}, {"no": 3, "cat": "TRIP", "tag": "PSLL-130651", "pid": "69-P-1-13-006-3", "type": "DI", "vote": "1oo1", "sp": "6.87 barG", "service": "NITROGEN DRUM PRESSURE LOW LOW", "actions": {"0": "C", "1": "C"}, "struck": false}, {"no": 4, "cat": "TRIP", "tag": "AT-130504", "pid": "69-P-1-13-005-3", "type": "AI", "vote": "1oo1", "sp": "0.8 %", "service": "LIFT GAS O2 CONTENT HIGH HIGH", "actions": {"0": "C", "1": "C"}, "struck": false}, {"no": 5, "cat": "TRIP", "tag": "AT-130505", "pid": "69-P-1-13-005-3", "type": "AI", "vote": "1oo1", "sp": "0.8 %", "service": "LIFT GAS H2 CONTENT HIGH HIGH", "actions": {"0": "C", "1": "C"}, "struck": false}, {"no": 7, "cat": "BYPASS", "tag": "HS-130406", "pid": "69-P-1-13-004-3", "type": "", "vote": "", "sp": "", "service": "OPEN /CLOSE AND AUTO/MAN", "actions": {"0": "O", "1": "O"}, "struck": false}, {"no": 8, "cat": "BYPASS", "tag": "HS-130456", "pid": "69-P-1-13-004-3", "type": "", "vote": "", "sp": "", "service": "RESET", "actions": {"0": "R", "1": "R"}, "struck": false}, {"no": 9, "cat": "ESD", "tag": "HS-130301", "pid": "69-P-1-13-003-3", "type": "", "vote": "", "sp": "", "service": "EMERGENCY SHUTDOWN", "actions": {"0": "C", "1": "C"}, "struck": false}]}, {"id": "UC-1303", "interlockNo": "INTERLOCK NO. UC-1303", "title": "REGENERATOR (13R001) STOP", "unit": "UNIT 13", "effects": [{"tag": "UV-130216", "group": "", "service": "SHUT OFF VALVE 13R002 OUTLET", "pid": "69-P-1-13-002-3", "kind": "SHUTOFF", "delay": 0}, {"tag": "FV-130201", "group": "", "service": "CV AIR MAKE UP 13R001", "pid": "69-P-1-13-002-3", "kind": "CONTROL_VALVE", "delay": 0}, {"tag": "FV-130202", "group": "", "service": "CV AIR MAKE UP 13R001", "pid": "69-P-1-13-002-3", "kind": "CONTROL_VALVE", "delay": 0}, {"tag": "FIC-130201", "group": "", "service": "SEQUENCE 1301", "pid": "69-P-1-13-002-3", "kind": "INTERLOCK_SEQ", "delay": 0}, {"tag": "PDIC-130311", "group": "", "service": "SEQUENCE 1311", "pid": "69-P-1-13-003-3", "kind": "INTERLOCK_SEQ", "delay": 0}, {"tag": "13P004A", "group": "", "service": "13P004A/B START/STOP", "pid": "69-P-1-13-002-3", "kind": "PUMP_FAN", "delay": 0}, {"tag": "13P004B", "group": "", "service": "13P004A/B START/STOP", "pid": "69-P-1-13-002-3", "kind": "PUMP_FAN", "delay": 0}], "causes": [{"no": 1, "cat": "TRIP", "tag": "TT-130201", "pid": "69-P-1-13-002-3", "type": "AI", "vote": "1oo1", "sp": "520 °C", "service": "TEMP SWITCH 13R001 REGEN./CATA PROTE", "actions": {"0": "C", "1": "C", "2": "C", "3": "C", "4": "C", "5": "SP", "6": "SP"}, "struck": false}, {"no": 2, "cat": "TRIP", "tag": "TSHH-130202", "pid": "69-P-1-13-003-3", "type": "DI", "vote": "1oo1", "sp": "520 °C", "service": "REGEN./CATA PROCT TEMP. HIGH HIGH", "actions": {"0": "C", "1": "C", "2": "C", "3": "C", "4": "C", "5": "SP", "6": "SP"}, "struck": false}, {"no": 3, "cat": "TRIP", "tag": "TT-130203", "pid": "69-P-1-13-002-3", "type": "AI", "vote": "1oo1", "sp": "535 °C", "service": "REGENERATOR TOP TEMP HIGH HIGH", "actions": {"0": "C", "1": "C", "2": "C", "3": "C", "4": "C", "5": "SP", "6": "SP"}, "struck": false}, {"no": 4, "cat": "TRIP", "tag": "TT-130204", "pid": "69-P-1-13-002-3", "type": "AI", "vote": "1oo1", "sp": "535 °C", "service": "REGENERATOR INPUT BED 1 TEMP HIGH HIGH", "actions": {"0": "C", "1": "C", "2": "C", "3": "C", "4": "C", "5": "SP", "6": "SP"}, "struck": false}, {"no": 5, "cat": "TRIP", "tag": "AT-130201", "pid": "69-P-1-13-002-3", "type": "AI", "vote": "1oo1", "sp": "0.9 %", "service": "OXYGEN FOR BURNING ZONE HIGH HIGH", "actions": {"0": "C", "1": "C", "2": "C", "3": "C", "4": "C", "5": "SP", "6": "SP"}, "struck": false}, {"no": 6, "cat": "TRIP", "tag": "FT-130131", "pid": "69-P-1-13-001-3", "type": "AI", "vote": "1oo1", "sp": "3,711 NM3/H", "service": "13R001 REGEN. GAS FLOW LOW LOW", "actions": {"0": "C", "1": "C", "2": "C", "3": "C", "4": "C", "5": "SP", "6": "SP"}, "struck": false}, {"no": 8, "cat": "BYPASS", "tag": "HS-130216", "pid": "69-P-1-13-002-3", "type": "", "vote": "", "sp": "", "service": "OPEN / CLOSE AND AUTO / MAN", "actions": {"0": "O"}, "struck": false}, {"no": 9, "cat": "BYPASS", "tag": "HS-130224", "pid": "69-P-1-13-002-3", "type": "", "vote": "", "sp": "", "service": "START / STOP AND AUTO / MAN", "actions": {"5": "S", "6": "S"}, "struck": false}, {"no": 10, "cat": "BYPASS", "tag": "HS-130258", "pid": "69-P-1-13-003-3", "type": "", "vote": "", "sp": "", "service": "RESET", "actions": {"0": "R", "1": "R", "2": "R", "3": "R", "4": "R", "5": "R", "6": "R"}, "struck": false}]}, {"id": "UC-1304", "interlockNo": "INTERLOCK NO. UC-1304", "title": "PROTECTION OF N2 HEADER", "unit": "UNIT 13", "effects": [{"tag": "UV-130311", "group": "", "service": "SHUT OFF VALVE N2 TO 13D010", "pid": "69-P-1-13-003-3", "kind": "SHUTOFF", "delay": 0}, {"tag": "UV-130412", "group": "", "service": "SHUT OFF VALVE INLET 13D024", "pid": "69-P-1-13-004-3", "kind": "SHUTOFF", "delay": 0}], "causes": [{"no": 1, "cat": "TRIP", "tag": "PSLL-130651", "pid": "69-P-1-13-006-3", "type": "DI", "vote": "1oo1", "sp": "6.87 barG", "service": "NITROGEN DRUM PRESSURE LOW LOW", "actions": {"0": "C", "1": "C"}, "struck": false}, {"no": 3, "cat": "BYPASS", "tag": "HS-130311", "pid": "69-P-1-13-003-3", "type": "", "vote": "", "sp": "", "service": "OPEN / CLOSE AND AUTO / MAN", "actions": {"0": "O"}, "struck": false}, {"no": 4, "cat": "BYPASS", "tag": "HS-130412", "pid": "69-P-1-13-004-3", "type": "", "vote": "", "sp": "", "service": "OPEN / CLOSE AND AUTO / MAN", "actions": {"1": "O"}, "struck": false}]}, {"id": "UC-1305", "interlockNo": "INTERLOCK NO. UC-1305", "title": "PROTECTION OF REGENERATOR", "unit": "UNIT 13", "effects": [{"tag": "UV-130315", "group": "", "service": "SHUT OFF VALVE 13D003 OUTLET", "pid": "69-P-1-13-003-3", "kind": "SHUTOFF", "delay": 0}, {"tag": "PDIC-130311", "group": "", "service": "SEQUENCE 1311", "pid": "69-P-1-13-003-3", "kind": "INTERLOCK_SEQ", "delay": 0}], "causes": [{"no": 1, "cat": "TRIP", "tag": "PDT-130325", "pid": "69-P-1-13-003-3", "type": "AI", "vote": "1oo1", "sp": "19.6 mbarG", "service": "13D003 / 13D008 PRESSURE DIFF LOW", "actions": {"0": "C", "1": "C"}, "struck": false}, {"no": 3, "cat": "BYPASS", "tag": "HS-130315", "pid": "69-P-1-13-003-3", "type": "", "vote": "", "sp": "", "service": "OPEN / CLOSE AND AUTO / MAN", "actions": {"0": "O"}, "struck": false}, {"no": 4, "cat": "BYPASS", "tag": "HS-130357", "pid": "69-P-1-13-003-3", "type": "", "vote": "", "sp": "", "service": "RESET", "actions": {"0": "R", "1": "R"}, "struck": false}, {"no": 5, "cat": "ESD", "tag": "HS-130301", "pid": "69-P-1-13-003-3", "type": "", "vote": "", "sp": "", "service": "EMERGENCY SHUTDOWN", "actions": {"0": "C", "1": "C"}, "struck": false}]}, {"id": "UC-1306", "interlockNo": "INTERLOCK NO. UC-1306", "title": "13K001A/B, 13P002A/B, 13P003A/B S/D", "unit": "UNIT 13", "effects": [{"tag": "13K001A/B", "group": "", "service": "13K001A/B SHUTDOWN", "pid": "69-P-1-13-001-3", "kind": "PUMP_FAN", "delay": 0}, {"tag": "13P003A/B", "group": "", "service": "13P003A/B SHUTDOWN", "pid": "69-P-1-13-001-3", "kind": "PUMP_FAN", "delay": 0}, {"tag": "13P002A/B", "group": "", "service": "13P002A/B SHUTDOWN", "pid": "69-P-1-13-001-3", "kind": "PUMP_FAN", "delay": 0}, {"tag": "13P001A/B", "group": "", "service": "13P001A/B SHUTDOWN", "pid": "69-P-1-13-001-3", "kind": "PUMP_FAN", "delay": 0}, {"tag": "13B003", "group": "", "service": "13B003 SHUTDOWN", "pid": "69-P-1-13-003-3", "kind": "PUMP_FAN", "delay": 0}], "causes": [{"no": 1, "cat": "TRIP", "tag": "LSHH-130123", "pid": "69-P-1-13-001-3", "type": "DI", "vote": "1oo1", "sp": "4,650 mm", "service": "13D005 WASHING DRUM LEVEL HIGH HIGH", "actions": {"0": "SP", "1": "SP"}, "struck": false}, {"no": 2, "cat": "TRIP", "tag": "LSHH-130122", "pid": "69-P-1-13-001-3", "type": "DI", "vote": "1oo1", "sp": "1,100 mm", "service": "13D006 LEVEL HIGH HIGH", "actions": {"2": "SP"}, "struck": false}, {"no": 3, "cat": "TRIP", "tag": "LT-130121", "pid": "69-P-1-13-001-3", "type": "AI", "vote": "1oo1", "sp": "150 mm (10%)", "service": "13D005 WASHING DRUM LEVEL LOW LOW", "actions": {"3": "SP"}, "struck": false}, {"no": 4, "cat": "TRIP", "tag": "TSH-130313", "pid": "69-P-1-13-003-3", "type": "DI", "vote": "1oo1", "sp": "495 °C", "service": "TEMP SWITCH H2 13D011 HIGH", "actions": {"4": "SP"}, "struck": false}, {"no": 6, "cat": "ESD", "tag": "HS-130121", "pid": "69-P-1-13-001-3", "type": "", "vote": "", "sp": "", "service": "13K001 EMERGENCY SHUTDOWN", "actions": {"0": "SP"}, "struck": false}]}, {"id": "FP-10D001", "unit": "FIREPROOF VALVE", "interlockNo": "INTERLOCK", "title": "10D001, 10P001A/B FIREPROOF", "effects": [{"tag": "10P001A", "group": "PUMP", "service": "PUMP STOP", "pid": "69-P-1-10-001-3", "kind": "PUMP_FAN", "delay": 0}, {"tag": "10P001B", "group": "PUMP", "service": "PUMP STOP", "pid": "69-P-1-10-001-3", "kind": "PUMP_FAN", "delay": 0}, {"tag": "XV-100110", "group": "XV", "service": "SHUT OFF VALVE", "pid": "69-P-1-10-001-3", "kind": "SHUTOFF", "delay": 0}, {"tag": "XL-100110A", "group": "LAMP", "service": "GREEN STATUS OPEN", "pid": "69-P-1-10-001-3", "kind": "LAMP", "delay": 0}, {"tag": "XL-100110B", "group": "LAMP", "service": "RED STATUS CLOSE", "pid": "69-P-1-10-001-3", "kind": "LAMP", "delay": 0}], "causes": [{"no": 1, "cat": "TRIP", "tag": "PSH-100110", "pid": "69-P-1-10-001-3", "type": "DI", "vote": "", "sp": "", "service": "PRESSURE CLOSE BUTTON", "actions": {"0": "SP", "1": "SP", "2": "SP"}}, {"no": 2, "cat": "TRIP", "tag": "ZSO-100110", "pid": "69-P-1-10-001-3", "type": "DI", "vote": "", "sp": "", "service": "SHUT OFF VALVE IS OPEN", "actions": {"0": "P", "1": "P", "3": "X"}}, {"no": 3, "cat": "TRIP", "tag": "ZSC-100110", "pid": "69-P-1-10-001-3", "type": "DI", "vote": "", "sp": "", "service": "SHUT OFF VALVE IS CLOSED", "actions": {"4": "X"}}, {"no": 4, "cat": "TRIP", "tag": "PSL-100110", "pid": "69-P-1-10-001-3", "type": "DI", "vote": "", "sp": "", "service": "LOW PRESSURE", "actions": {}}, {"no": 6, "cat": "ESD", "tag": "HS-100110A", "pid": "69-P-1-10-001-3", "type": "", "vote": "", "sp": "", "service": "EMERGENCY STOP", "actions": {"0": "SP", "1": "SP", "2": "SP"}}, {"no": 7, "cat": "BYPASS", "tag": "HS-100110C", "pid": "69-P-1-10-001-3", "type": "", "vote": "", "sp": "", "service": "BYPASS", "actions": {"0": "BP", "1": "BP"}}]}, {"id": "FP-10C001", "unit": "FIREPROOF VALVE", "interlockNo": "INTERLOCK", "title": "10C001, 10P004A/B FIREPROOF", "effects": [{"tag": "10P004A", "group": "PUMP", "service": "PUMP STOP", "pid": "69-P-1-10-004-3", "kind": "PUMP_FAN", "delay": 0}, {"tag": "10P004B", "group": "PUMP", "service": "PUMP STOP", "pid": "69-P-1-10-004-3", "kind": "PUMP_FAN", "delay": 0}, {"tag": "UV-100421", "group": "UV", "service": "SHUT OFF VALVE", "pid": "69-P-1-10-004-3", "kind": "SHUTOFF", "delay": 0}, {"tag": "XL-100421A", "group": "LAMP", "service": "GREEN STATUS OPEN", "pid": "69-P-1-10-004-3", "kind": "LAMP", "delay": 0}, {"tag": "XL-100421B", "group": "LAMP", "service": "RED STATUS CLOSE", "pid": "69-P-1-10-004-3", "kind": "LAMP", "delay": 0}], "causes": [{"no": 1, "cat": "TRIP", "tag": "PSH-100421", "pid": "69-P-1-10-004-3", "type": "DI", "vote": "", "sp": "", "service": "PRESSURE CLOSE BUTTON", "actions": {"0": "SP", "1": "SP", "2": "SP"}}, {"no": 2, "cat": "TRIP", "tag": "ZSO-100421", "pid": "69-P-1-10-004-3", "type": "DI", "vote": "", "sp": "", "service": "SHUT OFF VALVE IS OPEN", "actions": {"0": "P", "1": "P", "3": "X"}}, {"no": 3, "cat": "TRIP", "tag": "ZSC-100421", "pid": "69-P-1-10-004-3", "type": "DI", "vote": "", "sp": "", "service": "SHUT OFF VALVE IS CLOSED", "actions": {"4": "X"}}, {"no": 4, "cat": "TRIP", "tag": "PSL-100421", "pid": "69-P-1-10-004-3", "type": "DI", "vote": "", "sp": "", "service": "LOW PRESSURE", "actions": {}}, {"no": 6, "cat": "ESD", "tag": "HS-100421A", "pid": "69-P-1-10-004-3", "type": "", "vote": "", "sp": "", "service": "EMERGENCY STOP", "actions": {"0": "SP", "1": "SP", "2": "SP"}}, {"no": 7, "cat": "BYPASS", "tag": "HS-100421C", "pid": "69-P-1-10-004-3", "type": "", "vote": "", "sp": "", "service": "BYPASS", "actions": {"0": "BP", "1": "BP"}}]}, {"id": "FP-10C002", "unit": "FIREPROOF VALVE", "interlockNo": "INTERLOCK", "title": "10C002, 10P007A/B FIREPROOF", "effects": [{"tag": "10P007A", "group": "PUMP", "service": "PUMP STOP", "pid": "69-P-1-10-005-3", "kind": "PUMP_FAN", "delay": 0}, {"tag": "10P007B", "group": "PUMP", "service": "PUMP STOP", "pid": "69-P-1-10-005-3", "kind": "PUMP_FAN", "delay": 0}, {"tag": "XV-100511", "group": "XV", "service": "SHUT OFF VALVE", "pid": "69-P-1-10-005-3", "kind": "SHUTOFF", "delay": 0}, {"tag": "XL-100511A", "group": "LAMP", "service": "GREEN STATUS OPEN", "pid": "69-P-1-10-005-3", "kind": "LAMP", "delay": 0}, {"tag": "XL-100511B", "group": "LAMP", "service": "RED STATUS CLOSE", "pid": "69-P-1-10-005-3", "kind": "LAMP", "delay": 0}], "causes": [{"no": 1, "cat": "TRIP", "tag": "PSH-100511", "pid": "69-P-1-10-005-3", "type": "DI", "vote": "", "sp": "", "service": "PRESSURE CLOSE BUTTON", "actions": {"0": "SP", "1": "SP", "2": "SP"}}, {"no": 2, "cat": "TRIP", "tag": "ZSO-100511", "pid": "69-P-1-10-005-3", "type": "DI", "vote": "", "sp": "", "service": "SHUT OFF VALVE IS OPEN", "actions": {"0": "P", "1": "P", "3": "X"}}, {"no": 3, "cat": "TRIP", "tag": "ZSC-100511", "pid": "69-P-1-10-005-3", "type": "DI", "vote": "", "sp": "", "service": "SHUT OFF VALVE IS CLOSED", "actions": {"4": "X"}}, {"no": 4, "cat": "TRIP", "tag": "PSL-100511", "pid": "69-P-1-10-005-3", "type": "DI", "vote": "", "sp": "", "service": "LOW PRESSURE", "actions": {}}, {"no": 6, "cat": "ESD", "tag": "HS-100511A", "pid": "69-P-1-10-005-3", "type": "", "vote": "", "sp": "", "service": "EMERGENCY STOP", "actions": {"0": "SP", "1": "SP", "2": "SP"}}, {"no": 7, "cat": "BYPASS", "tag": "HS-100511C", "pid": "69-P-1-10-005-3", "type": "", "vote": "", "sp": "", "service": "BYPASS", "actions": {"0": "BP", "1": "BP"}}]}, {"id": "FP-12D001", "unit": "FIREPROOF VALVE", "interlockNo": "INTERLOCK", "title": "12D001, 12P001A/B FIREPROOF", "effects": [{"tag": "12P001A", "group": "", "service": "PUMP STOP", "pid": "69-P-1-12-002-3", "kind": "PUMP_FAN", "delay": 0}, {"tag": "12P001B", "group": "", "service": "PUMP STOP", "pid": "69-P-1-12-002-3", "kind": "PUMP_FAN", "delay": 0}, {"tag": "XV-120210", "group": "", "service": "SHUT OFF VALVE", "pid": "69-P-1-12-002-3", "kind": "SHUTOFF", "delay": 0}, {"tag": "XL-120210A", "group": "", "service": "GREEN STATUS OPEN", "pid": "69-P-1-12-002-3", "kind": "LAMP", "delay": 0}, {"tag": "XL-120210B", "group": "", "service": "RED STATUS CLOSE", "pid": "69-P-1-12-002-3", "kind": "LAMP", "delay": 0}], "causes": [{"no": 1, "cat": "TRIP", "tag": "PSH-120210", "pid": "69-P-1-12-002-3", "type": "DI", "vote": "", "sp": "", "service": "PRESSURE CLOSE BUTTON", "actions": {"0": "SP", "1": "SP", "2": "SP"}}, {"no": 2, "cat": "TRIP", "tag": "ZSO-120210", "pid": "69-P-1-12-002-3", "type": "DI", "vote": "", "sp": "", "service": "SHUT OFF VALVE IS OPEN", "actions": {"0": "P", "1": "P", "3": "X"}}, {"no": 3, "cat": "TRIP", "tag": "ZSC-120210", "pid": "69-P-1-12-002-3", "type": "DI", "vote": "", "sp": "", "service": "SHUT OFF VALVE IS CLOSED", "actions": {"4": "X"}}, {"no": 4, "cat": "TRIP", "tag": "PSL-120210", "pid": "69-P-1-12-002-3", "type": "DI", "vote": "", "sp": "", "service": "LOW PRESSURE", "actions": {}}, {"no": 6, "cat": "ESD", "tag": "HS-120210A", "pid": "69-P-1-12-002-3", "type": "", "vote": "", "sp": "", "service": "EMERGENCY STOP", "actions": {"0": "SP", "1": "SP", "2": "SP"}}, {"no": 7, "cat": "BYPASS", "tag": "HS-120210C", "pid": "69-P-1-12-002-3", "type": "", "vote": "", "sp": "", "service": "BYPASS", "actions": {"0": "BP", "1": "BP"}}]}, {"id": "FP-12D003", "unit": "FIREPROOF VALVE", "interlockNo": "INTERLOCK", "title": "12D003, 12P002A/B FIREPROOF", "effects": [{"tag": "12P002A", "group": "", "service": "PUMP STOP", "pid": "69-P-1-12-004-3", "kind": "PUMP_FAN", "delay": 0}, {"tag": "12P002B", "group": "", "service": "PUMP STOP", "pid": "69-P-1-12-004-3", "kind": "PUMP_FAN", "delay": 0}, {"tag": "XV-120411", "group": "", "service": "SHUT OFF VALVE", "pid": "69-P-1-12-004-3", "kind": "SHUTOFF", "delay": 0}, {"tag": "XL-120411A", "group": "", "service": "GREEN STATUS OPEN", "pid": "69-P-1-12-004-3", "kind": "LAMP", "delay": 0}, {"tag": "XL-120411B", "group": "", "service": "RED STATUS CLOSE", "pid": "69-P-1-12-004-3", "kind": "LAMP", "delay": 0}], "causes": [{"no": 1, "cat": "TRIP", "tag": "PSH-120411", "pid": "69-P-1-12-004-3", "type": "DI", "vote": "", "sp": "", "service": "PRESSURE CLOSE BUTTON", "actions": {"0": "SP", "1": "SP", "2": "SP"}}, {"no": 2, "cat": "TRIP", "tag": "ZSO-120411", "pid": "69-P-1-12-004-3", "type": "DI", "vote": "", "sp": "", "service": "SHUT OFF VALVE IS OPEN", "actions": {"0": "P", "1": "P", "3": "X"}}, {"no": 3, "cat": "TRIP", "tag": "ZSC-120411", "pid": "69-P-1-12-004-3", "type": "DI", "vote": "", "sp": "", "service": "SHUT OFF VALVE IS CLOSED", "actions": {"4": "X"}}, {"no": 4, "cat": "TRIP", "tag": "PSL-120411", "pid": "69-P-1-12-004-3", "type": "DI", "vote": "", "sp": "", "service": "LOW PRESSURE", "actions": {}}, {"no": 6, "cat": "ESD", "tag": "HS-120411A", "pid": "69-P-1-12-004-3", "type": "", "vote": "", "sp": "", "service": "EMERGENCY STOP", "actions": {"0": "SP", "1": "SP", "2": "SP"}}, {"no": 7, "cat": "BYPASS", "tag": "HS-120411C", "pid": "69-P-1-12-004-3", "type": "", "vote": "", "sp": "", "service": "BYPASS", "actions": {"0": "BP", "1": "BP"}}]}, {"id": "FP-12C001", "unit": "FIREPROOF VALVE", "interlockNo": "INTERLOCK", "title": "12C001, 12P004A/B FIREPROOF", "effects": [{"tag": "12P004A", "group": "", "service": "PUMP STOP", "pid": "69-P-1-12-005-3", "kind": "PUMP_FAN", "delay": 0}, {"tag": "12P004B", "group": "", "service": "PUMP STOP", "pid": "69-P-1-12-005-3", "kind": "PUMP_FAN", "delay": 0}, {"tag": "UV-120521", "group": "", "service": "SHUT OFF VALVE", "pid": "69-P-1-12-005-3", "kind": "SHUTOFF", "delay": 0}, {"tag": "XL-120521A", "group": "", "service": "GREEN STATUS OPEN", "pid": "69-P-1-12-005-3", "kind": "LAMP", "delay": 0}, {"tag": "XL-120521B", "group": "", "service": "RED STATUS CLOSE", "pid": "69-P-1-12-005-3", "kind": "LAMP", "delay": 0}], "causes": [{"no": 1, "cat": "TRIP", "tag": "PSH-120521", "pid": "69-P-1-12-005-3", "type": "DI", "vote": "", "sp": "", "service": "PRESSURE CLOSE BUTTON", "actions": {"0": "SP", "1": "SP", "2": "SP"}}, {"no": 2, "cat": "TRIP", "tag": "ZSO-120521", "pid": "69-P-1-12-005-3", "type": "DI", "vote": "", "sp": "", "service": "SHUT OFF VALVE IS OPEN", "actions": {"0": "P", "1": "P", "3": "X"}}, {"no": 3, "cat": "TRIP", "tag": "ZSC-120521", "pid": "69-P-1-12-005-3", "type": "DI", "vote": "", "sp": "", "service": "SHUT OFF VALVE IS CLOSED", "actions": {"4": "X"}}, {"no": 4, "cat": "TRIP", "tag": "PSL-120521", "pid": "69-P-1-12-005-3", "type": "DI", "vote": "", "sp": "", "service": "LOW PRESSURE", "actions": {}}, {"no": 6, "cat": "ESD", "tag": "HS-120521A", "pid": "69-P-1-12-005-3", "type": "", "vote": "", "sp": "", "service": "EMERGENCY STOP", "actions": {"0": "SP", "1": "SP", "2": "SP"}}, {"no": 7, "cat": "BYPASS", "tag": "HS-120521B", "pid": "69-P-1-12-005-3", "type": "", "vote": "", "sp": "", "service": "BYPASS", "actions": {"0": "BP", "1": "BP"}}]}];
+
+    const INTERLOCK_MAP = {};
+    INTERLOCKS.forEach(s => { INTERLOCK_MAP[s.id] = s; });
+
+    const UNITS = ['UNIT 10', 'UNIT 11', 'UNIT 12', 'UNIT 13', 'FIREPROOF VALVE'];
+    const UNIT_DISPLAY = {
+      'UNIT 10': 'Unit 10',
+      'UNIT 11': 'Unit 11',
+      'UNIT 12': 'Unit 12',
+      'UNIT 13': 'Unit 13',
+      'FIREPROOF VALVE': 'Fireproof Valve'
+    };
+
+    const CODE_META = {
+      C:  { label: 'Close (ปิด)',        cls: 'bg-rose-100 text-rose-700 border-rose-300' },
+      O:  { label: 'Open (เปิด)',        cls: 'bg-emerald-100 text-emerald-700 border-emerald-300' },
+      SP: { label: 'Stop / S/D',         cls: 'bg-red-100 text-red-800 border-red-300' },
+      BP: { label: 'Bypass',             cls: 'bg-amber-100 text-amber-800 border-amber-300' },
+      P:  { label: 'Permissive',         cls: 'bg-sky-100 text-sky-800 border-sky-300' },
+      X:  { label: 'Activate / Lamp',    cls: 'bg-indigo-100 text-indigo-800 border-indigo-300' },
+      I:  { label: 'Interlock / Init',   cls: 'bg-violet-100 text-violet-800 border-violet-300' },
+      R:  { label: 'Reset',              cls: 'bg-teal-100 text-teal-800 border-teal-300' },
+      S:  { label: 'Start',              cls: 'bg-cyan-100 text-cyan-800 border-cyan-300' }
+    };
+
+    // =========================================================================
+    // 2. APPLICATION STATE (DEFAULT HOME = OVERVIEW)
+    // =========================================================================
+    const state = {
+      activeUnit: 'OVERVIEW',    // 'OVERVIEW' | 'UNIT 10'..'UNIT 13' | 'FIREPROOF VALVE'
+      activeId: 'UC-1051',
+      activeMode: 'MATRIX',      // 'MATRIX' | 'SIMULATOR'
+      searchQuery: '',
+      globalSearch: '',
+      causeFilter: 'ALL',
+      effectFilter: 'ALL',
+      selected: null,            // { kind: 'CAUSE', no: number } | { kind: 'EFFECT', idx: number } | null
+      simActive: {},             // { [interlockId]: Set<number> }
+      simTimers: {},
+      simTickHandle: null
+    };
+    INTERLOCKS.forEach(s => { state.simActive[s.id] = new Set(); });
+
+    // =========================================================================
+    // 3. HELPERS
+    // =========================================================================
+    function showToast(msg) {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      el.className = 'pointer-events-auto bg-[#0b1120] text-white text-xs font-medium px-3.5 py-2.5 rounded-lg shadow-lg border border-slate-700 transition-opacity duration-300';
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.classList.add('opacity-0');
+        setTimeout(() => el.remove(), 300);
+      }, 2400);
+    }
+
+    function getActionBadgeHTML(code) {
+      if (!code) return '';
+      const meta = CODE_META[code] || { cls: 'bg-slate-100 text-slate-700 border-slate-300' };
+      const w = code.length > 1 ? 'min-w-[26px] px-1 text-[10px]' : 'w-6 text-[10px]';
+      return `<span class="inline-flex items-center justify-center ${w} h-5 rounded font-mono-tech font-bold border ${meta.cls}">${code}</span>`;
+    }
+
+    function getGroupBadgeClass(group, kind) {
+      if (group === 'FG') return 'bg-sky-100 text-sky-800 border-sky-200';
+      if (group === 'PI') return 'bg-violet-100 text-violet-800 border-violet-200';
+      if (group === 'FO') return 'bg-orange-100 text-orange-800 border-orange-200';
+      if (kind === 'BP_TARGET') return 'bg-amber-100 text-amber-800 border-amber-200';
+      if (kind === 'PUMP_FAN') return 'bg-cyan-100 text-cyan-800 border-cyan-200';
+      if (kind === 'LAMP') return 'bg-indigo-100 text-indigo-800 border-indigo-200';
+      if (kind === 'INTERLOCK_SEQ') return 'bg-rose-100 text-rose-800 border-rose-200';
+      return 'bg-slate-100 text-slate-600 border-slate-200';
+    }
+
+    function getEffectGroupLabel(eff) {
+      if (eff.group) return eff.group;
+      if (eff.kind === 'BP_TARGET') return 'BP';
+      if (eff.kind === 'PUMP_FAN') return 'EQ';
+      if (eff.kind === 'LAMP') return 'XL';
+      if (eff.kind === 'INTERLOCK_SEQ') return 'IL';
+      if (eff.kind === 'CONTROL_VALVE') return 'CV';
+      return 'NV';
+    }
+
+    function getFilteredEffects(sys) {
+      return sys.effects
+        .map((eff, idx) => ({ ...eff, idx }))
+        .filter(eff => {
+          if (state.effectFilter === 'ALL') return true;
+          if (state.effectFilter === 'NON_BP') return eff.kind !== 'BP_TARGET';
+          if (state.effectFilter === 'BP_TARGET') return eff.kind === 'BP_TARGET';
+          return eff.group === state.effectFilter || eff.kind === state.effectFilter;
+        });
+    }
+
+    function getFilteredCauses(sys) {
+      const q = state.searchQuery.trim().toLowerCase();
+      return sys.causes.filter(c => {
+        if (state.causeFilter !== 'ALL' && c.cat !== state.causeFilter) return false;
+        if (!q) return true;
+        return (
+          c.tag.toLowerCase().includes(q) ||
+          c.service.toLowerCase().includes(q) ||
+          c.pid.toLowerCase().includes(q) ||
+          c.sp.toLowerCase().includes(q) ||
+          String(c.no) === q
+        );
+      });
+    }
+
+    function getCodesUsedInSystem(sys) {
+      const used = new Set();
+      sys.causes.forEach(c => Object.values(c.actions).forEach(v => used.add(v)));
+      return Array.from(used);
+    }
+
+    // =========================================================================
+    // 4. RENDERING: NAVIGATION & TOOLBAR
+    // =========================================================================
+    function renderAll() {
+      document.querySelectorAll('.unit-tab').forEach(btn => {
+        const isActive = btn.dataset.unit === state.activeUnit;
+        const isOverview = btn.dataset.unit === 'OVERVIEW';
+        const pad = isOverview ? 'px-3.5' : 'px-3';
+        btn.className = `unit-tab ${pad} py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all whitespace-nowrap ` + (
+          isActive
+            ? 'bg-blue-600 text-white shadow-sm'
+            : 'text-slate-200 hover:text-white hover:bg-slate-800/80'
+        );
+        const cnt = btn.querySelector('.tab-count');
+        if (cnt) {
+          cnt.className = 'tab-count text-xs font-normal ' + (isActive ? 'text-blue-100' : 'text-slate-400');
+        }
+      });
+
+      const toolbar = document.getElementById('system-toolbar');
+      const viewMatrix = document.getElementById('view-matrix');
+      const viewSim = document.getElementById('view-simulator');
+      const viewOverview = document.getElementById('view-overview');
+      const inspector = document.getElementById('inspector-panel');
+      const matrixControls = document.getElementById('matrix-controls');
+
+      if (state.activeUnit === 'OVERVIEW') {
+        toolbar.classList.add('hidden');
+        viewMatrix.classList.add('hidden');
+        viewSim.classList.add('hidden');
+        inspector.classList.add('hidden');
+        viewOverview.classList.remove('hidden');
+        renderOverview();
+        return;
+      }
+
+      toolbar.classList.remove('hidden');
+      viewOverview.classList.add('hidden');
+
+      const unitSystems = INTERLOCKS.filter(s => s.unit === state.activeUnit);
+      if (!unitSystems.some(s => s.id === state.activeId)) {
+        state.activeId = unitSystems[0].id;
+      }
+      const sys = INTERLOCK_MAP[state.activeId];
+
+      // Interlock pills
+      const pillsEl = document.getElementById('interlock-pills');
+      pillsEl.innerHTML = unitSystems.map(s => {
+        const active = s.id === sys.id;
+        return `
+          <button data-sys-id="${s.id}" class="sys-pill px-3 py-1.5 rounded-full text-xs font-semibold border transition-all flex items-center gap-1.5 ${
+            active
+              ? 'bg-[#0b1120] text-white border-[#0b1120] shadow-xs'
+              : 'bg-white hover:bg-slate-50 text-slate-700 border-slate-300'
+          }">
+            <span class="font-mono-tech">${s.id}</span>
+            <span class="font-normal opacity-80 hidden md:inline truncate max-w-[160px]">${s.title}</span>
+          </button>
+        `;
+      }).join('');
+
+      document.getElementById('badge-unit').textContent = sys.unit;
+      document.getElementById('badge-interlock').textContent = sys.interlockNo;
+      document.getElementById('title-equipment').textContent = sys.title;
+
+      const nTrip = sys.causes.filter(c => c.cat === 'TRIP').length;
+      const nEsd = sys.causes.filter(c => c.cat === 'ESD').length;
+      const nBp = sys.causes.filter(c => c.cat === 'BYPASS').length;
+      const nStruck = sys.causes.filter(c => c.struck).length;
+      document.getElementById('subtitle-stats').textContent =
+        `${sys.causes.length} Causes (${nTrip} Process, ${nEsd} ESD, ${nBp} Bypass/Manual${nStruck ? `, ${nStruck} ยกเลิกในแบบ` : ''}) × ${sys.effects.length} Effects`;
+
+      document.querySelectorAll('.mode-btn').forEach(btn => {
+        const isActive = btn.dataset.mode === state.activeMode;
+        btn.className = 'mode-btn px-3 py-1.5 rounded-md text-xs sm:text-sm font-semibold transition-all flex items-center gap-1.5 ' + (
+          isActive
+            ? 'bg-white text-blue-700 shadow-xs border border-slate-200'
+            : 'text-slate-600 hover:text-slate-900'
+        );
+      });
+
+      if (state.activeMode === 'MATRIX') {
+        matrixControls.classList.remove('hidden');
+        viewMatrix.classList.remove('hidden');
+        viewSim.classList.add('hidden');
+        renderFilterControls(sys);
+        renderMatrix(sys);
+        renderInspector(sys);
+      } else {
+        matrixControls.classList.add('hidden');
+        viewMatrix.classList.add('hidden');
+        inspector.classList.add('hidden');
+        viewSim.classList.remove('hidden');
+        renderSimulator(sys);
+      }
+    }
+
+    function renderFilterControls(sys) {
+      document.querySelectorAll('.cfilter-btn').forEach(btn => {
+        const active = btn.dataset.cfilter === state.causeFilter;
+        btn.className = 'cfilter-btn px-2.5 py-1 rounded-lg text-xs font-medium border transition-colors ' + (
+          active
+            ? 'bg-blue-600 text-white border-blue-600'
+            : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+        );
+      });
+
+      const effSelect = document.getElementById('effect-filter-select');
+      const groups = new Set(sys.effects.map(e => e.group).filter(Boolean));
+      const hasBp = sys.effects.some(e => e.kind === 'BP_TARGET');
+      const opts = [`<option value="ALL">Effect: ทั้งหมด (${sys.effects.length})</option>`];
+      if (hasBp) {
+        opts.push(`<option value="NON_BP">เฉพาะอุปกรณ์ปลายทาง (${sys.effects.filter(e => e.kind !== 'BP_TARGET').length})</option>`);
+        opts.push(`<option value="BP_TARGET">Bypass Targets (${sys.effects.filter(e => e.kind === 'BP_TARGET').length})</option>`);
+      }
+      ['FG', 'PI', 'FO'].forEach(g => {
+        if (groups.has(g)) opts.push(`<option value="${g}">กลุ่ม ${g} (${sys.effects.filter(e => e.group === g).length})</option>`);
+      });
+      effSelect.innerHTML = opts.join('');
+      if (!Array.from(effSelect.options).some(o => o.value === state.effectFilter)) {
+        state.effectFilter = 'ALL';
+      }
+      effSelect.value = state.effectFilter;
+
+      const usedCodes = getCodesUsedInSystem(sys);
+      document.getElementById('matrix-legend').innerHTML = usedCodes.map(code => {
+        const meta = CODE_META[code] || { label: code };
+        return `<span class="inline-flex items-center gap-1">${getActionBadgeHTML(code)}<span>${meta.label}</span></span>`;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 5. RENDERING: INTERACTIVE C&E MATRIX
+    // =========================================================================
+    function renderMatrix(sys) {
+      const effects = getFilteredEffects(sys);
+      const causes = getFilteredCauses(sys);
+
+      const sel = state.selected;
+      let activeCauseSet = null;
+      let activeEffectSet = null;
+
+      if (sel && sel.kind === 'CAUSE') {
+        const c = sys.causes.find(x => x.no === sel.no);
+        if (c) {
+          activeCauseSet = new Set([c.no]);
+          activeEffectSet = new Set(Object.keys(c.actions).map(Number));
+        }
+      } else if (sel && sel.kind === 'EFFECT') {
+        activeEffectSet = new Set([sel.idx]);
+        activeCauseSet = new Set(
+          sys.causes.filter(c => c.actions[String(sel.idx)]).map(c => c.no)
+        );
+      }
+
+      const thead = document.getElementById('ce-thead');
+      let headRow1 = '<tr class="sticky-thead bg-slate-100 border-b border-slate-300 text-slate-700">';
+      headRow1 += '<th rowspan="2" class="sticky-col-0 sticky-corner bg-slate-200 border-r border-slate-300 px-2 py-2 text-center w-[38px] min-w-[38px]">#</th>';
+      headRow1 += '<th rowspan="2" class="sticky-col-1 sticky-corner bg-slate-200 border-r border-slate-300 px-2.5 py-2 text-left w-[124px] min-w-[124px]">TAG NUMBER</th>';
+      headRow1 += '<th rowspan="2" class="sticky-col-2 sticky-corner bg-slate-200 border-r border-slate-300 px-2.5 py-2 text-left min-w-[220px]">SERVICE</th>';
+      headRow1 += '<th rowspan="2" class="bg-slate-100 border-r border-slate-300 px-2 py-2 text-left whitespace-nowrap">P&amp;ID</th>';
+      headRow1 += '<th rowspan="2" class="bg-slate-100 border-r border-slate-300 px-2 py-2 text-center">TYPE</th>';
+      headRow1 += '<th rowspan="2" class="bg-slate-100 border-r border-slate-300 px-2 py-2 text-center">VOTE</th>';
+      headRow1 += '<th rowspan="2" class="bg-slate-100 border-r-2 border-slate-400 px-2.5 py-2 text-left whitespace-nowrap">SETPOINT</th>';
+
+      effects.forEach(eff => {
+        const isSelEff = sel && sel.kind === 'EFFECT' && sel.idx === eff.idx;
+        const isDimmed = activeEffectSet && !activeEffectSet.has(eff.idx);
+        const bgClass = isSelEff
+          ? 'bg-blue-600 text-white'
+          : (eff.kind === 'BP_TARGET' ? 'bg-amber-50/70 hover:bg-amber-100/80 text-slate-700' : 'bg-slate-100 hover:bg-blue-50 text-slate-800');
+        const shortSvc = eff.service.length > 18 ? eff.service.slice(0, 18) + '…' : eff.service;
+        headRow1 += `
+          <th data-effect-idx="${eff.idx}" class="effect-col-hdr cursor-pointer border-r border-slate-300 px-1 py-2 align-bottom transition-colors ${bgClass} ${isDimmed ? 'col-dimmed' : ''}" title="${eff.tag} — ${eff.service} (${eff.pid})">
+            <div class="th-vertical mx-auto h-[156px] flex items-center gap-1 overflow-hidden">
+              <span class="font-mono-tech font-bold text-[11px]">${eff.tag}</span>
+              <span class="text-[10px] opacity-75 font-normal">${shortSvc}</span>
+            </div>
+          </th>`;
+      });
+      headRow1 += '</tr>';
+
+      let headRow2 = '<tr class="sticky-thead-sub bg-slate-50 border-b-2 border-slate-400">';
+      effects.forEach(eff => {
+        const isDimmed = activeEffectSet && !activeEffectSet.has(eff.idx);
+        const label = getEffectGroupLabel(eff);
+        headRow2 += `
+          <th data-effect-idx="${eff.idx}" class="effect-col-hdr cursor-pointer border-r border-slate-300 px-1 py-1 text-center ${isDimmed ? 'col-dimmed' : ''}">
+            <span class="inline-block px-1 py-0.5 rounded text-[10px] font-bold border ${getGroupBadgeClass(eff.group, eff.kind)}">${label}</span>
+          </th>`;
+      });
+      headRow2 += '</tr>';
+      thead.innerHTML = headRow1 + headRow2;
+
+      const tbody = document.getElementById('ce-tbody');
+      if (causes.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="${7 + effects.length}" class="py-10 text-center text-slate-500">ไม่พบรายการ Cause ที่ตรงกับเงื่อนไขการค้นหา</td></tr>`;
+        document.getElementById('matrix-row-count').textContent = `แสดง 0 จาก ${sys.causes.length} Causes`;
+        return;
+      }
+
+      let bodyHTML = '';
+      causes.forEach((c, i) => {
+        if (i > 0 && causes[i - 1].cat === 'TRIP' && c.cat !== 'TRIP') {
+          bodyHTML += `<tr class="bg-slate-200/80"><td colspan="${7 + effects.length}" class="px-3 py-1 text-[11px] font-bold text-slate-600 tracking-wide">ESD / BYPASS / MANUAL SWITCHES</td></tr>`;
+        }
+
+        const isSelRow = sel && sel.kind === 'CAUSE' && sel.no === c.no;
+        const isDimRow = activeCauseSet && !activeCauseSet.has(c.no);
+        const rowBg = isSelRow
+          ? 'bg-blue-50'
+          : (c.struck ? 'bg-slate-100/80 text-slate-400' : (c.cat === 'ESD' ? 'bg-rose-50/40 hover:bg-rose-50/80' : (c.cat === 'BYPASS' ? 'bg-amber-50/30 hover:bg-amber-50/70' : 'bg-white hover:bg-slate-50')));
+        const stickyBg = isSelRow
+          ? 'bg-blue-100'
+          : (c.struck ? 'bg-slate-100' : (c.cat === 'ESD' ? 'bg-rose-50' : (c.cat === 'BYPASS' ? 'bg-amber-50/70' : 'bg-white')));
+        const strikeCls = c.struck ? 'line-through opacity-75' : '';
+
+        bodyHTML += `<tr data-cause-no="${c.no}" class="cause-row cursor-pointer border-b border-slate-200 transition-opacity ${rowBg} ${isDimRow ? 'row-dimmed' : ''}">`;
+        bodyHTML += `<td class="sticky-col-0 ${stickyBg} border-r border-slate-200 px-2 py-1.5 text-center font-mono-tech font-semibold text-slate-500">${c.no}</td>`;
+        bodyHTML += `<td class="sticky-col-1 ${stickyBg} border-r border-slate-200 px-2.5 py-1.5 font-mono-tech font-semibold text-slate-900 whitespace-nowrap ${strikeCls}">${c.tag}</td>`;
+        bodyHTML += `<td class="sticky-col-2 ${stickyBg} border-r border-slate-200 px-2.5 py-1.5 text-slate-800 whitespace-nowrap">
+          <span class="${strikeCls}">${c.service}</span>
+          ${c.struck ? '<span class="ml-1.5 inline-block px-1.5 py-0.2 rounded bg-slate-200 text-slate-600 border border-slate-300 text-[10px] font-semibold">ขีดฆ่าในแบบ</span>' : ''}
+        </td>`;
+        bodyHTML += `<td class="border-r border-slate-200 px-2 py-1.5 font-mono-tech text-[11px] text-slate-500 whitespace-nowrap ${strikeCls}">${c.pid || '—'}</td>`;
+        bodyHTML += `<td class="border-r border-slate-200 px-2 py-1.5 text-center font-mono-tech text-slate-600">${c.type || '—'}</td>`;
+        bodyHTML += `<td class="border-r border-slate-200 px-2 py-1.5 text-center font-mono-tech text-slate-600">${c.vote || '—'}</td>`;
+        bodyHTML += `<td class="border-r-2 border-slate-300 px-2.5 py-1.5 font-mono-tech font-medium text-slate-800 whitespace-nowrap ${strikeCls}">${c.sp || '—'}</td>`;
+
+        effects.forEach(eff => {
+          const code = c.actions[String(eff.idx)] || '';
+          const isColHighlighted = sel && sel.kind === 'EFFECT' && sel.idx === eff.idx;
+          const isDimCell = activeEffectSet && !activeEffectSet.has(eff.idx);
+          const cellHighlight = (isSelRow && code) || (isColHighlighted && code) ? 'cell-active-crosshair bg-blue-50/70' : '';
+          bodyHTML += `<td class="border-r border-slate-200 px-1 py-1 text-center ${cellHighlight} ${isDimCell ? 'col-dimmed' : ''}">${getActionBadgeHTML(code)}</td>`;
+        });
+        bodyHTML += '</tr>';
+      });
+
+      tbody.innerHTML = bodyHTML;
+      document.getElementById('matrix-row-count').textContent = `แสดง ${causes.length} จาก ${sys.causes.length} Causes × ${effects.length} Effects`;
+    }
+
+    function renderInspector(sys) {
+      const panel = document.getElementById('inspector-panel');
+      const content = document.getElementById('inspector-content');
+      const sel = state.selected;
+
+      if (!sel) {
+        panel.classList.add('hidden');
+        return;
+      }
+      panel.classList.remove('hidden');
+
+      if (sel.kind === 'CAUSE') {
+        const c = sys.causes.find(x => x.no === sel.no);
+        if (!c) return;
+        const entries = Object.entries(c.actions).map(([idx, code]) => ({
+          eff: sys.effects[Number(idx)],
+          code
+        })).filter(x => x.eff);
+
+        const chips = entries.length === 0
+          ? '<span class="text-xs text-slate-600 bg-white border border-slate-200 px-2.5 py-1 rounded-md">ไม่มี Effect ที่ระบุไว้ในแถวนี้</span>'
+          : entries.map(({ eff, code }) => `
+              <div class="inline-flex items-center gap-1.5 bg-white border border-slate-200 rounded-lg px-2.5 py-1 text-xs shadow-2xs">
+                ${getActionBadgeHTML(code)}
+                <span class="font-mono-tech font-semibold text-slate-900">${eff.tag}</span>
+                <span class="text-slate-500">${eff.service}</span>
+              </div>
+            `).join('');
+
+        content.innerHTML = `
+          <div class="flex flex-wrap items-center gap-2 mb-2">
+            <span class="px-2 py-0.5 rounded bg-blue-600 text-white text-[11px] font-bold">CAUSE #${c.no}</span>
+            <span class="font-mono-tech text-sm font-bold text-slate-900">${c.tag}</span>
+            <span class="text-sm font-semibold text-slate-700">— ${c.service}</span>
+            ${c.sp ? `<span class="font-mono-tech text-xs px-2 py-0.5 rounded bg-white border border-blue-200 text-blue-800">SP: ${c.sp}</span>` : ''}
+            ${c.type ? `<span class="font-mono-tech text-xs px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-700">${c.type}${c.vote ? ' / ' + c.vote : ''}</span>` : ''}
+            ${c.pid ? `<span class="font-mono-tech text-xs text-slate-500">P&amp;ID: ${c.pid}</span>` : ''}
+            ${c.struck ? '<span class="text-xs font-semibold px-2 py-0.5 rounded bg-slate-200 text-slate-700">ขีดฆ่า/ยกเลิกในแบบต้นฉบับ</span>' : ''}
+          </div>
+          <div class="flex flex-wrap gap-1.5">${chips}</div>
+        `;
+      } else {
+        const eff = sys.effects[sel.idx];
+        if (!eff) return;
+        const linked = sys.causes
+          .filter(c => c.actions[String(sel.idx)])
+          .map(c => ({ c, code: c.actions[String(sel.idx)] }));
+
+        const chips = linked.map(({ c, code }) => `
+          <div class="inline-flex items-center gap-1.5 bg-white border border-slate-200 rounded-lg px-2.5 py-1 text-xs shadow-2xs">
+            ${getActionBadgeHTML(code)}
+            <span class="font-mono-tech font-semibold text-slate-900">#${c.no} ${c.tag}</span>
+            <span class="text-slate-500">${c.service}</span>
+          </div>
+        `).join('');
+
+        content.innerHTML = `
+          <div class="flex flex-wrap items-center gap-2 mb-2">
+            <span class="px-2 py-0.5 rounded bg-indigo-600 text-white text-[11px] font-bold">EFFECT</span>
+            <span class="font-mono-tech text-sm font-bold text-slate-900">${eff.tag}</span>
+            <span class="text-sm font-semibold text-slate-700">— ${eff.service}</span>
+            ${eff.pid ? `<span class="font-mono-tech text-xs text-slate-500">P&amp;ID: ${eff.pid}</span>` : ''}
+            <span class="text-xs font-semibold text-indigo-700">(${linked.length} Causes ที่เกี่ยวข้อง)</span>
+          </div>
+          <div class="flex flex-wrap gap-1.5">${chips}</div>
+        `;
+      }
+    }
+
+    // =========================================================================
+    // 6. RENDERING & LOGIC: INTERLOCK SIMULATOR
+    // =========================================================================
+    function normalStateForEffect(eff) {
+      if (eff.kind === 'SHUTOFF' || eff.kind === 'CONTROL_VALVE') return 'OPEN';
+      if (eff.kind === 'VENT') return 'CLOSED';
+      if (eff.kind === 'PUMP_FAN') return 'RUNNING';
+      if (eff.kind === 'LAMP') return 'OFF';
+      return 'NORMAL';
+    }
+
+    function codeToStateLabel(code, eff) {
+      if (code === 'C') return 'CLOSED';
+      if (code === 'O') return 'OPEN';
+      if (code === 'SP') return 'STOPPED / S/D';
+      if (code === 'S') return 'STARTED';
+      if (code === 'R') return 'RESET';
+      if (code === 'X') return eff.kind === 'LAMP' ? 'LAMP ON' : 'ACTIVATED';
+      if (code === 'P') return 'PERMIT';
+      if (code === 'I') return 'INTERLOCKED';
+      return code;
+    }
+
+    function computeSimulation(sys) {
+      const activeSet = state.simActive[sys.id];
+      const bypassedTags = new Set();
+
+      sys.causes.filter(c => c.cat === 'BYPASS' && activeSet.has(c.no)).forEach(bp => {
+        Object.entries(bp.actions).forEach(([idx, code]) => {
+          if (code === 'BP') {
+            const eff = sys.effects[Number(idx)];
+            if (eff) bypassedTags.add(eff.tag);
+          }
+        });
+      });
+
+      const outputs = sys.effects.map((eff, idx) => ({
+        ...eff,
+        idx,
+        normalState: normalStateForEffect(eff),
+        currentState: normalStateForEffect(eff),
+        triggered: false,
+        lastCode: '',
+        reasons: [],
+        bypassNotes: []
+      }));
+
+      let activeTripCount = 0;
+      let suppressedTripCount = 0;
+
+      sys.causes.forEach(c => {
+        if (!activeSet.has(c.no)) return;
+
+        if (c.cat === 'BYPASS') {
+          Object.entries(c.actions).forEach(([idx, code]) => {
+            const o = outputs[Number(idx)];
+            if (!o || o.kind === 'BP_TARGET') return;
+            o.bypassNotes.push(`${c.tag}→${code}`);
+          });
+          return;
+        }
+
+        if (bypassedTags.has(c.tag)) {
+          suppressedTripCount++;
+          return;
+        }
+
+        activeTripCount++;
+        Object.entries(c.actions).forEach(([idx, code]) => {
+          const o = outputs[Number(idx)];
+          if (!o || o.kind === 'BP_TARGET') return;
+          if (sys.unit === 'FIREPROOF VALVE' && c.tag.startsWith('PSH') && o.kind === 'PUMP_FAN' && bypassedTags.has(o.tag)) {
+            suppressedTripCount++;
+            return;
+          }
+          o.triggered = true;
+          o.lastCode = code;
+          o.currentState = codeToStateLabel(code, o);
+          o.reasons.push(`${c.tag} (${c.service})`);
+        });
+      });
+
+      outputs.forEach(o => {
+        const key = `${sys.id}:${o.tag}`;
+        if (o.kind === 'VENT' && o.triggered && o.delay > 0) {
+          if (!state.simTimers[key]) {
+            state.simTimers[key] = { remaining: o.delay, done: false };
+          }
+        } else {
+          delete state.simTimers[key];
+        }
+      });
+
+      return { outputs, bypassedTags, activeTripCount, suppressedTripCount, activeCount: activeSet.size };
+    }
+
+    function ensureSimTicker() {
+      if (state.simTickHandle) return;
+      state.simTickHandle = setInterval(() => {
+        let changed = false;
+        Object.keys(state.simTimers).forEach(k => {
+          const t = state.simTimers[k];
+          if (t && !t.done) {
+            t.remaining = Math.max(0, t.remaining - 1);
+            if (t.remaining === 0) t.done = true;
+            changed = true;
+          }
+        });
+        if (changed && state.activeMode === 'SIMULATOR' && state.activeUnit !== 'OVERVIEW') {
+          renderSimulatorOutputsOnly(INTERLOCK_MAP[state.activeId]);
+        }
+      }, 1000);
+    }
+
+    function buildPresetsForSystem(sys) {
+      const presets = [];
+      const trips = sys.causes.filter(c => c.cat === 'TRIP' && !c.struck);
+      const esds = sys.causes.filter(c => c.cat === 'ESD');
+      const bps = sys.causes.filter(c => c.cat === 'BYPASS');
+
+      const picked = new Set();
+      const matchers = [
+        { kw: 'FEED FLOW', label: 'Feed Flow LL' },
+        { kw: 'STACK TEMP', label: 'Stack Temp HH' },
+        { kw: 'FUEL GAS PRESS', label: 'Fuel Gas Press LL' },
+        { kw: 'PILOT GAS PRESS', label: 'Pilot Gas Press LL' },
+        { kw: 'FUEL OIL', label: 'Fuel Oil Press LL' },
+        { kw: 'LEVEL', label: 'Level HH/LL' }
+      ];
+      matchers.forEach(m => {
+        const found = trips.find(c => c.service.toUpperCase().includes(m.kw) && !picked.has(c.no));
+        if (found) {
+          picked.add(found.no);
+          presets.push({ label: m.label, nos: [found.no], style: 'normal' });
+        }
+      });
+      if (presets.length === 0 && trips.length > 0) {
+        trips.slice(0, 3).forEach(c => {
+          presets.push({ label: `${c.tag}`, nos: [c.no], style: 'normal' });
+        });
+      }
+      if (esds.length > 0) {
+        presets.push({ label: 'ESD (Shutdown)', nos: [esds[0].no], style: 'esd' });
+      }
+      if (bps.length > 0) {
+        presets.push({ label: `ทดสอบ ${bps[0].service.slice(0, 22)}`, nos: [bps[0].no], style: 'bypass' });
+      }
+      return presets;
+    }
+
+    function renderSimulator(sys) {
+      const activeSet = state.simActive[sys.id];
+      const sim = computeSimulation(sys);
+      ensureSimTicker();
+
+      const presets = buildPresetsForSystem(sys);
+      const bar = document.getElementById('sim-presets-bar');
+      bar.innerHTML = '<span class="text-xs font-semibold text-slate-500 uppercase tracking-wider mr-1">ทดสอบสถานการณ์:</span>' +
+        presets.map(p => {
+          const cls = p.style === 'esd'
+            ? 'bg-rose-50 hover:bg-rose-100 text-rose-700 border-rose-200'
+            : (p.style === 'bypass'
+              ? 'bg-amber-50 hover:bg-amber-100 text-amber-800 border-amber-200'
+              : 'bg-blue-50 hover:bg-blue-100 text-blue-800 border-blue-200');
+          return `<button data-preset-nos="${p.nos.join(',')}" class="preset-btn px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors ${cls}">${p.label}</button>`;
+        }).join('');
+
+      document.getElementById('sim-active-badge').textContent = `Active: ${sim.activeCount}`;
+
+      const list = document.getElementById('sim-causes-list');
+      const groups = [
+        { key: 'TRIP',   label: 'Process Trips / Status' },
+        { key: 'ESD',    label: 'Emergency Shutdown (ESD)' },
+        { key: 'BYPASS', label: 'Bypass / Manual Switches' }
+      ];
+
+      let html = '';
+      groups.forEach(g => {
+        const items = sys.causes.filter(c => c.cat === g.key);
+        if (items.length === 0) return;
+        html += `<div class="pt-2 pb-1 px-2 text-[11px] font-bold uppercase tracking-wider text-slate-500">${g.label}</div>`;
+        items.forEach(c => {
+          const isOn = activeSet.has(c.no);
+          const isBypassed = c.cat === 'TRIP' && sim.bypassedTags.has(c.tag);
+          const isFpStatusSwitch = sys.unit === 'FIREPROOF VALVE' && (c.tag.startsWith('ZSO') || c.tag.startsWith('ZSC'));
+          const bg = isOn
+            ? (c.cat === 'BYPASS'
+                ? 'bg-amber-50 border-amber-300'
+                : (isBypassed
+                    ? 'bg-slate-100 border-amber-300'
+                    : (isFpStatusSwitch ? 'bg-emerald-50 border-emerald-300' : 'bg-rose-50 border-rose-300')))
+            : 'bg-white border-slate-200 hover:bg-slate-50';
+          const pillCls = isOn
+            ? (c.cat === 'BYPASS'
+                ? 'bg-amber-500 text-white'
+                : (isBypassed
+                    ? 'bg-slate-400 text-white'
+                    : (isFpStatusSwitch ? 'bg-emerald-600 text-white' : 'bg-rose-600 text-white')))
+            : 'bg-slate-200 text-slate-600';
+          const pillLabel = isOn
+            ? (c.cat === 'BYPASS' ? 'ON' : (isFpStatusSwitch ? 'ACTIVATED' : 'TRIP'))
+            : 'NORMAL';
+          html += `
+            <button data-sim-cause="${c.no}" class="sim-cause-toggle w-full text-left px-3 py-2 rounded-xl border transition-all flex items-center justify-between gap-2 ${bg}">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="font-mono-tech text-[11px] text-slate-400">#${c.no}</span>
+                  <span class="font-mono-tech text-xs font-bold text-slate-900 ${c.struck ? 'line-through opacity-60' : ''}">${c.tag}</span>
+                  ${c.sp ? `<span class="font-mono-tech text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">${c.sp}</span>` : ''}
+                  ${c.struck ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-200 text-slate-600">ขีดฆ่า</span>' : ''}
+                  ${isBypassed ? '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-300">BYPASSED</span>' : ''}
+                </div>
+                <div class="text-xs text-slate-600 truncate mt-0.5 ${c.struck ? 'line-through opacity-60' : ''}">${c.service}</div>
+              </div>
+              <div class="shrink-0">
+                <span class="inline-flex items-center justify-center px-2 py-0.5 rounded-full text-[11px] font-bold ${pillCls}">${pillLabel}</span>
+              </div>
+            </button>
+          `;
+        });
+      });
+      list.innerHTML = html;
+
+      renderSimulatorOutputsOnly(sys);
+    }
+
+    function renderSimulatorOutputsOnly(sys) {
+      const sim = computeSimulation(sys);
+      const nonBpOutputs = sim.outputs.filter(o => o.kind !== 'BP_TARGET');
+      const bpOutputs = sim.outputs.filter(o => o.kind === 'BP_TARGET');
+      const triggered = nonBpOutputs.filter(o => o.triggered);
+
+      const banner = document.getElementById('sim-status-banner');
+      if (triggered.length > 0) {
+        banner.className = 'rounded-2xl border border-rose-300 bg-rose-50 p-4 flex flex-wrap items-center justify-between gap-3';
+        banner.innerHTML = `
+          <div class="flex items-center gap-3">
+            <span class="w-3.5 h-3.5 rounded-full bg-rose-600 animate-ping shrink-0"></span>
+            <div>
+              <div class="text-sm font-bold text-rose-900">INTERLOCK ACTIVATED — ${triggered.length} อุปกรณ์ปลายทางทำงานตามเงื่อนไข</div>
+              <div class="text-xs text-rose-700">Active Causes: ${sim.activeTripCount} | Bypassed Targets: ${sim.bypassedTags.size}</div>
+            </div>
+          </div>
+          <span class="font-mono-tech text-xs font-bold px-2.5 py-1 rounded-md bg-rose-600 text-white">${sys.id}</span>
+        `;
+      } else if (sim.bypassedTags.size > 0 || sim.activeCount > 0) {
+        banner.className = 'rounded-2xl border border-amber-300 bg-amber-50 p-4 flex flex-wrap items-center justify-between gap-3';
+        banner.innerHTML = `
+          <div class="flex items-center gap-3">
+            <span class="w-3.5 h-3.5 rounded-full bg-amber-500 shrink-0"></span>
+            <div>
+              <div class="text-sm font-bold text-amber-900">BYPASS / MANUAL ACTIVE — เปิดสวิตช์ Bypass หรือ Manual อยู่</div>
+              <div class="text-xs text-amber-800">${sim.suppressedTripCount > 0 ? `สัญญาณ Trip ${sim.suppressedTripCount} จุดถูกระงับด้วย Bypass` : 'อุปกรณ์หลักอยู่ในสถานะปกติ'}</div>
+            </div>
+          </div>
+          <span class="font-mono-tech text-xs font-bold px-2.5 py-1 rounded-md bg-amber-500 text-white">BYPASS / MAN</span>
+        `;
+      } else {
+        banner.className = 'rounded-2xl border border-emerald-200 bg-emerald-50 p-4 flex flex-wrap items-center justify-between gap-3';
+        banner.innerHTML = `
+          <div class="flex items-center gap-3">
+            <span class="w-3.5 h-3.5 rounded-full bg-emerald-500 shrink-0"></span>
+            <div>
+              <div class="text-sm font-bold text-emerald-900">NORMAL OPERATION — ระบบทำงานปกติ</div>
+              <div class="text-xs text-emerald-700">คลิกเลือก Cause ด้านซ้าย หรือกดปุ่มทดสอบสถานการณ์ด้านบนเพื่อจำลอง Interlock</div>
+            </div>
+          </div>
+          <span class="font-mono-tech text-xs font-bold px-2.5 py-1 rounded-md bg-emerald-600 text-white">HEALTHY</span>
+        `;
+      }
+
+      const grid = document.getElementById('sim-effects-grid');
+      grid.innerHTML = nonBpOutputs.map(o => {
+        const tKey = `${sys.id}:${o.tag}`;
+        const timer = state.simTimers[tKey];
+        const isWaitingDelay = timer && !timer.done;
+        const displayState = isWaitingDelay ? `WAIT DT (${timer.remaining}s)` : o.currentState;
+
+        let cardBorder = 'border-slate-200 bg-slate-50/60';
+        let badgeStyle = (o.normalState === 'OPEN' || o.normalState === 'RUNNING')
+          ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+          : 'bg-slate-200 text-slate-700 border-slate-300';
+
+        let reasonCls = 'border-rose-200/70 text-rose-800';
+        if (o.triggered) {
+          const isFpXlOpen = sys.unit === 'FIREPROOF VALVE' && o.kind === 'LAMP' && o.service.toUpperCase().includes('OPEN');
+          const isFpPumpPermit = sys.unit === 'FIREPROOF VALVE' && o.kind === 'PUMP_FAN' && o.lastCode === 'P';
+
+          if (isWaitingDelay) {
+            cardBorder = 'border-amber-400 bg-amber-50/80';
+            badgeStyle = 'bg-amber-500 text-white border-amber-600';
+            reasonCls = 'border-amber-200/80 text-amber-900';
+          } else if (isFpXlOpen) {
+            cardBorder = 'border-emerald-400 bg-emerald-50/80';
+            badgeStyle = 'bg-emerald-600 text-white border-emerald-700';
+            reasonCls = 'border-emerald-200/80 text-emerald-900';
+          } else if (isFpPumpPermit) {
+            cardBorder = 'border-yellow-400 bg-yellow-50/80';
+            badgeStyle = 'bg-yellow-500 text-slate-900 border-yellow-600';
+            reasonCls = 'border-yellow-300/80 text-yellow-900';
+          } else {
+            cardBorder = 'border-rose-400 bg-rose-50/70 valve-tripped-pulse';
+            badgeStyle = (o.lastCode === 'O' || o.lastCode === 'S')
+              ? 'bg-emerald-600 text-white border-emerald-700'
+              : ((o.lastCode === 'P' || o.lastCode === 'X' || o.lastCode === 'R')
+                ? 'bg-indigo-600 text-white border-indigo-700'
+                : 'bg-rose-600 text-white border-rose-700');
+          }
+        }
+
+        return `
+          <div class="rounded-xl border p-3 transition-all ${cardBorder}">
+            <div class="flex items-center justify-between gap-2 mb-1.5">
+              <span class="font-mono-tech text-xs font-bold text-slate-900 truncate" title="${o.tag}">${o.tag}</span>
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded border shrink-0 ${getGroupBadgeClass(o.group, o.kind)}">${getEffectGroupLabel(o)}</span>
+            </div>
+            <div class="text-[11px] text-slate-600 leading-snug mb-2 min-h-[28px]">${o.service}</div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-mono-tech text-[11px] font-bold px-2 py-0.5 rounded border ${badgeStyle}">${displayState}</span>
+              <span class="text-[10px] text-slate-500">${o.triggered ? `ACTION: ${o.lastCode}` : 'NORMAL'}</span>
+            </div>
+            ${o.reasons.length > 0 ? `<div class="mt-2 pt-1.5 border-t ${reasonCls} text-[10px] truncate" title="${o.reasons.join(', ')}">สาเหตุ: ${o.reasons[0]}${o.reasons.length > 1 ? ` (+${o.reasons.length - 1})` : ''}</div>` : ''}
+            ${o.bypassNotes.length > 0 ? `<div class="mt-1.5 text-[10px] text-amber-800 font-medium truncate">Manual/BP: ${o.bypassNotes.join(', ')}</div>` : ''}
+          </div>
+        `;
+      }).join('');
+
+      const bpCard = document.getElementById('sim-bypass-card');
+      if (bpOutputs.length > 0) {
+        bpCard.classList.remove('hidden');
+        document.getElementById('sim-bypass-grid').innerHTML = bpOutputs.map(eff => {
+          const active = sim.bypassedTags.has(eff.tag);
+          return `
+            <div class="px-2.5 py-1 rounded-lg border text-xs font-mono-tech flex items-center gap-1.5 ${
+              active ? 'bg-amber-100 text-amber-900 border-amber-400 font-bold' : 'bg-slate-50 text-slate-500 border-slate-200'
+            }" title="${eff.service}">
+              <span class="w-2 h-2 rounded-full ${active ? 'bg-amber-500' : 'bg-slate-300'}"></span>
+              ${eff.tag}
+            </div>
+          `;
+        }).join('');
+      } else {
+        bpCard.classList.add('hidden');
+      }
+    }
+
+    // =========================================================================
+    // 7. RENDERING: MASTER OVERVIEW (MATCHING REFERENCE STYLE)
+    // =========================================================================
+    function renderOverview() {
+      const cardsEl = document.getElementById('overview-unit-cards');
+      cardsEl.innerHTML = UNITS.map(u => {
+        const list = INTERLOCKS.filter(s => s.unit === u);
+        const totalCauses = list.reduce((acc, s) => acc + s.causes.length, 0);
+        const totalEffects = list.reduce((acc, s) => acc + s.effects.length, 0);
+        return `
+          <button data-jump-unit="${u}" class="overview-unit-card bg-white hover:border-blue-400 hover:shadow-md border border-slate-200/90 rounded-2xl p-5 shadow-xs text-left transition group flex flex-col justify-between">
+            <div class="flex items-center justify-between gap-2">
+              <span class="px-2.5 py-1 rounded-md bg-[#0b1120] text-white font-mono-tech text-xs font-bold tracking-wide uppercase">${u}</span>
+              <span class="text-2xl font-bold text-blue-600 font-mono-tech group-hover:scale-105 transition-transform">${list.length}</span>
+            </div>
+            <div class="mt-4 text-sm font-medium text-slate-700">${totalCauses} Causes • ${totalEffects} Effects</div>
+            <div class="mt-1.5 text-xs text-slate-400 font-mono-tech truncate">${list.map(s => s.id).join(', ')}</div>
+          </button>
+        `;
+      }).join('');
+
+      document.getElementById('overview-tbody').innerHTML = INTERLOCKS.map(s => {
+        const codes = getCodesUsedInSystem(s);
+        return `
+          <tr class="hover:bg-slate-50/80 transition">
+            <td class="px-5 py-3 font-mono-tech font-bold text-slate-900 whitespace-nowrap">${s.id}</td>
+            <td class="px-4 py-3 font-medium text-slate-800">${s.title}</td>
+            <td class="px-4 py-3 text-slate-600 whitespace-nowrap">${UNIT_DISPLAY[s.unit] || s.unit}</td>
+            <td class="px-4 py-3 text-center font-mono-tech font-semibold text-slate-800">${s.causes.length}</td>
+            <td class="px-4 py-3 text-center font-mono-tech font-semibold text-slate-800">${s.effects.length}</td>
+            <td class="px-4 py-3"><div class="flex flex-wrap gap-1">${codes.map(getActionBadgeHTML).join('')}</div></td>
+            <td class="px-5 py-3 text-right whitespace-nowrap space-x-1.5">
+              <button data-open-matrix="${s.id}" class="open-matrix-btn px-2.5 py-1 rounded-lg bg-[#0b1120] hover:bg-slate-800 text-white font-semibold transition">เมทริกซ์</button>
+              <button data-open-sim="${s.id}" class="open-sim-btn px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 font-semibold transition">จำลอง</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      renderGlobalSearchResults();
+    }
+
+    function renderGlobalSearchResults() {
+      const q = state.globalSearch.trim().toLowerCase();
+      const box = document.getElementById('global-search-results');
+      if (!q) {
+        box.classList.add('hidden');
+        return;
+      }
+      const hits = [];
+      INTERLOCKS.forEach(s => {
+        s.causes.forEach(c => {
+          if (
+            c.tag.toLowerCase().includes(q) ||
+            c.service.toLowerCase().includes(q) ||
+            c.pid.toLowerCase().includes(q) ||
+            s.id.toLowerCase().includes(q) ||
+            s.title.toLowerCase().includes(q)
+          ) {
+            hits.push({ sys: s, kind: 'CAUSE', no: c.no, tag: c.tag, service: c.service, pid: c.pid });
+          }
+        });
+        s.effects.forEach((e, idx) => {
+          if (e.tag.toLowerCase().includes(q) || e.service.toLowerCase().includes(q) || (e.pid && e.pid.toLowerCase().includes(q))) {
+            hits.push({ sys: s, kind: 'EFFECT', idx, tag: e.tag, service: e.service, pid: e.pid });
+          }
+        });
+      });
+
+      box.classList.remove('hidden');
+      if (hits.length === 0) {
+        box.innerHTML = '<div class="py-4 text-xs text-slate-400 text-center">ไม่พบรายการที่ตรงกับคำค้นหา</div>';
+        return;
+      }
+      box.innerHTML = `<div class="text-xs font-semibold text-slate-500 mb-1">พบผลลัพธ์ ${hits.length} รายการ</div>` +
+        hits.slice(0, 40).map(h => `
+          <button data-jump-sys="${h.sys.id}" data-jump-kind="${h.kind}" data-jump-val="${h.kind === 'CAUSE' ? h.no : h.idx}" class="global-hit-btn w-full text-left px-3 py-2 rounded-xl border border-slate-200 hover:border-blue-400 hover:bg-blue-50/50 transition flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="font-mono-tech text-[10px] font-bold px-1.5 py-0.5 rounded border ${h.kind === 'CAUSE' ? 'bg-blue-100 text-blue-800 border-blue-200' : 'bg-indigo-100 text-indigo-800 border-indigo-200'}">${h.kind}</span>
+              <span class="font-mono-tech font-bold text-slate-900">${h.tag}</span>
+              <span class="text-slate-600 truncate max-w-[360px]">${h.service}</span>
+            </div>
+            <div class="flex items-center gap-2 text-[11px] font-mono-tech text-slate-500 shrink-0">
+              ${h.pid ? `<span>${h.pid}</span>` : ''}
+              <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-800 font-semibold">${h.sys.id} (${UNIT_DISPLAY[h.sys.unit] || h.sys.unit})</span>
+            </div>
+          </button>
+        `).join('');
+    }
+
+    // =========================================================================
+    // 8. EXPORT CSV
+    // =========================================================================
+    function exportCurrentCSV() {
+      const sys = INTERLOCK_MAP[state.activeId];
+      const header = ['NO', 'TAG NUMBER', 'P&ID', 'TYPE', 'VOTE', 'SETPOINT', 'SERVICE', ...sys.effects.map(e => `${e.tag} (${getEffectGroupLabel(e)})`)];
+      const lines = [header.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')];
+      sys.causes.forEach(c => {
+        const row = [
+          c.no, c.tag, c.pid, c.type, c.vote, c.sp, c.service,
+          ...sys.effects.map((_, idx) => c.actions[String(idx)] || '')
+        ];
+        lines.push(row.map(v => `"${String(v).replace(/"/g, '""')}"`).join(','));
+      });
+      const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Cause_Effect_${sys.id}_${sys.title.replace(/[^A-Za-z0-9]+/g, '_')}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast(`ดาวน์โหลดไฟล์ CSV (${sys.id}) เรียบร้อยแล้ว`);
+    }
+
+    // =========================================================================
+    // 9. EVENT LISTENERS
+    // =========================================================================
+    document.querySelectorAll('.unit-tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.activeUnit = btn.dataset.unit;
+        state.selected = null;
+        state.searchQuery = '';
+        document.getElementById('search-input').value = '';
+        renderAll();
+      });
+    });
+
+    document.getElementById('interlock-pills').addEventListener('click', e => {
+      const btn = e.target.closest('.sys-pill');
+      if (!btn) return;
+      state.activeId = btn.dataset.sysId;
+      state.selected = null;
+      state.causeFilter = 'ALL';
+      state.effectFilter = 'ALL';
+      state.searchQuery = '';
+      document.getElementById('search-input').value = '';
+      renderAll();
+    });
+
+    document.querySelectorAll('.mode-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.activeMode = btn.dataset.mode;
+        renderAll();
+      });
+    });
+
+    document.getElementById('search-input').addEventListener('input', e => {
+      state.searchQuery = e.target.value;
+      renderMatrix(INTERLOCK_MAP[state.activeId]);
+    });
+
+    document.querySelectorAll('.cfilter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.causeFilter = btn.dataset.cfilter;
+        const sys = INTERLOCK_MAP[state.activeId];
+        renderFilterControls(sys);
+        renderMatrix(sys);
+      });
+    });
+
+    document.getElementById('effect-filter-select').addEventListener('change', e => {
+      state.effectFilter = e.target.value;
+      renderMatrix(INTERLOCK_MAP[state.activeId]);
+    });
+
+    document.getElementById('btn-close-inspector').addEventListener('click', () => {
+      state.selected = null;
+      const sys = INTERLOCK_MAP[state.activeId];
+      renderMatrix(sys);
+      renderInspector(sys);
+    });
+
+    document.getElementById('ce-table').addEventListener('click', e => {
+      const sys = INTERLOCK_MAP[state.activeId];
+      const th = e.target.closest('.effect-col-hdr');
+      if (th) {
+        const idx = Number(th.dataset.effectIdx);
+        state.selected = (state.selected && state.selected.kind === 'EFFECT' && state.selected.idx === idx)
+          ? null : { kind: 'EFFECT', idx };
+        renderMatrix(sys);
+        renderInspector(sys);
+        return;
+      }
+      const tr = e.target.closest('.cause-row');
+      if (tr) {
+        const no = Number(tr.dataset.causeNo);
+        state.selected = (state.selected && state.selected.kind === 'CAUSE' && state.selected.no === no)
+          ? null : { kind: 'CAUSE', no };
+        renderMatrix(sys);
+        renderInspector(sys);
+      }
+    });
+
+    document.getElementById('sim-causes-list').addEventListener('click', e => {
+      const btn = e.target.closest('.sim-cause-toggle');
+      if (!btn) return;
+      const no = Number(btn.dataset.simCause);
+      const set = state.simActive[state.activeId];
+      if (set.has(no)) set.delete(no);
+      else set.add(no);
+      renderSimulator(INTERLOCK_MAP[state.activeId]);
+    });
+
+    document.getElementById('sim-presets-bar').addEventListener('click', e => {
+      const btn = e.target.closest('.preset-btn');
+      if (!btn) return;
+      const set = state.simActive[state.activeId];
+      set.clear();
+      state.simTimers = {};
+      btn.dataset.presetNos.split(',').filter(Boolean).forEach(n => set.add(Number(n)));
+      renderSimulator(INTERLOCK_MAP[state.activeId]);
+      showToast(`โหลดสถานการณ์จำลอง: ${btn.textContent.trim()}`);
+    });
+
+    document.getElementById('btn-sim-reset').addEventListener('click', () => {
+      state.simActive[state.activeId].clear();
+      state.simTimers = {};
+      renderSimulator(INTERLOCK_MAP[state.activeId]);
+      showToast('รีเซ็ตสถานะระบบเป็น Normal เรียบร้อยแล้ว');
+    });
+
+    document.getElementById('btn-export-csv').addEventListener('click', exportCurrentCSV);
+
+    document.getElementById('global-search-input').addEventListener('input', e => {
+      state.globalSearch = e.target.value;
+      renderGlobalSearchResults();
+    });
+
+    document.getElementById('overview-unit-cards').addEventListener('click', e => {
+      const card = e.target.closest('.overview-unit-card');
+      if (!card) return;
+      state.activeUnit = card.dataset.jumpUnit;
+      state.activeMode = 'MATRIX';
+      state.selected = null;
+      renderAll();
+    });
+
+    document.getElementById('overview-tbody').addEventListener('click', e => {
+      const btnMat = e.target.closest('.open-matrix-btn');
+      if (btnMat) {
+        const sys = INTERLOCK_MAP[btnMat.dataset.openMatrix];
+        state.activeUnit = sys.unit;
+        state.activeId = sys.id;
+        state.activeMode = 'MATRIX';
+        state.selected = null;
+        renderAll();
+        return;
+      }
+      const btnSim = e.target.closest('.open-sim-btn');
+      if (btnSim) {
+        const sys = INTERLOCK_MAP[btnSim.dataset.openSim];
+        state.activeUnit = sys.unit;
+        state.activeId = sys.id;
+        state.activeMode = 'SIMULATOR';
+        state.selected = null;
+        renderAll();
+      }
+    });
+
+    document.getElementById('global-search-results').addEventListener('click', e => {
+      const btn = e.target.closest('.global-hit-btn');
+      if (!btn) return;
+      const sys = INTERLOCK_MAP[btn.dataset.jumpSys];
+      state.activeUnit = sys.unit;
+      state.activeId = sys.id;
+      state.activeMode = 'MATRIX';
+      const val = Number(btn.dataset.jumpVal);
+      state.selected = btn.dataset.jumpKind === 'CAUSE' ? { kind: 'CAUSE', no: val } : { kind: 'EFFECT', idx: val };
+      renderAll();
+    });
+
+    // Initial Render
+    renderAll();
+  </script>
+</body>
+</html>
