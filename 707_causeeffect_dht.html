@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script>if (!localStorage.getItem('currentUser') || !localStorage.getItem('userRole')) window.location.replace('index.html');</script>
   <title>Cause &amp; Effect Interlock Matrix — Unit 48 DHT (96 Interlocks)</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -69,6 +70,7 @@
 
       <!-- Group Navigation Tabs -->
       <nav id="top-nav-tabs" class="flex items-center gap-1 bg-slate-800/90 p-1 rounded-xl border border-slate-700 overflow-x-auto max-w-full" role="tablist" aria-label="เลือกกลุ่มระบบ Interlock"></nav>
+      <a href="main.html" class="inline-flex shrink-0 items-center gap-2 rounded-lg border border-slate-700 px-3 py-2 text-xs sm:text-sm font-semibold text-slate-200 transition hover:bg-slate-800 hover:text-white" aria-label="กลับหน้าหลัก"><span aria-hidden="true">←</span> หน้าหลัก</a>
     </div>
   </header>
 
