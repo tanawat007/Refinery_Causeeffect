@@ -1,0 +1,1988 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ระบบวิเคราะห์ประวัติงานซ่อมบำรุง (E&I Maintenance History Analytics)</title>
+
+    <!-- Google Fonts: Inter, Noto Sans Thai, JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+Thai:wght@300;400;500;600;700&display=swap"
+        rel="stylesheet" />
+
+    <!-- Tailwind CSS 3.4.17 via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Noto Sans Thai"', 'Inter', 'system-ui', 'sans-serif'],
+                        mono: ['"JetBrains Mono"', 'monospace'],
+                    },
+                    colors: {
+                        navy: {
+                            950: '#0a0f1d',
+                            900: '#0f172a',
+                            800: '#1e293b',
+                        }
+                    }
+                }
+            }
+        };
+    </script>
+
+    <!-- Chart.js 4.4.1 -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <!-- SheetJS (xlsx) 0.20.3 -->
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+
+    <style>
+        body {
+            font-family: 'Noto Sans Thai', 'Inter', system-ui, -apple-system, sans-serif;
+            background-color: #f8fafc;
+            color: #0f172a;
+        }
+
+        .font-mono-code {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        /* Custom subtle scrollbars */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        /* Matrix crosshair dimming */
+        .matrix-cell {
+            transition: all 0.15s ease;
+        }
+
+        .matrix-dimmed {
+            opacity: 0.28;
+        }
+
+        .matrix-active-cell {
+            outline: 2px solid #0ea5e9;
+            outline-offset: -2px;
+            z-index: 10;
+            position: relative;
+            font-weight: 700;
+        }
+
+        .sticky-col {
+            position: sticky;
+            left: 0;
+            z-index: 15;
+        }
+    </style>
+</head>
+
+<body class="min-h-screen flex flex-col bg-slate-50 text-slate-900 antialiased">
+
+    <!-- ==================== STICKY TOP HEADER ==================== -->
+    <header class="sticky top-0 z-40 bg-[#0f172a] text-white border-b border-slate-800 shadow-md">
+        <div class="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between py-3 gap-3">
+                <!-- Brand & Title -->
+                <div class="flex items-start sm:items-center gap-3">
+                    <div
+                        class="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center shrink-0 shadow-inner">
+                        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2"
+                            viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round"
+                                d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                        </svg>
+                    </div>
+                    <div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">
+                                ระบบวิเคราะห์ประวัติงานซ่อมบำรุง <span class="text-cyan-400 font-semibold">(E&amp;I
+                                    Maintenance History Analytics)</span>
+                            </h1>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2 mt-1 text-xs">
+                            <span id="dataset-filename-badge"
+                                class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-slate-800 text-cyan-300 border border-slate-700 font-mono-code">
+                                <span class="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse"></span>
+                                History_II_20261206.xlsx
+                            </span>
+                            <span id="dataset-meta-badge"
+                                class="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-800/80 text-slate-300 border border-slate-700">
+                                2,090 รายการ | Jan 2025 – Dec 2026
+                            </span>
+                            <span
+                                class="inline-flex items-center px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-300 border border-amber-500/30 font-mono-code">
+                                SAP PM Type M1
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <button id="btn-reset-data" onclick="resetToDefaultData()"
+                        class="hidden items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-500/40 transition cursor-pointer">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round"
+                                d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                        </svg>
+                        รีเซ็ตข้อมูลตั้งต้น
+                    </button>
+
+                    <button onclick="openUploadModal()"
+                        class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-cyan-500 hover:bg-cyan-400 text-slate-950 shadow-sm transition cursor-pointer">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round"
+                                d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                        </svg>
+                        อัปโหลดไฟล์ .xlsx / .csv (โหลดข้อมูลเต็ม)
+                    </button>
+
+                    <button onclick="exportCurrentCSV()"
+                        class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer"
+                        title="ส่งออกข้อมูลที่กรองอยู่เป็นไฟล์ CSV (UTF-8 BOM)">
+                        <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2"
+                            viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round"
+                                d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                        </svg>
+                        Export CSV
+                    </button>
+                </div>
+            </div>
+
+            <!-- Navigation Tabs -->
+            <nav class="flex items-center gap-1 overflow-x-auto pb-0 -mb-px" role="tablist">
+                <button onclick="switchTab('overview')" id="tab-btn-overview"
+                    class="tab-btn whitespace-nowrap px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-cyan-400 text-cyan-400 transition cursor-pointer">
+                    1. ภาพรวมทั้งหมด <span class="hidden sm:inline font-normal opacity-80">(Executive Overview)</span>
+                </button>
+                <button onclick="switchTab('matrix')" id="tab-btn-matrix"
+                    class="tab-btn whitespace-nowrap px-4 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-400 hover:text-slate-200 transition cursor-pointer">
+                    2. เมทริกซ์ความเสียหาย <span class="hidden sm:inline font-normal opacity-80">(Unit × Failure Mode
+                        &amp; RCA)</span>
+                </button>
+                <button onclick="switchTab('badactors')" id="tab-btn-badactors"
+                    class="tab-btn whitespace-nowrap px-4 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-400 hover:text-slate-200 transition cursor-pointer">
+                    3. อุปกรณ์เสียซ้ำ <span class="hidden sm:inline font-normal opacity-80">(Bad Actors &amp; Lead
+                        Time)</span>
+                </button>
+                <button onclick="switchTab('explorer')" id="tab-btn-explorer"
+                    class="tab-btn whitespace-nowrap px-4 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-400 hover:text-slate-200 transition cursor-pointer">
+                    4. สำรวจข้อมูลดิบ <span class="hidden sm:inline font-normal opacity-80">(Work Order Explorer)</span>
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- ==================== MAIN CONTENT ==================== -->
+    <main class="flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+        <!-- ==================== TAB 1: EXECUTIVE OVERVIEW ==================== -->
+        <section id="tab-overview" class="tab-panel space-y-6">
+            <!-- 6 KPI Cards -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
+                <!-- KPI 1: Total WOs -->
+                <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm hover:shadow-md transition">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-medium text-slate-500">ใบแจ้งซ่อมทั้งหมด (Total WOs)</span>
+                        <span class="p-1.5 rounded-lg bg-blue-50 text-blue-600">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                    d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                            </svg>
+                        </span>
+                    </div>
+                    <div id="kpi-total" class="mt-2 text-2xl font-bold text-slate-900 font-mono-code">2,090</div>
+                    <div id="kpi-total-sub" class="mt-1 text-[11px] text-slate-500">2025: 1,286 | 2026: 790 <span
+                            class="text-slate-400">(ไม่ระบุ 14)</span></div>
+                </div>
+
+                <!-- KPI 2: Unique Equipment -->
+                <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm hover:shadow-md transition">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-medium text-slate-500">อุปกรณ์ที่ซ่อม (Unique Tags)</span>
+                        <span class="p-1.5 rounded-lg bg-indigo-50 text-indigo-600">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                    d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" />
+                            </svg>
+                        </span>
+                    </div>
+                    <div id="kpi-unique" class="mt-2 text-2xl font-bold text-slate-900 font-mono-code">1,395</div>
+                    <div id="kpi-unique-sub" class="mt-1 text-[11px] text-slate-500">เฉลี่ย 1.50 ครั้ง/อุปกรณ์</div>
+                </div>
+
+                <!-- KPI 3: Completed & ENVI -->
+                <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm hover:shadow-md transition">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-medium text-slate-500">ปิดงานแล้ว (<span
+                                class="font-mono-code">FINS</span>)</span>
+                        <span class="p-1.5 rounded-lg bg-emerald-50 text-emerald-600">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                    d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                        </span>
+                    </div>
+                    <div id="kpi-fins" class="mt-2 text-2xl font-bold text-emerald-700 font-mono-code">95.3%</div>
+                    <div id="kpi-fins-sub" class="mt-1 text-[11px] text-slate-500">1,991 งาน | <span
+                            class="font-mono-code text-rose-600">CANC</span> 94 (4.5%) | <span
+                            class="font-mono-code text-teal-700">ENVI</span> 180</div>
+                </div>
+
+                <!-- KPI 4: Priority 1-2 -->
+                <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm hover:shadow-md transition">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-medium text-slate-500">งานเร่งด่วน (Priority 1–2)</span>
+                        <span class="p-1.5 rounded-lg bg-rose-50 text-rose-600">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                    d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                            </svg>
+                        </span>
+                    </div>
+                    <div id="kpi-p12" class="mt-2 text-2xl font-bold text-rose-600 font-mono-code">175</div>
+                    <div id="kpi-p12-sub" class="mt-1 text-[11px] text-slate-500">คิดเป็น 8.4% ของงานทั้งหมด (P1: 7, P2:
+                        168)</div>
+                </div>
+
+                <!-- KPI 5: Median Lead Time -->
+                <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm hover:shadow-md transition">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-medium text-slate-500">ระยะเวลาซ่อมกลาง (Median LT)</span>
+                        <span class="p-1.5 rounded-lg bg-cyan-50 text-cyan-600">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                    d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                        </span>
+                    </div>
+                    <div id="kpi-lt" class="mt-2 text-2xl font-bold text-slate-900 font-mono-code">15.0 <span
+                            class="text-sm font-sans font-medium text-slate-500">วัน</span></div>
+                    <div id="kpi-lt-sub" class="mt-1 text-[11px] text-slate-500">Mean 46.2 วัน | P75: 49.0 วัน (n=1,997)
+                    </div>
+                </div>
+
+                <!-- KPI 6: No Cause Found Rate -->
+                <div class="bg-amber-50/70 rounded-xl border border-amber-200 p-4 shadow-sm hover:shadow-md transition">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-semibold text-amber-900">ไม่พบสาเหตุ (No cause found)</span>
+                        <span class="p-1.5 rounded-lg bg-amber-100 text-amber-700">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                    d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                        </span>
+                    </div>
+                    <div id="kpi-ncf" class="mt-2 text-2xl font-bold text-amber-700 font-mono-code">26.4%</div>
+                    <div id="kpi-ncf-sub" class="mt-1 text-[11px] text-amber-800/80">521 / 1,977 งาน — โอกาสปรับปรุง RCA
+                    </div>
+                </div>
+            </div>
+
+            <!-- Row 2: Monthly Trend + Unit Stacked Bar -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Monthly Trend Chart -->
+                <div class="lg:col-span-7 bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                        <div>
+                            <h2 class="text-sm sm:text-base font-bold text-slate-900">แนวโน้มใบแจ้งซ่อมรายเดือน (Monthly
+                                Trend: 2025 vs 2026)</h2>
+                            <p class="text-xs text-slate-500">เปรียบเทียบปริมาณงานซ่อมบำรุงรายเดือน
+                                แสดงแนวโน้มลดลงชัดเจนในปี 2026</p>
+                        </div>
+                        <div class="flex items-center gap-2 text-xs">
+                            <span
+                                class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 font-medium">
+                                <span class="w-2 h-2 rounded-full bg-blue-600"></span> 2025
+                            </span>
+                            <span
+                                class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-cyan-50 text-cyan-700 font-medium">
+                                <span class="w-2 h-2 rounded-full bg-cyan-500"></span> 2026
+                            </span>
+                        </div>
+                    </div>
+                    <div class="h-72 relative">
+                        <canvas id="chart-monthly"></canvas>
+                    </div>
+                </div>
+
+                <!-- Unit Workload Stacked Bar -->
+                <div class="lg:col-span-5 bg-white rounded-xl border border-slate-200 p-5 shadow-sm flex flex-col">
+                    <div class="mb-3">
+                        <h2 class="text-sm sm:text-base font-bold text-slate-900">ปริมาณงานแยกตามหน่วยผลิต (Plant Unit
+                            Workload)</h2>
+                        <p class="text-xs text-slate-500">แยกตามกลุ่มอุปกรณ์ <span class="font-mono-code">IPDV-FM</span>
+                            (Instrument), <span class="font-mono-code">VAVL-FM</span> (Valve) และอื่นๆ</p>
+                    </div>
+                    <div class="h-64 relative flex-1">
+                        <canvas id="chart-unit-workload"></canvas>
+                    </div>
+                    <!-- Clickable Unit Pills -->
+                    <div class="mt-3 pt-3 border-t border-slate-100">
+                        <div class="text-[11px] text-slate-500 mb-1.5">คลิกที่ Unit เพื่อไปดูรายละเอียดใน Explorer:
+                        </div>
+                        <div id="overview-unit-pills" class="flex flex-wrap gap-1.5"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Row 3: Work Center Doughnut + Engineering Insights -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Work Center Distribution -->
+                <div class="lg:col-span-5 bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+                    <div class="mb-4">
+                        <h2 class="text-sm sm:text-base font-bold text-slate-900">สัดส่วนงานตามทีมซ่อมบำรุง (SAP Work
+                            Center)</h2>
+                        <p class="text-xs text-slate-500">กระจายภาระงานระหว่างทีม <span
+                                class="font-mono-code">RRE-IRED</span>, <span class="font-mono-code">RRE-IREA</span>,
+                            <span class="font-mono-code">RRE-IIMW</span> และ <span
+                                class="font-mono-code">RRE-IIMI</span></p>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
+                        <div class="h-52 relative">
+                            <canvas id="chart-wc"></canvas>
+                        </div>
+                        <div id="wc-legend-list" class="space-y-2.5 text-xs"></div>
+                    </div>
+                </div>
+
+                <!-- Key Engineering Insights Panel -->
+                <div class="lg:col-span-7 bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+                    <div class="flex items-center justify-between mb-4">
+                        <div>
+                            <h2 class="text-sm sm:text-base font-bold text-slate-900">ข้อค้นพบเชิงวิศวกรรมที่สำคัญ (Key
+                                Reliability &amp; Data Insights)</h2>
+                            <p class="text-xs text-slate-500">สรุปประเด็นสำคัญเพื่อการวางแผน Reliability &amp;
+                                Preventive Maintenance</p>
+                        </div>
+                        <span
+                            class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 text-[11px] font-semibold">Auto-Diagnostic</span>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
+                            <div class="flex items-center gap-2 text-xs font-bold text-slate-800 mb-1">
+                                <span class="w-2 h-2 rounded-full bg-blue-600"></span>
+                                1. หน่วยผลิต <span class="font-mono-code text-blue-700">SRU</span>
+                                มีปริมาณงานสูงสุดอันดับ 1
+                            </div>
+                            <p class="text-xs text-slate-600 leading-relaxed">
+                                พบใบแจ้งซ่อมมากถึง <strong class="font-mono-code">431</strong> รายการ (20.6%) โดยมีงาน
+                                Priority 1–2 สูงถึง <strong class="font-mono-code">65</strong> งาน และ Median Lead Time
+                                อยู่ที่ <strong class="font-mono-code">26.0 วัน</strong> (สูงกว่าค่ากลางโรงกลั่นที่ 15.0
+                                วัน)
+                            </p>
+                        </div>
+
+                        <div class="p-3.5 rounded-xl bg-teal-50/60 border border-teal-200/80">
+                            <div class="flex items-center gap-2 text-xs font-bold text-teal-900 mb-1">
+                                <span class="w-2 h-2 rounded-full bg-teal-600"></span>
+                                2. หน่วย <span class="font-mono-code text-teal-800">WT</span> มีสัดส่วนงาน <span
+                                    class="font-mono-code">ENVI</span> สูงถึง 92.8%
+                            </div>
+                            <p class="text-xs text-teal-900/80 leading-relaxed">
+                                จากงานทั้งหมด 125 รายการในหน่วย <span class="font-mono-code">WT</span>
+                                เป็นงานที่ติดธงสิ่งแวดล้อม (<span class="font-mono-code">ENVI</span>) ถึง <strong
+                                    class="font-mono-code">116</strong> งาน โดยเฉพาะอุปกรณ์ <span
+                                    class="font-mono-code">WT-09F021-F01</span> และ <span
+                                    class="font-mono-code">WT-09F112-F01</span> ที่เสียซ้ำบ่อยที่สุด
+                            </p>
+                        </div>
+
+                        <div class="p-3.5 rounded-xl bg-amber-50/70 border border-amber-200/80">
+                            <div class="flex items-center gap-2 text-xs font-bold text-amber-900 mb-1">
+                                <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+                                3. อัตราการลงรหัส "No cause found" สูงถึง 26.4%
+                            </div>
+                            <p class="text-xs text-amber-900/80 leading-relaxed">
+                                พบการปิดงานด้วย Damage Mechanism = <span class="font-mono-code">No cause found</span>
+                                ถึง <strong class="font-mono-code">521</strong> รายการ (สูงสุดที่ <span
+                                    class="font-mono-code">SRU</span> 159 และ <span class="font-mono-code">ADU1</span>
+                                107) แนะนำให้ทบทวนมาตรฐานการลงรหัส ISO 14224
+                            </p>
+                        </div>
+
+                        <div class="p-3.5 rounded-xl bg-indigo-50/60 border border-indigo-200/80">
+                            <div class="flex items-center gap-2 text-xs font-bold text-indigo-900 mb-1">
+                                <span class="w-2 h-2 rounded-full bg-indigo-600"></span>
+                                4. กลุ่ม <span class="font-mono-code">IPDV-FM</span> ครองสัดส่วน 71.1% ของงานทั้งหมด
+                            </div>
+                            <p class="text-xs text-indigo-900/80 leading-relaxed">
+                                อุปกรณ์เครื่องมือวัด (<span class="font-mono-code">IPDV-FM</span>: 1,487 งาน)
+                                มีอาการหลักคือ <span class="font-mono-code">Erratic output</span> (479) และ <span
+                                    class="font-mono-code">No output</span> (219) ส่วนวาล์ว (<span
+                                    class="font-mono-code">VAVL-FM</span>: 456 งาน) เด่นเรื่อง <span
+                                    class="font-mono-code">External leakage</span>
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 2: MATRIX & ISO 14224 RCA ==================== -->
+        <section id="tab-matrix" class="tab-panel hidden space-y-6">
+            <!-- Heatmap Matrix Card -->
+            <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4">
+                    <div>
+                        <h2 class="text-sm sm:text-base font-bold text-slate-900">เมทริกซ์ความเสียหาย: หน่วยผลิต ×
+                            รูปแบบความเสียหาย 10 อันดับแรก (Unit × Top 10 Failure Modes)</h2>
+                        <p class="text-xs text-slate-500">คลิกที่ช่องตาราง ชื่อ Unit หรือหัวคอลัมน์เพื่อไฮไลท์แบบ
+                            Crosshair และดูรายละเอียดเชิงลึก</p>
+                    </div>
+                    <button onclick="clearMatrixSelection()"
+                        class="self-start md:self-auto px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer">
+                        ล้างการเลือก (Clear Highlight)
+                    </button>
+                </div>
+
+                <!-- Inline Inspector Bar -->
+                <div id="matrix-inspector"
+                    class="mb-4 p-3.5 rounded-xl bg-slate-900 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+                    <div class="flex items-center gap-2.5">
+                        <span
+                            class="px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 font-semibold border border-cyan-500/30">Inspector</span>
+                        <span id="matrix-inspector-text" class="text-slate-200">คลิกที่ช่องใดก็ได้ในเมทริกซ์ด้านล่าง
+                            เพื่อดูสัดส่วนความเสียหายและเชื่อมต่อไปยัง Work Order Explorer</span>
+                    </div>
+                    <button id="matrix-inspector-btn" onclick="jumpToExplorerFromMatrix()"
+                        class="hidden shrink-0 px-3 py-1.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold transition cursor-pointer">
+                        ดูรายการใน Explorer →
+                    </button>
+                </div>
+
+                <!-- Responsive Heatmap Table -->
+                <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                    <table id="heatmap-table" class="w-full text-xs border-collapse">
+                        <!-- Dynamically rendered -->
+                    </table>
+                </div>
+            </div>
+
+            <!-- ISO 14224 Pareto Chart Card -->
+            <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-5">
+                    <div>
+                        <h2 class="text-sm sm:text-base font-bold text-slate-900">การวิเคราะห์สาเหตุตามมาตรฐาน ISO 14224
+                            (Pareto Analysis)</h2>
+                        <p class="text-xs text-slate-500">แสดงจำนวนใบแจ้งซ่อม (แท่งกราฟ) ควบคู่กับเปอร์เซ็นต์สะสม (เส้น
+                            Cumulative %)</p>
+                    </div>
+                    <!-- 5 Pill Switchers -->
+                    <div class="flex flex-wrap gap-1.5" id="pareto-switcher">
+                        <button onclick="switchPareto('fm')" data-pareto="fm"
+                            class="pareto-pill px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white transition cursor-pointer">Failure
+                            Mode</button>
+                        <button onclick="switchPareto('part')" data-pareto="part"
+                            class="pareto-pill px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 transition cursor-pointer">Object
+                            Part</button>
+                        <button onclick="switchPareto('dmg')" data-pareto="dmg"
+                            class="pareto-pill px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 transition cursor-pointer">Damage
+                            Mechanism</button>
+                        <button onclick="switchPareto('cause')" data-pareto="cause"
+                            class="pareto-pill px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 transition cursor-pointer">Management
+                            Cause</button>
+                        <button onclick="switchPareto('act')" data-pareto="act"
+                            class="pareto-pill px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 transition cursor-pointer">Maintenance
+                            Activity</button>
+                    </div>
+                </div>
+                <div class="h-80 relative">
+                    <canvas id="chart-pareto"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 3: BAD ACTORS & LEAD TIME ==================== -->
+        <section id="tab-badactors" class="tab-panel hidden space-y-6">
+            <!-- Bad Actors Table Card -->
+            <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-4">
+                    <div>
+                        <h2 class="text-sm sm:text-base font-bold text-slate-900">อุปกรณ์ที่เกิดความเสียหายซ้ำสูงสุด 25
+                            อันดับแรก (Top 25 Bad Actors)</h2>
+                        <p class="text-xs text-slate-500">คลิกที่แถวอุปกรณ์เพื่อเปิดคำแนะนำเชิงวิศวกรรม (Reliability
+                            Recommendation)</p>
+                    </div>
+                    <!-- Filters -->
+                    <div class="flex flex-wrap items-center gap-2">
+                        <input type="text" id="ba-search" oninput="renderBadActorsTable()"
+                            placeholder="ค้นหา Tag หรือคำอธิบาย..."
+                            class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-cyan-500 w-44 sm:w-52" />
+                        <select id="ba-unit" onchange="renderBadActorsTable()"
+                            class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-cyan-500">
+                            <option value="">ทุก Unit</option>
+                        </select>
+                        <select id="ba-wc" onchange="renderBadActorsTable()"
+                            class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-cyan-500">
+                            <option value="">ทุก Work Center</option>
+                        </select>
+                        <select id="ba-class" onchange="renderBadActorsTable()"
+                            class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-cyan-500">
+                            <option value="">ทุก Class</option>
+                            <option value="IPDV-FM">IPDV-FM (Instrument)</option>
+                            <option value="VAVL-FM">VAVL-FM (Valve)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                    <table class="w-full text-xs text-left border-collapse">
+                        <thead class="bg-slate-100 text-slate-700 border-b border-slate-200">
+                            <tr>
+                                <th class="py-2.5 px-3 font-semibold">#</th>
+                                <th class="py-2.5 px-3 font-semibold">Equipment Tag</th>
+                                <th class="py-2.5 px-3 font-semibold">Description</th>
+                                <th class="py-2.5 px-3 font-semibold">Unit / WC</th>
+                                <th class="py-2.5 px-3 font-semibold">Class</th>
+                                <th class="py-2.5 px-3 font-semibold text-center">จำนวนครั้ง</th>
+                                <th class="py-2.5 px-3 font-semibold">Primary Failure Mode</th>
+                                <th class="py-2.5 px-3 font-semibold">Damage / Activity</th>
+                                <th class="py-2.5 px-3 font-semibold text-right">Median LT</th>
+                                <th class="py-2.5 px-3 font-semibold text-center">P1–P2</th>
+                            </tr>
+                        </thead>
+                        <tbody id="bad-actors-tbody" class="divide-y divide-slate-100">
+                            <!-- Dynamically rendered -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Row 2: Priority Distribution + Lead Time Histogram -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <!-- Priority Chart -->
+                <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+                    <div class="mb-4">
+                        <h2 class="text-sm sm:text-base font-bold text-slate-900">การกระจายตัวตามระดับความสำคัญ
+                            (Priority P1–P7)</h2>
+                        <p class="text-xs text-slate-500">งานส่วนใหญ่เป็น Priority 5 (927) และ Priority 3 (804)
+                            ส่วนงานเร่งด่วน P1–P2 มี 175 งาน</p>
+                    </div>
+                    <div class="h-64 relative">
+                        <canvas id="chart-priority"></canvas>
+                    </div>
+                </div>
+
+                <!-- Lead Time Histogram -->
+                <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+                    <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-2 mb-4">
+                        <div>
+                            <h2 class="text-sm sm:text-base font-bold text-slate-900">การกระจายตัวของระยะเวลาซ่อม (Lead
+                                Time Distribution)</h2>
+                            <p class="text-xs text-slate-500">ค่ามัธยฐาน (Median) อยู่ที่ <strong
+                                    class="text-slate-800">15.0 วัน</strong></p>
+                        </div>
+                        <span id="lt-longtail-badge"
+                            class="inline-flex items-center px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 text-[11px] font-semibold">
+                            Backlog &gt;90 วัน: 325 งาน
+                        </span>
+                    </div>
+                    <div class="h-64 relative">
+                        <canvas id="chart-leadtime"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 4: WORK ORDER EXPLORER ==================== -->
+        <section id="tab-explorer" class="tab-panel hidden space-y-4">
+            <!-- Sample Mode Banner -->
+            <div id="explorer-sample-banner"
+                class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="flex items-start sm:items-center gap-2.5 text-xs text-amber-900">
+                    <svg class="w-5 h-5 text-amber-600 shrink-0 mt-0.5 sm:mt-0" fill="none" stroke="currentColor"
+                        stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round"
+                            d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    <div>
+                        <strong>โหมดตัวอย่างข้อมูลไฮไลท์ (10 รายการ P1 &amp; Bad Actors):</strong>
+                        แสดงตัวอย่างรายการสำคัญเพื่อการดูภาพรวมทันที — หากต้องการค้นหาและกรองข้อมูลดิบครบทั้ง
+                        <strong>2,090 รายการ</strong> พร้อม Longtext ทั้งหมด กรุณาอัปโหลดไฟล์ <span
+                            class="font-mono-code font-semibold">History_II_20261206.xlsx</span>
+                    </div>
+                </div>
+                <button onclick="openUploadModal()"
+                    class="shrink-0 px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold transition cursor-pointer">
+                    อัปโหลดไฟล์เต็ม
+                </button>
+            </div>
+
+            <!-- Filter Bar -->
+            <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm space-y-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5">
+                    <div class="lg:col-span-2">
+                        <input type="text" id="exp-search" oninput="applyExplorerFilters()"
+                            placeholder="ค้นหา Notification, Order, Tag, อาการ, Longtext..."
+                            class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-cyan-500" />
+                    </div>
+                    <select id="exp-unit" onchange="applyExplorerFilters()"
+                        class="px-2.5 py-2 rounded-lg border border-slate-300 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-cyan-500">
+                        <option value="">ทุก Unit</option>
+                    </select>
+                    <select id="exp-wc" onchange="applyExplorerFilters()"
+                        class="px-2.5 py-2 rounded-lg border border-slate-300 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-cyan-500">
+                        <option value="">ทุก Work Center</option>
+                    </select>
+                    <select id="exp-prio" onchange="applyExplorerFilters()"
+                        class="px-2.5 py-2 rounded-lg border border-slate-300 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-cyan-500">
+                        <option value="">ทุก Priority</option>
+                        <option value="1">Priority 1 (Urgent)</option>
+                        <option value="2">Priority 2 (High)</option>
+                        <option value="3">Priority 3</option>
+                        <option value="4">Priority 4</option>
+                        <option value="5">Priority 5</option>
+                        <option value="6">Priority 6</option>
+                        <option value="7">Priority 7</option>
+                    </select>
+                    <select id="exp-fm" onchange="applyExplorerFilters()"
+                        class="px-2.5 py-2 rounded-lg border border-slate-300 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-cyan-500">
+                        <option value="">ทุก Failure Mode</option>
+                    </select>
+                </div>
+                <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 pt-1">
+                    <div id="exp-count-label">แสดง 10 จาก 10 รายการ</div>
+                    <button onclick="resetExplorerFilters()"
+                        class="text-cyan-700 hover:text-cyan-800 font-medium cursor-pointer">ล้างตัวกรองทั้งหมด</button>
+                </div>
+            </div>
+
+            <!-- Paginated Table -->
+            <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-xs text-left border-collapse">
+                        <thead class="bg-slate-100 text-slate-700 border-b border-slate-200">
+                            <tr>
+                                <th class="py-2.5 px-3 font-semibold">Noti / Order</th>
+                                <th class="py-2.5 px-3 font-semibold">Unit</th>
+                                <th class="py-2.5 px-3 font-semibold">Equipment Tag</th>
+                                <th class="py-2.5 px-3 font-semibold">Notification Description</th>
+                                <th class="py-2.5 px-3 font-semibold">Failure Mode</th>
+                                <th class="py-2.5 px-3 font-semibold">Status</th>
+                                <th class="py-2.5 px-3 font-semibold text-center">Prio</th>
+                                <th class="py-2.5 px-3 font-semibold">Date</th>
+                                <th class="py-2.5 px-3 font-semibold text-right">LT (วัน)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="explorer-tbody" class="divide-y divide-slate-100">
+                            <!-- Dynamically rendered -->
+                        </tbody>
+                    </table>
+                </div>
+                <!-- Pagination Controls -->
+                <div class="px-4 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-xs">
+                    <div id="exp-page-info" class="text-slate-600">หน้า 1 / 1</div>
+                    <div class="flex items-center gap-2">
+                        <button id="exp-prev-btn" onclick="changeExplorerPage(-1)"
+                            class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-40 cursor-pointer">ก่อนหน้า</button>
+                        <button id="exp-next-btn" onclick="changeExplorerPage(1)"
+                            class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-40 cursor-pointer">ถัดไป</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- ==================== UPLOAD MODAL ==================== -->
+    <div id="upload-modal"
+        class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full border border-slate-200 overflow-hidden">
+            <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between">
+                <h3 class="text-sm font-bold">อัปโหลดไฟล์ข้อมูล SAP PM (.xlsx / .csv)</h3>
+                <button onclick="closeUploadModal()" class="text-slate-400 hover:text-white cursor-pointer">✕</button>
+            </div>
+            <div class="p-5 space-y-4">
+                <div id="drop-zone"
+                    class="border-2 border-dashed border-slate-300 hover:border-cyan-500 rounded-xl p-8 text-center transition cursor-pointer bg-slate-50"
+                    onclick="document.getElementById('file-input').click()">
+                    <svg class="w-10 h-10 text-cyan-600 mx-auto mb-3" fill="none" stroke="currentColor"
+                        stroke-width="1.8" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round"
+                            d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+                    </svg>
+                    <p class="text-sm font-semibold text-slate-800">ลากไฟล์มาวางที่นี่ หรือคลิกเพื่อเลือกไฟล์</p>
+                    <p class="text-xs text-slate-500 mt-1">รองรับไฟล์ <span
+                            class="font-mono-code">History_II_20261206.xlsx</span> หรือไฟล์ .xlsx / .csv ที่ส่งออกจาก
+                        SAP PM</p>
+                    <input type="file" id="file-input" accept=".xlsx,.xls,.csv" class="hidden"
+                        onchange="handleFileSelect(event)" />
+                </div>
+                <div class="text-[11px] text-slate-500 bg-slate-50 p-3 rounded-lg border border-slate-200">
+                    <strong>ประมวลผล 100% บนเครื่องของคุณ (Client-Side):</strong>
+                    ข้อมูลจะไม่ถูกส่งออกไปยังเซิร์ฟเวอร์ภายนอก ระบบจะคำนวณ KPI, กราฟทั้งหมด, เมทริกซ์, Bad Actors
+                    และโหลดรายการทั้งหมดเข้าสู่ Explorer โดยอัตโนมัติ
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== DETAIL INSPECTOR DRAWER / MODAL ==================== -->
+    <div id="detail-drawer" class="fixed inset-0 z-50 hidden justify-end bg-slate-950/50 backdrop-blur-xs">
+        <div class="bg-white w-full max-w-xl h-full shadow-2xl flex flex-col overflow-hidden">
+            <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between shrink-0">
+                <div>
+                    <div id="drawer-subtitle" class="text-[11px] text-cyan-400 font-mono-code">WORK ORDER DETAIL</div>
+                    <h3 id="drawer-title" class="text-sm sm:text-base font-bold mt-0.5">รายละเอียดใบแจ้งซ่อม</h3>
+                </div>
+                <button onclick="closeDetailDrawer()"
+                    class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 cursor-pointer">✕</button>
+            </div>
+            <div id="drawer-body" class="p-5 overflow-y-auto flex-1 space-y-4 text-xs">
+                <!-- Dynamically populated -->
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== TOAST NOTIFICATION ==================== -->
+    <div id="toast"
+        class="fixed bottom-5 right-5 z-50 hidden items-center gap-2.5 px-4 py-3 rounded-xl bg-slate-900 text-white text-xs font-medium shadow-xl border border-slate-700">
+        <span id="toast-icon" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+        <span id="toast-msg">ดำเนินการเรียบร้อย</span>
+    </div>
+
+    <!-- ==================== APPLICATION LOGIC ==================== -->
+    <script>
+        // =========================================================================
+        // 1. PRE-LOADED VERIFIED DEFAULT DATA (History_II_20261206.xlsx)
+        // =========================================================================
+        const DEFAULT_DATA = {
+            isCustom: false,
+            fileName: 'History_II_20261206.xlsx',
+            dateRangeLabel: 'Jan 2025 – Dec 2026',
+            kpis: {
+                total: 2090,
+                y2025: 1286,
+                y2026: 790,
+                missingDate: 14,
+                uniqueEq: 1395,
+                fins: 1991,
+                finsPct: 95.3,
+                canc: 94,
+                cancPct: 4.5,
+                p12: 175,
+                p12Pct: 8.4,
+                p1: 7,
+                p2: 168,
+                envi: 180,
+                enviPct: 8.6,
+                medianLt: 15.0,
+                meanLt: 46.2,
+                p75Lt: 49.0,
+                validLtCount: 1997,
+                ncfCount: 521,
+                ncfTotal: 1977,
+                ncfPct: 26.4
+            },
+            monthly: {
+                "2025-01": 170, "2025-02": 125, "2025-03": 135, "2025-04": 79, "2025-05": 111, "2025-06": 106,
+                "2025-07": 129, "2025-08": 104, "2025-09": 81, "2025-10": 85, "2025-11": 81, "2025-12": 80,
+                "2026-01": 93, "2026-02": 78, "2026-03": 84, "2026-04": 70, "2026-05": 92, "2026-06": 76,
+                "2026-07": 70, "2026-08": 56, "2026-09": 57, "2026-10": 74, "2026-11": 38, "2026-12": 2
+            },
+            units: [
+                { "unit": "SRU", "count": 431, "ipdv": 346, "vavl": 68, "p12": 65, "envi": 26, "ncf": 159, "median_lt": 26.0, "top_fm": "Other" },
+                { "unit": "DCC", "count": 342, "ipdv": 232, "vavl": 81, "p12": 33, "envi": 12, "ncf": 37, "median_lt": 21.5, "top_fm": "Other" },
+                { "unit": "ADU1", "count": 304, "ipdv": 214, "vavl": 63, "p12": 5, "envi": 14, "ncf": 107, "median_lt": 10.0, "top_fm": "Erratic output" },
+                { "unit": "NTU", "count": 283, "ipdv": 195, "vavl": 69, "p12": 1, "envi": 2, "ncf": 67, "median_lt": 8.0, "top_fm": "Erratic output" },
+                { "unit": "VGOH", "count": 244, "ipdv": 177, "vavl": 57, "p12": 29, "envi": 3, "ncf": 38, "median_lt": 19.0, "top_fm": "Erratic output" },
+                { "unit": "ADU2", "count": 157, "ipdv": 112, "vavl": 34, "p12": 3, "envi": 7, "ncf": 43, "median_lt": 12.0, "top_fm": "Erratic output" },
+                { "unit": "DHT", "count": 151, "ipdv": 110, "vavl": 28, "p12": 2, "envi": 0, "ncf": 50, "median_lt": 11.5, "top_fm": "Erratic output" },
+                { "unit": "WT", "count": 125, "ipdv": 70, "vavl": 38, "p12": 28, "envi": 116, "ncf": 12, "median_lt": 21.0, "top_fm": "Other" },
+                { "unit": "UT2", "count": 50, "ipdv": 31, "vavl": 18, "p12": 9, "envi": 0, "ncf": 8, "median_lt": 23.0, "top_fm": "Erratic output" }
+            ],
+            top10Fms: [
+                "Erratic output", "Other", "No output", "External leakage - process medium", "High output",
+                "Low output", "Minor in-service problems", "Failure to open on demand",
+                "External leakage - utility medium", "Leakage in closed position"
+            ],
+            matrix: {
+                "SRU": { "Erratic output": 83, "Other": 173, "No output": 58, "External leakage - process medium": 29, "High output": 12, "Low output": 17, "Minor in-service problems": 6, "Failure to open on demand": 9, "External leakage - utility medium": 3, "Leakage in closed position": 3 },
+                "DCC": { "Erratic output": 65, "Other": 99, "No output": 32, "External leakage - process medium": 21, "High output": 6, "Low output": 12, "Minor in-service problems": 5, "Failure to open on demand": 7, "External leakage - utility medium": 12, "Leakage in closed position": 22 },
+                "ADU1": { "Erratic output": 75, "Other": 45, "No output": 26, "External leakage - process medium": 26, "High output": 34, "Low output": 28, "Minor in-service problems": 12, "Failure to open on demand": 6, "External leakage - utility medium": 2, "Leakage in closed position": 3 },
+                "NTU": { "Erratic output": 71, "Other": 30, "No output": 27, "External leakage - process medium": 33, "High output": 32, "Low output": 12, "Minor in-service problems": 17, "Failure to open on demand": 6, "External leakage - utility medium": 12, "Leakage in closed position": 6 },
+                "VGOH": { "Erratic output": 72, "Other": 37, "No output": 37, "External leakage - process medium": 9, "High output": 7, "Low output": 9, "Minor in-service problems": 11, "Failure to open on demand": 6, "External leakage - utility medium": 12, "Leakage in closed position": 6 },
+                "ADU2": { "Erratic output": 56, "Other": 16, "No output": 5, "External leakage - process medium": 22, "High output": 15, "Low output": 7, "Minor in-service problems": 11, "Failure to open on demand": 4, "External leakage - utility medium": 2, "Leakage in closed position": 1 },
+                "DHT": { "Erratic output": 37, "Other": 25, "No output": 16, "External leakage - process medium": 9, "High output": 27, "Low output": 5, "Minor in-service problems": 2, "Failure to open on demand": 0, "External leakage - utility medium": 2, "Leakage in closed position": 2 },
+                "WT": { "Erratic output": 11, "Other": 21, "No output": 10, "External leakage - process medium": 2, "High output": 2, "Low output": 1, "Minor in-service problems": 11, "Failure to open on demand": 17, "External leakage - utility medium": 8, "Leakage in closed position": 3 },
+                "UT2": { "Erratic output": 9, "Other": 6, "No output": 8, "External leakage - process medium": 4, "High output": 4, "Low output": 2, "Minor in-service problems": 1, "Failure to open on demand": 4, "External leakage - utility medium": 2, "Leakage in closed position": 2 }
+            },
+            pareto: {
+                fm: [{ "label": "Erratic output", "count": 479 }, { "label": "Other", "count": 452 }, { "label": "No output", "count": 219 }, { "label": "External leakage - process medium", "count": 155 }, { "label": "High output", "count": 139 }, { "label": "Low output", "count": 93 }, { "label": "Minor in-service problems", "count": 76 }, { "label": "Failure to open on demand", "count": 59 }, { "label": "External leakage - utility medium", "count": 55 }, { "label": "Leakage in closed position", "count": 48 }, { "label": "Abnormal instrument reading", "count": 45 }, { "label": "Failure to function on demand", "count": 45 }],
+                part: [{ "label": "Sensing element", "count": 1128 }, { "label": "Others", "count": 344 }, { "label": "Valve body", "count": 88 }, { "label": "Piping", "count": 58 }, { "label": "Packing/stem seal", "count": 47 }, { "label": "Conditioning (electronics)", "count": 44 }, { "label": "Cabling", "count": 25 }, { "label": "Solenoid valve", "count": 25 }, { "label": "Limit switch", "count": 24 }, { "label": "Instrument, position", "count": 22 }],
+                dmg: [{ "label": "No cause found", "count": 521 }, { "label": "Other", "count": 193 }, { "label": "Leakage", "count": 182 }, { "label": "Sticking", "count": 163 }, { "label": "General", "count": 155 }, { "label": "Faulty signal/indication/alarm", "count": 91 }, { "label": "Blockage/plugged", "count": 69 }, { "label": "No signal/indication/alarm", "count": 68 }, { "label": "Looseness", "count": 63 }, { "label": "Breakage", "count": 60 }],
+                cause: [{ "label": "General", "count": 681 }, { "label": "Expected wear and tear", "count": 477 }, { "label": "No cause found", "count": 378 }, { "label": "Common cause", "count": 198 }, { "label": "Other", "count": 135 }, { "label": "Unknown", "count": 19 }, { "label": "Maintenance error", "count": 13 }, { "label": "Operating error", "count": 12 }, { "label": "Installation error", "count": 12 }, { "label": "LEAK", "count": 11 }],
+                act: [{ "label": "Replace", "count": 568 }, { "label": "Check", "count": 533 }, { "label": "Repair", "count": 402 }, { "label": "Service", "count": 118 }, { "label": "Adjust", "count": 85 }, { "label": "Other", "count": 82 }, { "label": "Test", "count": 80 }, { "label": "Overhaul", "count": 53 }, { "label": "Refit", "count": 13 }, { "label": "Modify", "count": 10 }]
+            },
+            workCenters: [
+                { "label": "RRE-IRED", "count": 1017 },
+                { "label": "RRE-IREA", "count": 899 },
+                { "label": "RRE-IIMW", "count": 125 },
+                { "label": "RRE-IIMI", "count": 49 }
+            ],
+            priorities: [
+                { "priority": 1, "count": 7 }, { "priority": 2, "count": 168 }, { "priority": 3, "count": 804 },
+                { "priority": 4, "count": 79 }, { "priority": 5, "count": 927 }, { "priority": 6, "count": 100 }, { "priority": 7, "count": 3 }
+            ],
+            ltBuckets: [
+                { "bucket": "0-3d", "count": 287 }, { "bucket": "4-7d", "count": 293 }, { "bucket": "8-14d", "count": 369 },
+                { "bucket": "15-30d", "count": 428 }, { "bucket": "31-60d", "count": 198 }, { "bucket": "61-90d", "count": 97 },
+                { "bucket": "91-180d", "count": 211 }, { "bucket": ">180d", "count": 114 }
+            ],
+            badActors: [
+                { "eq": "WT-09F021-F01", "desc": "FILTER BELT PRESS", "unit": "WT", "wc": "RRE-IIMW", "codeGroup": "IPDV-FM", "count": 13, "topFm": "Failure to function on demand", "topDmg": "Leakage", "topAct": "Replace", "medLt": 8.0, "p12": 9 },
+                { "eq": "WT-09F112-F01", "desc": "FILTER BELT PRESS", "unit": "WT", "wc": "RRE-IIMW", "codeGroup": "IPDV-FM", "count": 11, "topFm": "Failure to function on demand", "topDmg": "Sticking", "topAct": "Replace", "medLt": 11.0, "p12": 5 },
+                { "eq": "DCC-FV3103105", "desc": "C/V SLURRY SHP STM GEN B BFW", "unit": "DCC", "wc": "RRE-IRED", "codeGroup": "VAVL-FM", "count": 7, "topFm": "Leakage in closed position", "topDmg": "Corrosion", "topAct": "Repair", "medLt": 105.0, "p12": 1 },
+                { "eq": "DCC-FV3103206", "desc": "C/V OF SLURRY/MP STM GEN B BFW", "unit": "DCC", "wc": "RRE-IRED", "codeGroup": "VAVL-FM", "count": 7, "topFm": "External leakage - process medium", "topDmg": "Leakage", "topAct": "Repair", "medLt": 39.0, "p12": 0 },
+                { "eq": "SRU-LV181601", "desc": "BSD CONTROL VALVE BOILER FEED WTR 18E011", "unit": "SRU", "wc": "RRE-IRED", "codeGroup": "VAVL-FM", "count": 7, "topFm": "Other", "topDmg": "General", "topAct": "Repair", "medLt": 247.0, "p12": 3 },
+                { "eq": "DCC-TT3100501A", "desc": "APC TEMP.TRANS. REACT DENSE PHASE", "unit": "DCC", "wc": "RRE-IRED", "codeGroup": "IPDV-FM", "count": 7, "topFm": "Other", "topDmg": "Other", "topAct": "Service", "medLt": 7.0, "p12": 3 },
+                { "eq": "SRU-PT190701", "desc": "PRESS.TRANS.TAIL GAS 19K001A/B DISC 0-1", "unit": "SRU", "wc": "RRE-IRED", "codeGroup": "IPDV-FM", "count": 6, "topFm": "Other", "topDmg": "Faulty signal/indication/alarm", "topAct": "Replace", "medLt": 354.0, "p12": 0 },
+                { "eq": "SRU-FT190902", "desc": "FLOW TRANS.SOUR GAS 19C001 OVERHEAD", "unit": "SRU", "wc": "RRE-IRED", "codeGroup": "IPDV-FM", "count": 6, "topFm": "Other", "topDmg": "No cause found", "topAct": "Check", "medLt": 37.0, "p12": 3 },
+                { "eq": "NTU-FV100526", "desc": "STEAM 10E010 INLET;GLOBE,FS;;1-1/2\"300", "unit": "NTU", "wc": "RRE-IREA", "codeGroup": "VAVL-FM", "count": 5, "topFm": "External leakage - process medium", "topDmg": "Corrosion", "topAct": "Replace", "medLt": 4.0, "p12": 0 },
+                { "eq": "ADU2-FT420722", "desc": "FLOW TRANS.SOUR WATER 42P015A/B DISC", "unit": "ADU2", "wc": "RRE-IREA", "codeGroup": "IPDV-FM", "count": 5, "topFm": "Other", "topDmg": "Blockage/plugged", "topAct": "Repair", "medLt": 4.0, "p12": 0 },
+                { "eq": "SRU-LT191801", "desc": "LEVEL TRANS.RICH AMINE 19T001", "unit": "SRU", "wc": "RRE-IRED", "codeGroup": "IPDV-FM", "count": 5, "topFm": "Other", "topDmg": "No cause found", "topAct": "Replace", "medLt": 100.5, "p12": 0 },
+                { "eq": "ADU2-FV410101", "desc": "CONTROL VALVE CRUDE FEED 41E001B TUBE IN", "unit": "ADU2", "wc": "RRE-IREA", "codeGroup": "VAVL-FM", "count": 5, "topFm": "External leakage - process medium", "topDmg": "Leakage", "topAct": "Repair", "medLt": 4.0, "p12": 0 },
+                { "eq": "ADU1-LV154302", "desc": "LEVEL C/V L.P CONDENSATE OF 15D030", "unit": "ADU1", "wc": "RRE-IREA", "codeGroup": "VAVL-FM", "count": 5, "topFm": "External leakage - process medium", "topDmg": "Erosion", "topAct": "Replace", "medLt": 49.0, "p12": 0 },
+                { "eq": "SRU-FT183504", "desc": "FLOW AMINE ACID GAS TO THERMAL 0-250MMH2", "unit": "SRU", "wc": "RRE-IRED", "codeGroup": "IPDV-FM", "count": 5, "topFm": "External leakage - utility medium", "topDmg": "Leakage", "topAct": "Replace", "medLt": 73.0, "p12": 1 },
+                { "eq": "ADU1-LT030312", "desc": "LEVEL TRANS.LN 03D003 TOP", "unit": "ADU1", "wc": "RRE-IREA", "codeGroup": "IPDV-FM", "count": 5, "topFm": "High output", "topDmg": "Contamination", "topAct": "Repair", "medLt": 9.0, "p12": 0 },
+                { "eq": "VGOH-LT630506", "desc": "LEVEL TRANS. OF 63T006C", "unit": "VGOH", "wc": "RRE-IRED", "codeGroup": "IPDV-FM", "count": 4, "topFm": "Other", "topDmg": "Other", "topAct": "Service", "medLt": 8.0, "p12": 1 },
+                { "eq": "ADU1-PI012483", "desc": "CRUDE 01P005A DISC;0-50BAR;1/2BSP", "unit": "ADU1", "wc": "RRE-IREA", "codeGroup": "IPDV-FM", "count": 4, "topFm": "No output", "topDmg": "Sticking", "topAct": "Adjust", "medLt": 4.5, "p12": 0 },
+                { "eq": "NTU-FT110407", "desc": "11D001 TO 11C002;YOKO;1000MMH2O,945M3/H", "unit": "NTU", "wc": "RRE-IREA", "codeGroup": "IPDV-FM", "count": 4, "topFm": "External leakage - process medium", "topDmg": "Corrosion", "topAct": "Repair", "medLt": 20.0, "p12": 0 },
+                { "eq": "ADU1-PCV011001", "desc": "PRESS.SELF.CTRL PILOT GAS TO 01B001A", "unit": "ADU1", "wc": "RRE-IREA", "codeGroup": "VAVL-FM", "count": 4, "topFm": "Pluged/choked", "topDmg": "No cause found", "topAct": "Check", "medLt": 6.5, "p12": 0 },
+                { "eq": "ADU1-FT040304", "desc": "APC FLOW TRANS.LP STEAM HEADER TO 04C001", "unit": "ADU1", "wc": "RRE-IREA", "codeGroup": "IPDV-FM", "count": 4, "topFm": "Erratic output", "topDmg": "No cause found", "topAct": "Check", "medLt": 18.5, "p12": 0 },
+                { "eq": "SRU-TT181503", "desc": "TEMP.TRANS.PYROMETER THERMAL(II-ZONE)", "unit": "SRU", "wc": "RRE-IRED", "codeGroup": "IPDV-FM", "count": 4, "topFm": "Erratic output", "topDmg": "No cause found", "topAct": "Check", "medLt": 14.0, "p12": 0 },
+                { "eq": "DCC-LT3100501", "desc": "LEVEL TRANSMITTER OF REACT BED", "unit": "DCC", "wc": "RRE-IRED", "codeGroup": "IPDV-FM", "count": 4, "topFm": "Other", "topDmg": "Other", "topAct": "Service", "medLt": 39.0, "p12": 2 },
+                { "eq": "VGOH-LT630606", "desc": "SCE LEVEL TRANS. OF 63T007B", "unit": "VGOH", "wc": "RRE-IRED", "codeGroup": "IPDV-FM", "count": 4, "topFm": "Other", "topDmg": "Other", "topAct": "Service", "medLt": 37.0, "p12": 3 },
+                { "eq": "SRU-FT190609", "desc": "VORTEX FLOW DEMIN WATER HEADER", "unit": "SRU", "wc": "RRE-IRED", "codeGroup": "IPDV-FM", "count": 4, "topFm": "Other", "topDmg": "No cause found", "topAct": "Check", "medLt": 23.0, "p12": 0 },
+                { "eq": "SRU-FT191002", "desc": "VORTEX FLOW SOUR WATER 19F001 TO 19C001", "unit": "SRU", "wc": "RRE-IRED", "codeGroup": "IPDV-FM", "count": 4, "topFm": "Other", "topDmg": "No cause found", "topAct": "Check", "medLt": 26.0, "p12": 0 }
+            ],
+            records: [
+                { "noti": "10873078", "order": "10543358", "unit": "WT", "floc": "WT  -09 -09F021", "eq": "WT-09F021-F01", "eqDesc": "FILTER BELT PRESS", "notiDesc": "sensor 09F021 not work", "longtext": "sensor 09F021 not work tel.2153 1. อาการ : Function test กระบอกสูบ และ Sensor ปกติ", "status": "ENVI FINS", "codeGroup": "IPDV-FM", "fm": "No output", "part": "Sensing element", "dmg": "Other", "cause": "No cause found", "act": "Check", "wc": "RRE-IIMW", "prio": 1, "histDate": "17.02.2025", "compDate": "18.02.2025", "lt": 1, "issuer": "นาย รังสี ธีรเมธาพงค์", "path": "WO10543358-WT-09F021.pdf" },
+                { "noti": "10882252", "order": "22813247", "unit": "ADU2", "floc": "ADU2-43 -PIPING", "eq": "6-LPG-4304008", "eqDesc": "6-LPG-4304008-A22", "notiDesc": "RIR_6-LPG-4304008_Pipe nozzle leak", "longtext": "ให้ซ่อมข้อต่อเกลียว 1/2 สาเหตุ : ข้อต่อเกลียว Leak การแก้ไข : ทำการพันเทปพันเกลียวใหม่และขันอัดให้แน่น", "status": "FINS", "codeGroup": "PIPE-FM", "fm": "External leakage - process medium", "part": "Piping", "dmg": "Looseness", "cause": "General", "act": "Repair", "wc": "RRE-IREA", "prio": 1, "histDate": "16.05.2025", "compDate": "20.05.2025", "lt": 4, "issuer": "นาย เทอดไทย ศรีสุ่น", "path": "WO-22813247-ADU2-LPG4304008-LEAK.pdf" },
+                { "noti": "10887907", "order": "22846422", "unit": "ADU1", "floc": "ADU1-01 -01E026", "eq": "ADU1-TV012583A", "eqDesc": "TEMP.C/V HGO 01E026 TUBE IN", "notiDesc": "RIR_4-P-0108104 พบ Fluid Leak บริเวณ Bonnet", "longtext": "วางแผนเปลี่ยน Gasket Bonnet flange control valve TV012583A ใหม่ แต่หากไม่สามารถตัดแยกระบบได้ ให้ทำ Temporary repair (Online stop leak)", "status": "FINS", "codeGroup": "VAVL-FM", "fm": "External leakage - process medium", "part": "Valve body", "dmg": "No cause found", "cause": "No cause found", "act": "Check", "wc": "RRE-IREA", "prio": 1, "histDate": "04.07.2025", "compDate": "07.07.2025", "lt": 3, "issuer": "นาย วัลลภ ประสมสาสตร์", "path": "WO-22846422-ADU1-PI0108104.pdf" },
+                { "noti": "10888949", "order": "22847263", "unit": "ADU1", "floc": "ADU1-01 -PIPING", "eq": "4-P-0125004", "eqDesc": "4-P-0125004-C24-100W", "notiDesc": "RIR_4-P-0125004 พบการ Leak Gate Valve 1/2\"", "longtext": "วางแผนซ่อมแซม Gate Valve 1/2 Inch บริเวณจุด Connect Tube 1 จุดใหม่ (FT010872)", "status": "FINS", "codeGroup": "PIPE-FM", "fm": "External leakage - process medium", "part": "Piping", "dmg": "Leakage", "cause": "General", "act": "Repair", "wc": "RRE-IREA", "prio": 1, "histDate": "16.07.2025", "compDate": "17.07.2025", "lt": 1, "issuer": "นาย วัลลภ ประสมสาสตร์", "path": "WO-22847263-ADU1-FT010872.pdf" },
+                { "noti": "10890200", "order": "22862413", "unit": "ADU1", "floc": "ADU1-01 -PIPING", "eq": "4-P-0103003", "eqDesc": "4-P-0103003-A21-50W", "notiDesc": "RIR_4-P-0103003 พบ Leak บริเวณ Orifice flange", "longtext": "เปลี่ยน Gasket Orifice flange 4\" (Operation พบจุด leak)", "status": "FINS", "codeGroup": "PIPE-FM", "fm": "External leakage - process medium", "part": "Pipe element", "dmg": "No cause found", "cause": "No cause found", "act": "Check", "wc": "RRE-IREA", "prio": 1, "histDate": "30.07.2025", "compDate": "31.07.2025", "lt": 1, "issuer": "นาย วัลลภ ประสมสาสตร์", "path": "WO-22862413-ADU1-FT020104.pdf" },
+                { "noti": "10890625", "order": "22862652", "unit": "ADU1", "floc": "ADU1-01 -PIPING", "eq": "6-P-0126003", "eqDesc": "6-P-0126003-A22-50W", "notiDesc": "RIR_6-P-0126003 พบ Leak จุด Connect Tube-Valve", "longtext": "วางแผนซ่อมแซม จุด Connect ระหว่าง Tube กับ Valve 1/2 Inch 1 จุดใหม่ (FT012678C)", "status": "FINS", "codeGroup": "PIPE-FM", "fm": "External leakage - process medium", "part": "Others", "dmg": "No cause found", "cause": "No cause found", "act": "Check", "wc": "RRE-IREA", "prio": 1, "histDate": "04.08.2025", "compDate": "20.08.2025", "lt": 16, "issuer": "นาย วัลลภ ประสมสาสตร์", "path": "WO-22862652-ADU1-FT012678C.pdf" },
+                { "noti": "10903726", "order": "22925061", "unit": "ADU1", "floc": "ADU1-01 -02E010A", "eq": "ADU1-02E010A-E01", "eqDesc": "BUNDLE HGO PUMPAROUND COOLER", "notiDesc": "RIR_ADU1-02E010A-E01 (Nozzles) PG Leak", "longtext": "แก้ไข leak บริเวณข้อต่อเกลียว Pressure gauge ตาม Mark DWG. สาเหตุเชิงช่าง: PG เฟืองเสีย", "status": "FINS", "codeGroup": "HTEX-FM", "fm": "External leakage - process medium", "part": "Sensors", "dmg": "Sticking", "cause": "General", "act": "Replace", "wc": "RRE-IREA", "prio": 1, "histDate": "08.12.2025", "compDate": "19.12.2025", "lt": 11, "issuer": "นาย วัลลภ ประสมสาสตร์", "path": "WO-22925061-ADU1-PG-02E010A.pdf" },
+                { "noti": "10942029", "order": "30290282", "unit": "NTU", "floc": "NTU -10 -10E010", "eq": "NTU-FV100526", "eqDesc": "STEAM 10E010 INLET;GLOBE,FS;;1-1/2\"300", "notiDesc": "FV100526 Steam 10E010 ค้าง ไม่ทำงาน", "longtext": "FV100526 Steam 10E010 ค้าง ไม่ทำงาน Detection: Operation Failure Mechanism: Positioner ติดขัด", "status": "FINS", "codeGroup": "VAVL-FM", "fm": "Failure to open on demand", "part": "Instrument, general", "dmg": "No signal/indication/alarm", "cause": "General", "act": "Adjust", "wc": "RRE-IREA", "prio": 5, "histDate": "02.12.2026", "compDate": "03.12.2026", "lt": 1, "issuer": "นาย วัลลภ ประสมสาสตร์", "path": "WO-30290282-NTU-FV100526.pdf" },
+                { "noti": "10939790", "order": "30288904", "unit": "WT", "floc": "WT  -09 -09F021", "eq": "WT-09F021-F01", "eqDesc": "FILTER BELT PRESS", "notiDesc": "limit switch 09F021 ไม่ทำงาน", "longtext": "limit switch 09F021 ไม่ทำงาน ทำให้ผ้า belt press เกิดความเสียหาย (ฝั่งทาง DAF 2)", "status": "ENVI FINS", "codeGroup": "IPDV-FM", "fm": "Failure to function on demand", "part": "Sensing element", "dmg": "Faulty signal/indication/alarm", "cause": "Expected wear and tear", "act": "Replace", "wc": "RRE-IIMW", "prio": 2, "histDate": "10.11.2026", "compDate": "20.11.2026", "lt": 10, "issuer": "นาย รังสี ธีรเมธาพงค์", "path": "WO-30288904-WT-09F021.pdf" },
+                { "noti": "10939398", "order": "30288668", "unit": "NTU", "floc": "NTU -10 -10E010", "eq": "NTU-FV100526", "eqDesc": "STEAM 10E010 INLET;GLOBE,FS;;1-1/2\"300", "notiDesc": "PG Regulator FV1026 อ่านค่าค้างที่ MAX", "longtext": "PG Regulator FV1026 อ่านค่าค้างที่ MAX Detection: Operation", "status": "FINS", "codeGroup": "VAVL-FM", "fm": "Other", "part": "Others", "dmg": "Sticking", "cause": "Expected wear and tear", "act": "Repair", "wc": "RRE-IREA", "prio": 5, "histDate": "06.11.2026", "compDate": "06.11.2026", "lt": 0, "issuer": "นาย วัลลภ ประสมสาสตร์", "path": "WO-30288668-NTU-PG-FV1026.pdf" }
+            ]
+        };
+
+        // Global State
+        let appData = structuredClone(DEFAULT_DATA);
+        let activeTab = 'overview';
+        let activeParetoKey = 'fm';
+        let matrixSelection = { unit: null, fm: null };
+        let filteredExplorerRecords = [];
+        let explorerPage = 1;
+        const EXPLORER_PAGE_SIZE = 25;
+
+        // Chart.js instances registry
+        const charts = {};
+
+        // =========================================================================
+        // 2. INITIALIZATION & TAB NAVIGATION
+        // =========================================================================
+        window.addEventListener('DOMContentLoaded', () => {
+            Chart.defaults.font.family = "'Noto Sans Thai', 'Inter', sans-serif";
+            Chart.defaults.color = '#475569';
+            setupDragAndDrop();
+            renderAll();
+        });
+
+        function switchTab(tabId) {
+            activeTab = tabId;
+            document.querySelectorAll('.tab-panel').forEach(el => el.classList.add('hidden'));
+            document.getElementById(`tab-${tabId}`).classList.remove('hidden');
+
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('border-cyan-400', 'text-cyan-400', 'font-semibold');
+                btn.classList.add('border-transparent', 'text-slate-400', 'font-medium');
+            });
+            const activeBtn = document.getElementById(`tab-btn-${tabId}`);
+            activeBtn.classList.remove('border-transparent', 'text-slate-400', 'font-medium');
+            activeBtn.classList.add('border-cyan-400', 'text-cyan-400', 'font-semibold');
+
+            // Trigger resize for Chart.js canvases inside newly shown tab
+            Object.values(charts).forEach(c => { if (c) c.resize(); });
+        }
+
+        function renderAll() {
+            updateHeaderBadges();
+            renderKPIs();
+            renderOverviewCharts();
+            renderHeatmapMatrix();
+            renderParetoChart(activeParetoKey);
+            populateFilterDropdowns();
+            renderBadActorsTable();
+            renderBadActorCharts();
+            applyExplorerFilters();
+        }
+
+        function updateHeaderBadges() {
+            document.getElementById('dataset-filename-badge').innerHTML = `
+        <span class="w-1.5 h-1.5 rounded-full ${appData.isCustom ? 'bg-emerald-400' : 'bg-cyan-400'} animate-pulse"></span>
+        ${escapeHtml(appData.fileName)}
+      `;
+            document.getElementById('dataset-meta-badge').textContent = `${appData.kpis.total.toLocaleString()} รายการ | ${appData.dateRangeLabel}`;
+            const resetBtn = document.getElementById('btn-reset-data');
+            const sampleBanner = document.getElementById('explorer-sample-banner');
+            if (appData.isCustom) {
+                resetBtn.classList.remove('hidden');
+                resetBtn.classList.add('inline-flex');
+                sampleBanner.classList.add('hidden');
+            } else {
+                resetBtn.classList.add('hidden');
+                resetBtn.classList.remove('inline-flex');
+                sampleBanner.classList.remove('hidden');
+            }
+        }
+
+        // =========================================================================
+        // 3. TAB 1: KPIs & EXECUTIVE OVERVIEW CHARTS
+        // =========================================================================
+        function renderKPIs() {
+            const k = appData.kpis;
+            document.getElementById('kpi-total').textContent = k.total.toLocaleString();
+            document.getElementById('kpi-total-sub').innerHTML = `2025: ${k.y2025.toLocaleString()} | 2026: ${k.y2026.toLocaleString()} <span class="text-slate-400">(ไม่ระบุ ${k.missingDate})</span>`;
+
+            document.getElementById('kpi-unique').textContent = k.uniqueEq.toLocaleString();
+            const avgPerEq = k.uniqueEq > 0 ? (k.total / k.uniqueEq).toFixed(2) : '0.00';
+            document.getElementById('kpi-unique-sub').textContent = `เฉลี่ย ${avgPerEq} ครั้ง/อุปกรณ์`;
+
+            document.getElementById('kpi-fins').textContent = `${k.finsPct.toFixed(1)}%`;
+            document.getElementById('kpi-fins-sub').innerHTML = `${k.fins.toLocaleString()} งาน | <span class="font-mono-code text-rose-600">CANC</span> ${k.canc} (${k.cancPct.toFixed(1)}%) | <span class="font-mono-code text-teal-700">ENVI</span> ${k.envi}`;
+
+            document.getElementById('kpi-p12').textContent = k.p12.toLocaleString();
+            document.getElementById('kpi-p12-sub').textContent = `คิดเป็น ${k.p12Pct.toFixed(1)}% ของงานทั้งหมด (P1: ${k.p1}, P2: ${k.p2})`;
+
+            document.getElementById('kpi-lt').innerHTML = `${k.medianLt.toFixed(1)} <span class="text-sm font-sans font-medium text-slate-500">วัน</span>`;
+            document.getElementById('kpi-lt-sub').textContent = `Mean ${k.meanLt.toFixed(1)} วัน | P75: ${k.p75Lt.toFixed(1)} วัน (n=${k.validLtCount.toLocaleString()})`;
+
+            document.getElementById('kpi-ncf').textContent = `${k.ncfPct.toFixed(1)}%`;
+            document.getElementById('kpi-ncf-sub').textContent = `${k.ncfCount.toLocaleString()} / ${k.ncfTotal.toLocaleString()} งาน — โอกาสปรับปรุง RCA`;
+        }
+
+        function renderOverviewCharts() {
+            // 1. Monthly Trend (2025 vs 2026)
+            const months = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+            const data2025 = months.map((_, i) => appData.monthly[`2025-${String(i + 1).padStart(2, '0')}`] || 0);
+            const data2026 = months.map((_, i) => appData.monthly[`2026-${String(i + 1).padStart(2, '0')}`] || 0);
+
+            destroyChart('monthly');
+            charts.monthly = new Chart(document.getElementById('chart-monthly'), {
+                type: 'bar',
+                data: {
+                    labels: months,
+                    datasets: [
+                        {
+                            label: 'ปี 2025',
+                            data: data2025,
+                            backgroundColor: 'rgba(37, 99, 235, 0.85)',
+                            borderRadius: 5,
+                            barPercentage: 0.75
+                        },
+                        {
+                            label: 'ปี 2026',
+                            data: data2026,
+                            backgroundColor: 'rgba(6, 182, 212, 0.85)',
+                            borderRadius: 5,
+                            barPercentage: 0.75
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: '#0f172a',
+                            padding: 10,
+                            callbacks: {
+                                label: ctx => ` ${ctx.dataset.label}: ${ctx.parsed.y.toLocaleString()} รายการ`
+                            }
+                        }
+                    },
+                    scales: {
+                        y: { beginAtZero: true, grid: { color: '#f1f5f9' } },
+                        x: { grid: { display: false } }
+                    }
+                }
+            });
+
+            // 2. Unit Workload Horizontal Stacked Bar
+            const unitLabels = appData.units.map(u => u.unit);
+            const ipdvData = appData.units.map(u => u.ipdv);
+            const vavlData = appData.units.map(u => u.vavl);
+            const otherData = appData.units.map(u => Math.max(0, u.count - u.ipdv - u.vavl));
+
+            destroyChart('unitWorkload');
+            charts.unitWorkload = new Chart(document.getElementById('chart-unit-workload'), {
+                type: 'bar',
+                data: {
+                    labels: unitLabels,
+                    datasets: [
+                        { label: 'IPDV-FM (Instrument)', data: ipdvData, backgroundColor: '#0ea5e9', borderRadius: 3 },
+                        { label: 'VAVL-FM (Valve)', data: vavlData, backgroundColor: '#6366f1', borderRadius: 3 },
+                        { label: 'อื่นๆ / Uncoded', data: otherData, backgroundColor: '#cbd5e1', borderRadius: 3 }
+                    ]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } },
+                        tooltip: { backgroundColor: '#0f172a', padding: 10 }
+                    },
+                    scales: {
+                        x: { stacked: true, grid: { color: '#f1f5f9' } },
+                        y: { stacked: true, grid: { display: false }, ticks: { font: { family: "'JetBrains Mono', monospace", weight: '600' } } }
+                    }
+                }
+            });
+
+            // Clickable Unit Pills
+            const pillsEl = document.getElementById('overview-unit-pills');
+            pillsEl.innerHTML = appData.units.map(u => `
+        <button onclick="filterExplorerByUnit('${u.unit}')" class="px-2.5 py-1 rounded-md text-[11px] font-mono-code font-semibold bg-slate-100 hover:bg-cyan-100 hover:text-cyan-900 text-slate-700 border border-slate-200 transition cursor-pointer">
+          ${u.unit} <span class="text-slate-400 font-normal">(${u.count})</span>
+        </button>
+      `).join('');
+
+            // 3. Work Center Doughnut
+            const wcColors = ['#0f172a', '#0ea5e9', '#14b8a6', '#f59e0b', '#6366f1'];
+            const wcTotal = appData.workCenters.reduce((s, w) => s + w.count, 0) || 1;
+            destroyChart('wc');
+            charts.wc = new Chart(document.getElementById('chart-wc'), {
+                type: 'doughnut',
+                data: {
+                    labels: appData.workCenters.map(w => w.label),
+                    datasets: [{
+                        data: appData.workCenters.map(w => w.count),
+                        backgroundColor: wcColors.slice(0, appData.workCenters.length),
+                        borderWidth: 2,
+                        borderColor: '#ffffff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '64%',
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: '#0f172a',
+                            callbacks: {
+                                label: ctx => ` ${ctx.label}: ${ctx.parsed.toLocaleString()} (${((ctx.parsed / wcTotal) * 100).toFixed(1)}%)`
+                            }
+                        }
+                    }
+                }
+            });
+
+            document.getElementById('wc-legend-list').innerHTML = appData.workCenters.map((w, i) => `
+        <div class="flex items-center justify-between p-2 rounded-lg bg-slate-50 border border-slate-100">
+          <div class="flex items-center gap-2">
+            <span class="w-3 h-3 rounded-sm shrink-0" style="background:${wcColors[i % wcColors.length]}"></span>
+            <span class="font-mono-code font-semibold text-slate-800">${escapeHtml(w.label)}</span>
+          </div>
+          <div class="text-right">
+            <span class="font-mono-code font-bold text-slate-900">${w.count.toLocaleString()}</span>
+            <span class="text-slate-400 ml-1">(${((w.count / wcTotal) * 100).toFixed(1)}%)</span>
+          </div>
+        </div>
+      `).join('');
+        }
+
+        // =========================================================================
+        // 4. TAB 2: HEATMAP MATRIX & ISO 14224 PARETO
+        // =========================================================================
+        function renderHeatmapMatrix() {
+            const table = document.getElementById('heatmap-table');
+            const units = appData.units.map(u => u.unit);
+            const fms = appData.top10Fms;
+
+            // Find max value for color scaling
+            let maxVal = 1;
+            units.forEach(u => {
+                fms.forEach(fm => {
+                    const v = (appData.matrix[u] && appData.matrix[u][fm]) || 0;
+                    if (v > maxVal) maxVal = v;
+                });
+            });
+
+            let thead = `<thead><tr class="bg-slate-100 border-b border-slate-200">
+        <th class="sticky-col bg-slate-100 py-3 px-3 text-left font-bold text-slate-800 border-r border-slate-200 min-w-[90px]">Unit</th>`;
+            fms.forEach(fm => {
+                const isColActive = matrixSelection.fm === fm;
+                thead += `<th onclick="selectMatrix(null, '${escapeAttr(fm)}')" class="py-2.5 px-2 text-center font-semibold cursor-pointer hover:bg-cyan-50 transition min-w-[95px] max-w-[120px] ${isColActive ? 'bg-cyan-100 text-cyan-900' : 'text-slate-700'}" title="${escapeAttr(fm)}">
+          <div class="line-clamp-2 leading-tight text-[11px]">${escapeHtml(fm)}</div>
+        </th>`;
+            });
+            thead += `<th class="py-2.5 px-3 text-right font-bold text-slate-800 bg-slate-100 border-l border-slate-200">รวม</th></tr></thead>`;
+
+            let tbody = `<tbody class="divide-y divide-slate-200">`;
+            units.forEach(u => {
+                const uObj = appData.units.find(x => x.unit === u);
+                const uTotal = uObj ? uObj.count : 0;
+                const isRowActive = matrixSelection.unit === u;
+
+                tbody += `<tr>`;
+                tbody += `<td onclick="selectMatrix('${escapeAttr(u)}', null)" class="sticky-col py-2.5 px-3 font-mono-code font-bold border-r border-slate-200 cursor-pointer hover:bg-cyan-50 transition ${isRowActive ? 'bg-cyan-100 text-cyan-900' : 'bg-white text-slate-800'}">${escapeHtml(u)}</td>`;
+
+                fms.forEach(fm => {
+                    const val = (appData.matrix[u] && appData.matrix[u][fm]) || 0;
+                    const intensity = val === 0 ? 0 : Math.min(1, Math.pow(val / maxVal, 0.65));
+                    const bg = val === 0 ? '#ffffff' : `rgba(14, 165, 233, ${(0.1 + intensity * 0.78).toFixed(2)})`;
+                    const textColor = intensity > 0.55 ? '#ffffff' : (val === 0 ? '#cbd5e1' : '#0f172a');
+
+                    let dimClass = '';
+                    let activeClass = '';
+                    if (matrixSelection.unit || matrixSelection.fm) {
+                        const matchUnit = !matrixSelection.unit || matrixSelection.unit === u;
+                        const matchFm = !matrixSelection.fm || matrixSelection.fm === fm;
+                        if (matchUnit && matchFm) {
+                            if (matrixSelection.unit && matrixSelection.fm) activeClass = 'matrix-active-cell';
+                        } else {
+                            dimClass = 'matrix-dimmed';
+                        }
+                    }
+
+                    tbody += `<td onclick="selectMatrix('${escapeAttr(u)}', '${escapeAttr(fm)}')" style="background:${bg}; color:${textColor};" class="matrix-cell py-2.5 px-2 text-center font-mono-code cursor-pointer border-r border-slate-100 ${dimClass} ${activeClass}">
+            ${val}
+          </td>`;
+                });
+
+                tbody += `<td class="py-2.5 px-3 text-right font-mono-code font-bold text-slate-700 bg-slate-50 border-l border-slate-200">${uTotal}</td>`;
+                tbody += `</tr>`;
+            });
+            tbody += `</tbody>`;
+
+            table.innerHTML = thead + tbody;
+            updateMatrixInspector();
+        }
+
+        function selectMatrix(unit, fm) {
+            if (matrixSelection.unit === unit && matrixSelection.fm === fm) {
+                matrixSelection = { unit: null, fm: null };
+            } else {
+                matrixSelection = { unit, fm };
+            }
+            renderHeatmapMatrix();
+        }
+
+        function clearMatrixSelection() {
+            matrixSelection = { unit: null, fm: null };
+            renderHeatmapMatrix();
+        }
+
+        function updateMatrixInspector() {
+            const textEl = document.getElementById('matrix-inspector-text');
+            const btnEl = document.getElementById('matrix-inspector-btn');
+            const { unit, fm } = matrixSelection;
+
+            if (!unit && !fm) {
+                textEl.textContent = 'คลิกที่ช่องใดก็ได้ในเมทริกซ์ด้านล่าง เพื่อดูสัดส่วนความเสียหายและเชื่อมต่อไปยัง Work Order Explorer';
+                btnEl.classList.add('hidden');
+                return;
+            }
+
+            btnEl.classList.remove('hidden');
+            if (unit && fm) {
+                const val = (appData.matrix[unit] && appData.matrix[unit][fm]) || 0;
+                const uObj = appData.units.find(x => x.unit === unit);
+                const pct = uObj && uObj.count > 0 ? ((val / uObj.count) * 100).toFixed(1) : '0.0';
+                textEl.innerHTML = `หน่วยผลิต <strong class="font-mono-code text-cyan-300">${unit}</strong> × อาการ <strong class="font-mono-code text-amber-300">${escapeHtml(fm)}</strong> : พบทั้งหมด <strong class="font-mono-code text-white">${val} รายการ</strong> (คิดเป็น ${pct}% ของงานในหน่วย ${unit})`;
+            } else if (unit) {
+                const uObj = appData.units.find(x => x.unit === unit);
+                textEl.innerHTML = `หน่วยผลิต <strong class="font-mono-code text-cyan-300">${unit}</strong> : รวม <strong class="font-mono-code">${uObj.count} รายการ</strong> | P1–P2: ${uObj.p12} | ENVI: ${uObj.envi} | Median LT: ${uObj.median_lt} วัน`;
+            } else if (fm) {
+                const totalFm = appData.units.reduce((s, u) => s + ((appData.matrix[u.unit] && appData.matrix[u.unit][fm]) || 0), 0);
+                textEl.innerHTML = `รูปแบบความเสียหาย <strong class="font-mono-code text-amber-300">${escapeHtml(fm)}</strong> : พบรวม <strong class="font-mono-code">${totalFm} รายการ</strong> ใน 9 หน่วยผลิตหลัก`;
+            }
+        }
+
+        function jumpToExplorerFromMatrix() {
+            resetExplorerFilters(false);
+            if (matrixSelection.unit) document.getElementById('exp-unit').value = matrixSelection.unit;
+            if (matrixSelection.fm) document.getElementById('exp-fm').value = matrixSelection.fm;
+            applyExplorerFilters();
+            switchTab('explorer');
+        }
+
+        function switchPareto(key) {
+            activeParetoKey = key;
+            document.querySelectorAll('.pareto-pill').forEach(btn => {
+                if (btn.dataset.pareto === key) {
+                    btn.classList.remove('bg-slate-100', 'text-slate-700', 'font-medium');
+                    btn.classList.add('bg-slate-900', 'text-white', 'font-semibold');
+                } else {
+                    btn.classList.remove('bg-slate-900', 'text-white', 'font-semibold');
+                    btn.classList.add('bg-slate-100', 'text-slate-700', 'font-medium');
+                }
+            });
+            renderParetoChart(key);
+        }
+
+        function renderParetoChart(key) {
+            const items = appData.pareto[key] || [];
+            const total = items.reduce((s, x) => s + x.count, 0) || 1;
+            let cum = 0;
+            const cumPct = items.map(x => {
+                cum += x.count;
+                return Number(((cum / total) * 100).toFixed(1));
+            });
+
+            destroyChart('pareto');
+            charts.pareto = new Chart(document.getElementById('chart-pareto'), {
+                type: 'bar',
+                data: {
+                    labels: items.map(x => x.label),
+                    datasets: [
+                        {
+                            type: 'line',
+                            label: 'เปอร์เซ็นต์สะสม (Cumulative %)',
+                            data: cumPct,
+                            borderColor: '#f59e0b',
+                            backgroundColor: '#f59e0b',
+                            borderWidth: 2.5,
+                            pointRadius: 3.5,
+                            tension: 0.25,
+                            yAxisID: 'y1'
+                        },
+                        {
+                            type: 'bar',
+                            label: 'จำนวนใบแจ้งซ่อม (รายการ)',
+                            data: items.map(x => x.count),
+                            backgroundColor: 'rgba(15, 23, 42, 0.85)',
+                            hoverBackgroundColor: '#0ea5e9',
+                            borderRadius: 5,
+                            yAxisID: 'y'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: {
+                        legend: { position: 'top', labels: { font: { size: 11 } } },
+                        tooltip: { backgroundColor: '#0f172a', padding: 10 }
+                    },
+                    scales: {
+                        y: { beginAtZero: true, title: { display: true, text: 'จำนวนรายการ', font: { size: 11 } }, grid: { color: '#f1f5f9' } },
+                        y1: { beginAtZero: true, max: 100, position: 'right', grid: { drawOnChartArea: false }, ticks: { callback: v => v + '%' } },
+                        x: { grid: { display: false }, ticks: { font: { size: 10 } } }
+                    }
+                }
+            });
+        }
+
+        // =========================================================================
+        // 5. TAB 3: BAD ACTORS & LEAD TIME
+        // =========================================================================
+        function renderBadActorsTable() {
+            const q = (document.getElementById('ba-search').value || '').toLowerCase();
+            const uFilter = document.getElementById('ba-unit').value;
+            const wcFilter = document.getElementById('ba-wc').value;
+            const clsFilter = document.getElementById('ba-class').value;
+
+            const filtered = appData.badActors.filter(b => {
+                if (uFilter && b.unit !== uFilter) return false;
+                if (wcFilter && b.wc !== wcFilter) return false;
+                if (clsFilter && b.codeGroup !== clsFilter) return false;
+                if (q && !(b.eq.toLowerCase().includes(q) || b.desc.toLowerCase().includes(q) || b.topFm.toLowerCase().includes(q))) return false;
+                return true;
+            });
+
+            const tbody = document.getElementById('bad-actors-tbody');
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="10" class="py-8 text-center text-slate-400">ไม่พบอุปกรณ์ที่ตรงกับเงื่อนไขการค้นหา</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = filtered.map((b, idx) => {
+                const badgeColor = b.count >= 10 ? 'bg-rose-100 text-rose-700 border-rose-200' : (b.count >= 6 ? 'bg-amber-100 text-amber-800 border-amber-200' : 'bg-blue-50 text-blue-700 border-blue-200');
+                return `
+          <tr onclick='openBadActorDrawer(${JSON.stringify(b).replace(/'/g, "&#39;")})' class="hover:bg-cyan-50/50 transition cursor-pointer">
+            <td class="py-2.5 px-3 text-slate-400 font-mono-code">${idx + 1}</td>
+            <td class="py-2.5 px-3 font-mono-code font-bold text-slate-900">${escapeHtml(b.eq)}</td>
+            <td class="py-2.5 px-3 text-slate-600 max-w-[220px] truncate" title="${escapeAttr(b.desc)}">${escapeHtml(b.desc)}</td>
+            <td class="py-2.5 px-3">
+              <span class="font-mono-code font-semibold text-slate-800">${escapeHtml(b.unit)}</span>
+              <span class="text-[10px] text-slate-400 block font-mono-code">${escapeHtml(b.wc)}</span>
+            </td>
+            <td class="py-2.5 px-3">
+              <span class="px-2 py-0.5 rounded text-[10px] font-mono-code font-semibold ${b.codeGroup === 'VAVL-FM' ? 'bg-indigo-50 text-indigo-700' : 'bg-cyan-50 text-cyan-800'}">${escapeHtml(b.codeGroup)}</span>
+            </td>
+            <td class="py-2.5 px-3 text-center">
+              <span class="inline-flex items-center justify-center min-w-[28px] px-2 py-0.5 rounded-full border font-mono-code font-bold ${badgeColor}">${b.count}</span>
+            </td>
+            <td class="py-2.5 px-3 font-mono-code text-[11px] text-slate-700">${escapeHtml(b.topFm)}</td>
+            <td class="py-2.5 px-3 text-[11px]">
+              <span class="text-slate-700">${escapeHtml(b.topDmg)}</span>
+              <span class="text-slate-400"> / ${escapeHtml(b.topAct)}</span>
+            </td>
+            <td class="py-2.5 px-3 text-right font-mono-code ${b.medLt > 60 ? 'text-rose-600 font-bold' : 'text-slate-700'}">${b.medLt.toFixed(1)}d</td>
+            <td class="py-2.5 px-3 text-center font-mono-code ${b.p12 > 0 ? 'text-rose-600 font-bold' : 'text-slate-300'}">${b.p12}</td>
+          </tr>
+        `;
+            }).join('');
+        }
+
+        function openBadActorDrawer(b) {
+            document.getElementById('drawer-subtitle').textContent = `BAD ACTOR RELIABILITY PROFILE • ${b.unit} / ${b.wc}`;
+            document.getElementById('drawer-title').textContent = b.eq;
+
+            let rec = '';
+            if (b.topDmg === 'No cause found') {
+                rec = 'อุปกรณ์นี้มีประวัติปิดงานด้วย "No cause found" ซ้ำหลายครั้ง แนะนำให้ทำ Root Cause Analysis (RCA) ร่วมกับทีม Operation และตรวจสอบสายสัญญาณ/Power Supply อย่างละเอียด';
+            } else if (b.codeGroup === 'VAVL-FM' || b.topFm.toLowerCase().includes('leakage')) {
+                rec = 'พบความเสียหายกลุ่มวาล์ว/การรั่วซึมซ้ำ แนะนำให้ตรวจสอบสเปก Packing/Trim/Gasket ให้เหมาะสมกับสภาวะ Process และวางแผน Overhaul ในรอบ Turnaround';
+            } else if (b.unit === 'WT') {
+                rec = 'อุปกรณ์อยู่ในหน่วยบำบัดน้ำเสีย (WT) ซึ่งมีความเสี่ยงด้านสิ่งแวดล้อม (ENVI) สูง แนะนำให้ปรับรอบ Preventive Maintenance (PM) ให้ถี่ขึ้นและพิจารณาอัปเกรดเกรด Sensor/Limit Switch ให้ทนความชื้นและการกัดกร่อน';
+            } else {
+                rec = 'แนะนำให้ทบทวนความถี่การบำรุงรักษาเชิงป้องกัน (PM) ตรวจสอบประวัติการเปลี่ยนอะไหล่ (Spare Parts) และพิจารณาทำ Condition Monitoring เพิ่มเติม';
+            }
+
+            document.getElementById('drawer-body').innerHTML = `
+        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+          <div class="text-slate-500 text-[11px]">Equipment Description</div>
+          <div class="font-bold text-slate-900 text-sm">${escapeHtml(b.desc)}</div>
+          <div class="flex flex-wrap gap-2 pt-1">
+            <span class="px-2 py-0.5 rounded bg-slate-200 text-slate-800 font-mono-code font-semibold">${escapeHtml(b.codeGroup)}</span>
+            <span class="px-2 py-0.5 rounded bg-rose-100 text-rose-700 font-semibold">เสียซ้ำ ${b.count} ครั้ง</span>
+            <span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 font-semibold">Priority 1–2: ${b.p12} ครั้ง</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div class="p-3 rounded-xl border border-slate-200">
+            <div class="text-slate-400 text-[11px]">Primary Failure Mode</div>
+            <div class="font-mono-code font-semibold text-slate-800 mt-1">${escapeHtml(b.topFm)}</div>
+          </div>
+          <div class="p-3 rounded-xl border border-slate-200">
+            <div class="text-slate-400 text-[11px]">Damage Mechanism</div>
+            <div class="font-mono-code font-semibold text-slate-800 mt-1">${escapeHtml(b.topDmg)}</div>
+          </div>
+          <div class="p-3 rounded-xl border border-slate-200">
+            <div class="text-slate-400 text-[11px]">Main Activity</div>
+            <div class="font-mono-code font-semibold text-slate-800 mt-1">${escapeHtml(b.topAct)}</div>
+          </div>
+          <div class="p-3 rounded-xl border border-slate-200">
+            <div class="text-slate-400 text-[11px]">Median Lead Time</div>
+            <div class="font-mono-code font-bold text-slate-900 mt-1">${b.medLt.toFixed(1)} วัน</div>
+          </div>
+        </div>
+
+        <div class="p-4 rounded-xl bg-cyan-50 border border-cyan-200 text-cyan-950 space-y-1.5">
+          <div class="font-bold text-xs flex items-center gap-1.5">
+            <svg class="w-4 h-4 text-cyan-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>
+            คำแนะนำเชิงวิศวกรรม (Reliability Recommendation)
+          </div>
+          <p class="leading-relaxed text-xs">${rec}</p>
+        </div>
+
+        <button onclick="searchTagInExplorer('${escapeAttr(b.eq)}')" class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold transition cursor-pointer">
+          ค้นหาใบแจ้งซ่อมของ ${escapeHtml(b.eq)} ใน Explorer →
+        </button>
+      `;
+            openDetailDrawer();
+        }
+
+        function renderBadActorCharts() {
+            // Priority Chart
+            destroyChart('priority');
+            charts.priority = new Chart(document.getElementById('chart-priority'), {
+                type: 'bar',
+                data: {
+                    labels: appData.priorities.map(p => `P${p.priority}`),
+                    datasets: [{
+                        label: 'จำนวนใบแจ้งซ่อม',
+                        data: appData.priorities.map(p => p.count),
+                        backgroundColor: appData.priorities.map(p => p.priority <= 2 ? '#e11d48' : (p.priority === 3 ? '#f59e0b' : '#0ea5e9')),
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false }, tooltip: { backgroundColor: '#0f172a' } },
+                    scales: { y: { beginAtZero: true, grid: { color: '#f1f5f9' } }, x: { grid: { display: false } } }
+                }
+            });
+
+            // Lead Time Histogram
+            const longTail = appData.ltBuckets.filter(b => b.bucket === '91-180d' || b.bucket === '>180d').reduce((s, x) => s + x.count, 0);
+            document.getElementById('lt-longtail-badge').textContent = `Backlog >90 วัน: ${longTail.toLocaleString()} งาน`;
+
+            destroyChart('leadtime');
+            charts.leadtime = new Chart(document.getElementById('chart-leadtime'), {
+                type: 'bar',
+                data: {
+                    labels: appData.ltBuckets.map(b => b.bucket),
+                    datasets: [{
+                        label: 'จำนวนใบแจ้งซ่อม',
+                        data: appData.ltBuckets.map(b => b.count),
+                        backgroundColor: appData.ltBuckets.map(b => (b.bucket === '91-180d' || b.bucket === '>180d') ? '#f43f5e' : '#334155'),
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false }, tooltip: { backgroundColor: '#0f172a' } },
+                    scales: { y: { beginAtZero: true, grid: { color: '#f1f5f9' } }, x: { grid: { display: false } } }
+                }
+            });
+        }
+
+        // =========================================================================
+        // 6. TAB 4: WORK ORDER EXPLORER
+        // =========================================================================
+        function populateFilterDropdowns() {
+            const units = [...new Set(appData.units.map(u => u.unit))];
+            const wcs = [...new Set(appData.workCenters.map(w => w.label))];
+            const fms = [...new Set([...appData.top10Fms, ...appData.records.map(r => r.fm).filter(Boolean)])];
+
+            fillSelect('ba-unit', units, 'ทุก Unit');
+            fillSelect('ba-wc', wcs, 'ทุก Work Center');
+            fillSelect('exp-unit', units, 'ทุก Unit');
+            fillSelect('exp-wc', wcs, 'ทุก Work Center');
+            fillSelect('exp-fm', fms, 'ทุก Failure Mode');
+        }
+
+        function fillSelect(id, options, defaultLabel) {
+            const el = document.getElementById(id);
+            const current = el.value;
+            el.innerHTML = `<option value="">${defaultLabel}</option>` + options.map(o => `<option value="${escapeAttr(o)}">${escapeHtml(o)}</option>`).join('');
+            if (options.includes(current)) el.value = current;
+        }
+
+        function applyExplorerFilters() {
+            const q = (document.getElementById('exp-search').value || '').toLowerCase();
+            const unit = document.getElementById('exp-unit').value;
+            const wc = document.getElementById('exp-wc').value;
+            const prio = document.getElementById('exp-prio').value;
+            const fm = document.getElementById('exp-fm').value;
+
+            filteredExplorerRecords = appData.records.filter(r => {
+                if (unit && r.unit !== unit) return false;
+                if (wc && r.wc !== wc) return false;
+                if (prio && String(r.prio) !== prio) return false;
+                if (fm && r.fm !== fm) return false;
+                if (q) {
+                    const hay = `${r.noti} ${r.order} ${r.eq} ${r.eqDesc} ${r.notiDesc} ${r.longtext} ${r.floc}`.toLowerCase();
+                    if (!hay.includes(q)) return false;
+                }
+                return true;
+            });
+
+            explorerPage = 1;
+            renderExplorerTable();
+        }
+
+        function resetExplorerFilters(shouldApply = true) {
+            document.getElementById('exp-search').value = '';
+            document.getElementById('exp-unit').value = '';
+            document.getElementById('exp-wc').value = '';
+            document.getElementById('exp-prio').value = '';
+            document.getElementById('exp-fm').value = '';
+            if (shouldApply) applyExplorerFilters();
+        }
+
+        function filterExplorerByUnit(unit) {
+            resetExplorerFilters(false);
+            document.getElementById('exp-unit').value = unit;
+            applyExplorerFilters();
+            switchTab('explorer');
+        }
+
+        function searchTagInExplorer(tag) {
+            closeDetailDrawer();
+            resetExplorerFilters(false);
+            document.getElementById('exp-search').value = tag;
+            applyExplorerFilters();
+            switchTab('explorer');
+        }
+
+        function renderExplorerTable() {
+            const total = filteredExplorerRecords.length;
+            const totalPages = Math.max(1, Math.ceil(total / EXPLORER_PAGE_SIZE));
+            if (explorerPage > totalPages) explorerPage = totalPages;
+
+            const start = (explorerPage - 1) * EXPLORER_PAGE_SIZE;
+            const pageItems = filteredExplorerRecords.slice(start, start + EXPLORER_PAGE_SIZE);
+
+            document.getElementById('exp-count-label').textContent = `แสดง ${pageItems.length.toLocaleString()} รายการ (พบทั้งหมด ${total.toLocaleString()} จาก ${appData.records.length.toLocaleString()} รายการใน Explorer)`;
+            document.getElementById('exp-page-info').textContent = `หน้า ${explorerPage} / ${totalPages}`;
+            document.getElementById('exp-prev-btn').disabled = explorerPage <= 1;
+            document.getElementById('exp-next-btn').disabled = explorerPage >= totalPages;
+
+            const tbody = document.getElementById('explorer-tbody');
+            if (pageItems.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="9" class="py-10 text-center text-slate-400">ไม่พบรายการที่ตรงกับตัวกรอง (หากยังไม่โหลดไฟล์เต็ม กรุณาอัปโหลดไฟล์ .xlsx)</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = pageItems.map((r, i) => {
+                const statusCls = r.status.includes('ENVI') ? 'bg-teal-50 text-teal-800 border-teal-200' : (r.status.includes('CANC') ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200');
+                const prioCls = r.prio <= 2 ? 'bg-rose-600 text-white' : 'bg-slate-200 text-slate-700';
+                return `
+          <tr onclick="openWorkOrderDrawer(${start + i})" class="hover:bg-cyan-50/50 transition cursor-pointer">
+            <td class="py-2.5 px-3 font-mono-code">
+              <div class="font-bold text-slate-900">${escapeHtml(r.noti)}</div>
+              <div class="text-[10px] text-slate-400">${escapeHtml(r.order)}</div>
+            </td>
+            <td class="py-2.5 px-3 font-mono-code font-semibold text-slate-700">${escapeHtml(r.unit)}</td>
+            <td class="py-2.5 px-3 font-mono-code font-semibold text-cyan-800">${escapeHtml(r.eq)}</td>
+            <td class="py-2.5 px-3 text-slate-700 max-w-[260px] truncate" title="${escapeAttr(r.notiDesc)}">${escapeHtml(r.notiDesc)}</td>
+            <td class="py-2.5 px-3 font-mono-code text-[11px] text-slate-600">${escapeHtml(r.fm)}</td>
+            <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded border text-[10px] font-mono-code font-semibold ${statusCls}">${escapeHtml(r.status)}</span></td>
+            <td class="py-2.5 px-3 text-center"><span class="inline-flex items-center justify-center w-6 h-5 rounded text-[10px] font-mono-code font-bold ${prioCls}">P${r.prio}</span></td>
+            <td class="py-2.5 px-3 font-mono-code text-[11px] text-slate-500 whitespace-nowrap">${escapeHtml(r.histDate)}</td>
+            <td class="py-2.5 px-3 text-right font-mono-code font-semibold text-slate-700">${r.lt !== null && r.lt !== '' ? r.lt : '-'}</td>
+          </tr>
+        `;
+            }).join('');
+        }
+
+        function changeExplorerPage(delta) {
+            explorerPage += delta;
+            renderExplorerTable();
+        }
+
+        function openWorkOrderDrawer(index) {
+            const r = filteredExplorerRecords[index];
+            if (!r) return;
+            document.getElementById('drawer-subtitle').textContent = `NOTIFICATION ${r.noti} • ORDER ${r.order}`;
+            document.getElementById('drawer-title').textContent = r.eq || 'Work Order Detail';
+
+            document.getElementById('drawer-body').innerHTML = `
+        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="px-2 py-0.5 rounded bg-slate-900 text-white font-mono-code font-semibold">${escapeHtml(r.unit)}</span>
+            <span class="px-2 py-0.5 rounded bg-cyan-100 text-cyan-900 font-mono-code font-semibold">${escapeHtml(r.wc)}</span>
+            <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-mono-code font-semibold">${escapeHtml(r.status)}</span>
+            <span class="px-2 py-0.5 rounded ${r.prio <= 2 ? 'bg-rose-600 text-white' : 'bg-slate-200 text-slate-800'} font-mono-code font-bold">Priority ${r.prio}</span>
+          </div>
+          <div class="font-bold text-slate-900 text-sm pt-1">${escapeHtml(r.notiDesc)}</div>
+          <div class="text-slate-500 text-[11px] font-mono-code">FLOC: ${escapeHtml(r.floc)} | Desc: ${escapeHtml(r.eqDesc)}</div>
+        </div>
+
+        <div class="p-4 rounded-xl bg-amber-50/60 border border-amber-200 space-y-1.5">
+          <div class="font-bold text-amber-950 text-xs">Notification Longtext (รายละเอียดการซ่อม)</div>
+          <div class="text-slate-800 whitespace-pre-wrap leading-relaxed">${escapeHtml(r.longtext || '-')}</div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div class="p-3 rounded-xl border border-slate-200">
+            <div class="text-slate-400 text-[11px]">Code Group / Failure Mode</div>
+            <div class="font-mono-code font-semibold text-slate-800 mt-1">${escapeHtml(r.codeGroup)} / ${escapeHtml(r.fm)}</div>
+          </div>
+          <div class="p-3 rounded-xl border border-slate-200">
+            <div class="text-slate-400 text-[11px]">Object Part</div>
+            <div class="font-mono-code font-semibold text-slate-800 mt-1">${escapeHtml(r.part || '-')}</div>
+          </div>
+          <div class="p-3 rounded-xl border border-slate-200">
+            <div class="text-slate-400 text-[11px]">Damage Mechanism</div>
+            <div class="font-mono-code font-semibold text-slate-800 mt-1">${escapeHtml(r.dmg || '-')}</div>
+          </div>
+          <div class="p-3 rounded-xl border border-slate-200">
+            <div class="text-slate-400 text-[11px]">Cause / Activity</div>
+            <div class="font-mono-code font-semibold text-slate-800 mt-1">${escapeHtml(r.cause || '-')} / ${escapeHtml(r.act || '-')}</div>
+          </div>
+          <div class="p-3 rounded-xl border border-slate-200">
+            <div class="text-slate-400 text-[11px]">History Date → Completion</div>
+            <div class="font-mono-code font-semibold text-slate-800 mt-1">${escapeHtml(r.histDate)} → ${escapeHtml(r.compDate)} (${r.lt !== null ? r.lt + ' วัน' : '-'})</div>
+          </div>
+          <div class="p-3 rounded-xl border border-slate-200">
+            <div class="text-slate-400 text-[11px]">Order Issuer</div>
+            <div class="font-semibold text-slate-800 mt-1">${escapeHtml(r.issuer || '-')}</div>
+          </div>
+        </div>
+
+        <div class="p-3 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-between">
+          <div>
+            <div class="text-[10px] text-slate-500">PDF Attachment Path</div>
+            <div class="font-mono-code text-slate-800 font-medium">${escapeHtml(r.path || '-')}</div>
+          </div>
+        </div>
+      `;
+            openDetailDrawer();
+        }
+
+        // =========================================================================
+        // 7. SHEETJS CLIENT-SIDE LIVE EXCEL / CSV PARSER
+        // =========================================================================
+        function openUploadModal() {
+            const m = document.getElementById('upload-modal');
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+        }
+        function closeUploadModal() {
+            const m = document.getElementById('upload-modal');
+            m.classList.add('hidden');
+            m.classList.remove('flex');
+        }
+
+        function setupDragAndDrop() {
+            const dz = document.getElementById('drop-zone');
+            ['dragenter', 'dragover'].forEach(evt => {
+                dz.addEventListener(evt, e => { e.preventDefault(); dz.classList.add('border-cyan-500', 'bg-cyan-50/40'); });
+            });
+            ['dragleave', 'drop'].forEach(evt => {
+                dz.addEventListener(evt, e => { e.preventDefault(); dz.classList.remove('border-cyan-500', 'bg-cyan-50/40'); });
+            });
+            dz.addEventListener('drop', e => {
+                const file = e.dataTransfer.files[0];
+                if (file) processUploadedFile(file);
+            });
+        }
+
+        function handleFileSelect(e) {
+            const file = e.target.files[0];
+            if (file) processUploadedFile(file);
+            e.target.value = '';
+        }
+
+        function processUploadedFile(file) {
+            const reader = new FileReader();
+            reader.onload = function (evt) {
+                try {
+                    const data = new Uint8Array(evt.target.result);
+                    const workbook = XLSX.read(data, { type: 'array', cellDates: true });
+                    const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+                    const rows = XLSX.utils.sheet_to_json(firstSheet, { defval: '' });
+
+                    if (!rows || rows.length === 0) {
+                        showToast('ไม่พบข้อมูลในไฟล์ที่อัปโหลด', 'error');
+                        return;
+                    }
+
+                    recalculateDatasetFromRows(rows, file.name);
+                    closeUploadModal();
+                    renderAll();
+                    showToast(`โหลดข้อมูลสำเร็จ: ${rows.length.toLocaleString()} รายการจาก ${file.name}`, 'success');
+                } catch (err) {
+                    console.error(err);
+                    showToast('เกิดข้อผิดพลาดในการอ่านไฟล์ กรุณาตรวจสอบรูปแบบไฟล์ .xlsx / .csv', 'error');
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        function getCol(row, candidates) {
+            const keys = Object.keys(row);
+            for (const c of candidates) {
+                if (row[c] !== undefined) return row[c];
+                const found = keys.find(k => k.trim().toLowerCase().startsWith(c.toLowerCase()));
+                if (found !== undefined) return row[found];
+            }
+            return '';
+        }
+
+        function parseExcelDate(val) {
+            if (!val) return null;
+            if (val instanceof Date && !isNaN(val)) return val;
+            if (typeof val === 'number') {
+                const d = new Date(Math.round((val - 25569) * 86400 * 1000));
+                return isNaN(d) ? null : d;
+            }
+            const s = String(val).trim();
+            const m = s.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/);
+            if (m) return new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]));
+            const d = new Date(s);
+            return isNaN(d) ? null : d;
+        }
+
+        function fmtDate(d) {
+            if (!d) return '';
+            return `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.${d.getFullYear()}`;
+        }
+
+        function recalculateDatasetFromRows(rows, fileName) {
+            const parsedRecords = [];
+            const monthly = {};
+            const unitMap = {};
+            const wcCount = {};
+            const prioCount = {};
+            const fmCount = {}, partCount = {}, dmgCount = {}, causeCount = {}, actCount = {};
+            const eqMap = {};
+            const validLts = [];
+            const eqSet = new Set();
+
+            let y2025 = 0, y2026 = 0, missingDate = 0;
+            let fins = 0, canc = 0, p1 = 0, p2 = 0, envi = 0;
+            let ncfCount = 0, ncfTotal = 0;
+
+            rows.forEach(row => {
+                const noti = String(getCol(row, ['Notificati', 'Notification'])).trim();
+                const order = String(getCol(row, ['Order No.', 'Order'])).trim();
+                const floc = String(getCol(row, ['Functional'])).trim();
+                const unit = floc ? floc.split('-')[0].trim() : 'OTHER';
+                const eq = String(getCol(row, ['Equipment no.', 'Equipment'])).trim();
+                const eqDesc = String(getCol(row, ['Equipment description'])).trim();
+                const notiDesc = String(getCol(row, ['Notification description'])).trim();
+                const longtext = String(getCol(row, ['Notification longtext'])).trim();
+                const status = String(getCol(row, ['WO User St', 'User Status'])).trim();
+                const codeGroup = String(getCol(row, ['Code Group'])).trim();
+                const fm = String(getCol(row, ['Coding (Failure Mode)', 'Coding'])).trim();
+                const part = String(getCol(row, ['Object Par', 'Object Part'])).trim();
+                const dmg = String(getCol(row, ['Damage (Failure Mech', 'Damage'])).trim();
+                const cause = String(getCol(row, ['Cause (Man', 'Cause'])).trim();
+                const act = String(getCol(row, ['Activity (', 'Activity'])).trim();
+                const wc = String(getCol(row, ['Main Work'])).trim();
+                const prioRaw = parseInt(getCol(row, ['Priority']), 10);
+                const prio = isNaN(prioRaw) ? 0 : prioRaw;
+                const issuer = String(getCol(row, ['Order Issue By'])).trim();
+                const path = String(getCol(row, ['Path'])).trim();
+
+                const dHist = parseExcelDate(getCol(row, ['History da', 'History date']));
+                const dComp = parseExcelDate(getCol(row, ['Maintenanc.1', 'Completion']));
+
+                let lt = null;
+                if (dHist && dComp) {
+                    const diff = Math.round((dComp - dHist) / 86400000);
+                    if (diff >= 0) {
+                        lt = diff;
+                        validLts.push(diff);
+                    }
+                }
+
+                if (dHist) {
+                    const yr = dHist.getFullYear();
+                    const ym = `${yr}-${String(dHist.getMonth() + 1).padStart(2, '0')}`;
+                    monthly[ym] = (monthly[ym] || 0) + 1;
+                    if (yr === 2025) y2025++;
+                    else if (yr === 2026) y2026++;
+                } else {
+                    missingDate++;
+                }
+
+                if (eq) eqSet.add(eq);
+                if (status.includes('FINS')) fins++;
+                if (status.includes('CANC')) canc++;
+                if (status.includes('ENVI')) envi++;
+                if (prio === 1) p1++;
+                if (prio === 2) p2++;
+                if (prio > 0) prioCount[prio] = (prioCount[prio] || 0) + 1;
+
+                if (dmg) {
+                    ncfTotal++;
+                    if (dmg.toLowerCase() === 'no cause found') ncfCount++;
+                    dmgCount[dmg] = (dmgCount[dmg] || 0) + 1;
+                }
+                if (fm) fmCount[fm] = (fmCount[fm] || 0) + 1;
+                if (part) partCount[part] = (partCount[part] || 0) + 1;
+                if (cause) causeCount[cause] = (causeCount[cause] || 0) + 1;
+                if (act) actCount[act] = (actCount[act] || 0) + 1;
+                if (wc) wcCount[wc] = (wcCount[wc] || 0) + 1;
+
+                // Unit Aggregation
+                if (!unitMap[unit]) unitMap[unit] = { unit, count: 0, ipdv: 0, vavl: 0, p12: 0, envi: 0, ncf: 0, lts: [], fms: {} };
+                const uObj = unitMap[unit];
+                uObj.count++;
+                if (codeGroup === 'IPDV-FM') uObj.ipdv++;
+                if (codeGroup === 'VAVL-FM') uObj.vavl++;
+                if (prio === 1 || prio === 2) uObj.p12++;
+                if (status.includes('ENVI')) uObj.envi++;
+                if (dmg.toLowerCase() === 'no cause found') uObj.ncf++;
+                if (lt !== null) uObj.lts.push(lt);
+                if (fm) uObj.fms[fm] = (uObj.fms[fm] || 0) + 1;
+
+                // Bad Actor Aggregation
+                if (eq) {
+                    if (!eqMap[eq]) eqMap[eq] = { eq, desc: eqDesc, unit, wc, codeGroup, count: 0, fms: {}, dmgs: {}, acts: {}, lts: [], p12: 0 };
+                    const eObj = eqMap[eq];
+                    eObj.count++;
+                    if (fm) eObj.fms[fm] = (eObj.fms[fm] || 0) + 1;
+                    if (dmg) eObj.dmgs[dmg] = (eObj.dmgs[dmg] || 0) + 1;
+                    if (act) eObj.acts[act] = (eObj.acts[act] || 0) + 1;
+                    if (lt !== null) eObj.lts.push(lt);
+                    if (prio === 1 || prio === 2) eObj.p12++;
+                }
+
+                parsedRecords.push({
+                    noti, order, unit, floc, eq, eqDesc, notiDesc, longtext, status,
+                    codeGroup, fm, part, dmg, cause, act, wc, prio,
+                    histDate: fmtDate(dHist), compDate: fmtDate(dComp), lt, issuer, path
+                });
+            });
+
+            // Compute Lead Time stats
+            validLts.sort((a, b) => a - b);
+            const median = arr => arr.length ? arr[Math.floor(arr.length / 2)] : 0;
+            const p75 = validLts.length ? validLts[Math.floor(validLts.length * 0.75)] : 0;
+            const meanLt = validLts.length ? validLts.reduce((s, x) => s + x, 0) / validLts.length : 0;
+
+            const topEntries = (obj, limit = 10) => Object.entries(obj).sort((a, b) => b[1] - a[1]).slice(0, limit).map(([label, count]) => ({ label, count }));
+            const topKey = obj => Object.entries(obj).sort((a, b) => b[1] - a[1])[0]?.[0] || '-';
+
+            const unitsArr = Object.values(unitMap).sort((a, b) => b.count - a.count).slice(0, 12).map(u => ({
+                unit: u.unit, count: u.count, ipdv: u.ipdv, vavl: u.vavl, p12: u.p12, envi: u.envi, ncf: u.ncf,
+                median_lt: median(u.lts.sort((a, b) => a - b)), top_fm: topKey(u.fms)
+            }));
+
+            const top10Fms = topEntries(fmCount, 10).map(x => x.label);
+            const matrix = {};
+            unitsArr.forEach(u => {
+                matrix[u.unit] = {};
+                top10Fms.forEach(fm => { matrix[u.unit][fm] = unitMap[u.unit].fms[fm] || 0; });
+            });
+
+            const ltBuckets = [
+                { bucket: '0-3d', count: 0 }, { bucket: '4-7d', count: 0 }, { bucket: '8-14d', count: 0 },
+                { bucket: '15-30d', count: 0 }, { bucket: '31-60d', count: 0 }, { bucket: '61-90d', count: 0 },
+                { bucket: '91-180d', count: 0 }, { bucket: '>180d', count: 0 }
+            ];
+            validLts.forEach(d => {
+                if (d <= 3) ltBuckets[0].count++;
+                else if (d <= 7) ltBuckets[1].count++;
+                else if (d <= 14) ltBuckets[2].count++;
+                else if (d <= 30) ltBuckets[3].count++;
+                else if (d <= 60) ltBuckets[4].count++;
+                else if (d <= 90) ltBuckets[5].count++;
+                else if (d <= 180) ltBuckets[6].count++;
+                else ltBuckets[7].count++;
+            });
+
+            const badActors = Object.values(eqMap).sort((a, b) => b.count - a.count).slice(0, 25).map(e => ({
+                eq: e.eq, desc: e.desc, unit: e.unit, wc: e.wc, codeGroup: e.codeGroup, count: e.count,
+                topFm: topKey(e.fms), topDmg: topKey(e.dmgs), topAct: topKey(e.acts),
+                medLt: median(e.lts.sort((a, b) => a - b)), p12: e.p12
+            }));
+
+            const total = parsedRecords.length || 1;
+            appData = {
+                isCustom: true,
+                fileName,
+                dateRangeLabel: 'Live Uploaded Dataset',
+                kpis: {
+                    total: parsedRecords.length, y2025, y2026, missingDate,
+                    uniqueEq: eqSet.size,
+                    fins, finsPct: (fins / total) * 100,
+                    canc, cancPct: (canc / total) * 100,
+                    p12: p1 + p2, p12Pct: ((p1 + p2) / total) * 100, p1, p2,
+                    envi, enviPct: (envi / total) * 100,
+                    medianLt: median(validLts), meanLt, p75Lt: p75, validLtCount: validLts.length,
+                    ncfCount, ncfTotal, ncfPct: ncfTotal ? (ncfCount / ncfTotal) * 100 : 0
+                },
+                monthly,
+                units: unitsArr,
+                top10Fms,
+                matrix,
+                pareto: {
+                    fm: topEntries(fmCount, 12),
+                    part: topEntries(partCount, 10),
+                    dmg: topEntries(dmgCount, 10),
+                    cause: topEntries(causeCount, 10),
+                    act: topEntries(actCount, 10)
+                },
+                workCenters: topEntries(wcCount, 8),
+                priorities: [1, 2, 3, 4, 5, 6, 7].map(p => ({ priority: p, count: prioCount[p] || 0 })),
+                ltBuckets,
+                badActors,
+                records: parsedRecords
+            };
+        }
+
+        function resetToDefaultData() {
+            appData = structuredClone(DEFAULT_DATA);
+            matrixSelection = { unit: null, fm: null };
+            resetExplorerFilters(false);
+            renderAll();
+            showToast('รีเซ็ตกลับเป็นข้อมูลตั้งต้นเรียบร้อยแล้ว', 'success');
+        }
+
+        // =========================================================================
+        // 8. EXPORT CSV (UTF-8 BOM) & UTILITIES
+        // =========================================================================
+        function exportCurrentCSV() {
+            const rows = filteredExplorerRecords.length > 0 ? filteredExplorerRecords : appData.records;
+            const headers = ['Notification', 'Order No.', 'Unit', 'Functional Location', 'Equipment Tag', 'Equipment Desc', 'Notification Desc', 'Longtext', 'Status', 'Code Group', 'Failure Mode', 'Object Part', 'Damage Mechanism', 'Cause', 'Activity', 'Work Center', 'Priority', 'History Date', 'Completion Date', 'Lead Time (d)', 'Issuer', 'Path'];
+            const csvLines = [headers.join(',')];
+
+            rows.forEach(r => {
+                const vals = [r.noti, r.order, r.unit, r.floc, r.eq, r.eqDesc, r.notiDesc, r.longtext, r.status, r.codeGroup, r.fm, r.part, r.dmg, r.cause, r.act, r.wc, r.prio, r.histDate, r.compDate, r.lt ?? '', r.issuer, r.path];
+                csvLines.push(vals.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(','));
+            });
+
+            const blob = new Blob(['\uFEFF' + csvLines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `EI_Maintenance_Export_${new Date().toISOString().slice(0, 10)}.csv`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast(`ส่งออกไฟล์ CSV สำเร็จ (${rows.length.toLocaleString()} รายการ)`, 'success');
+        }
+
+        function openDetailDrawer() {
+            const d = document.getElementById('detail-drawer');
+            d.classList.remove('hidden');
+            d.classList.add('flex');
+        }
+        function closeDetailDrawer() {
+            const d = document.getElementById('detail-drawer');
+            d.classList.add('hidden');
+            d.classList.remove('flex');
+        }
+
+        function destroyChart(key) {
+            if (charts[key]) {
+                charts[key].destroy();
+                charts[key] = null;
+            }
+        }
+
+        function showToast(msg, type = 'success') {
+            const t = document.getElementById('toast');
+            document.getElementById('toast-msg').textContent = msg;
+            document.getElementById('toast-icon').className = `w-2 h-2 rounded-full ${type === 'error' ? 'bg-rose-400' : 'bg-emerald-400'}`;
+            t.classList.remove('hidden');
+            t.classList.add('flex');
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => {
+                t.classList.add('hidden');
+                t.classList.remove('flex');
+            }, 3500);
+        }
+
+        function escapeHtml(str) {
+            return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+        function escapeAttr(str) {
+            return String(str ?? '').replace(/'/g, '&#39;').replace(/"/g, '&quot;');
+        }
+    </script>
+</body>
+
+</html>
